@@ -126,6 +126,14 @@ namespace DoHwa.Planet
             return loadingRoster = LoadRoster(owner, refreshVersion, reconcile);
         }
 
+        internal async Task<string> ResolveHandle(string playerId)
+        {
+            if (profiles.TryGetValue(playerId, out var cached)) return cached.handle;
+            var body = JsonUtility.ToJson(new ProfileIds { playerIds = new[] { playerId } });
+            var response = await PlanetApi.Send("social/lookup", "POST", body);
+            return JsonUtility.FromJson<ProfilesPage>(response).items.FirstOrDefault(p => p.playerId == playerId)?.handle;
+        }
+
         private async Task LoadRoster(string player, int revision, bool reconcile)
         {
             await Friends.InitializeAsync();
@@ -597,7 +605,7 @@ namespace DoHwa.Planet
             shownRelationship=Relationship(p);
             Screen("person","친구 프로필",null,null);
             var card = ShowFriendCard(p, shownRelationship, null);
-            Action visitPlanet = () => menu.VisitPlayer(p.playerId);
+            Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle);
             if (shownRelationship == Relation.Friend)
                 card.SetActions("대화하기", () => Navigate(() => Chat(p)), "", null, visitPlanet);
             else if (shownRelationship == Relation.Outgoing)

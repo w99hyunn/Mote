@@ -70,7 +70,7 @@ namespace DoHwa.UI
             if (resizing)
             {
                 travel = pull.y;
-                progress = Mathf.Clamp01(startProgress + travel / Mathf.Max(1,AvailableHeight()-Panel.sizeDelta.y));
+                progress = Mathf.Clamp01(startProgress + travel / Mathf.Max(1,AvailableHeight(Screen.safeArea.yMax)-Panel.sizeDelta.y));
                 ApplySize();
             }
             else if(e.pointerPressRaycast.gameObject == grip.gameObject)
@@ -91,10 +91,11 @@ namespace DoHwa.UI
         private bool LocalPoint(Vector2 point, PointerEventData e, out Vector2 local) =>
             RectTransformUtility.ScreenPointToLocalPointInRectangle(space,point,e.pressEventCamera,out local);
 
-        private float AvailableHeight()
+        private float AvailableHeight(float safeTopY)
         {
-            var safe = Screen.safeArea;
-            return Mathf.Min(space.rect.height,space.rect.height * safe.height / Mathf.Max(1,Screen.height-safe.yMin));
+            // The HUD uses a screen-space overlay canvas.
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(space, new Vector2(0, safeTopY), null, out var top);
+            return Mathf.Clamp(top.y - space.rect.yMin, 0f, space.rect.height);
         }
 
         private void ApplySize()
@@ -104,7 +105,7 @@ namespace DoHwa.UI
             if (bounds.width <= 0 || bounds.height <= 0) return;
             float side = (1f-panel.sizeDelta.x/bounds.width)*.5f*progress;
             float bottom = -panel.anchoredPosition.y*progress/bounds.height;
-            float top = bottom + (AvailableHeight()-panel.sizeDelta.y)*progress/bounds.height;
+            float top = bottom + (AvailableHeight(Screen.safeArea.yMax)-panel.sizeDelta.y)*progress/bounds.height;
             panel.anchorMin = new Vector2(.5f-side,bottom);
             panel.anchorMax = new Vector2(.5f+side,top);
             float blend = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.78f,1f,progress));
