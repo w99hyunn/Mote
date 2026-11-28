@@ -54,7 +54,8 @@ namespace DoHwa.Planet
         private int tool, selectedShelf;
         private GameObject currentPanel;
         private bool utilitiesOpen;
-        private string pendingId, pendingText;
+        private readonly MessageOutbox noteOutbox = new();
+        private int noteRead;
 
         private bool Visiting => !string.IsNullOrEmpty(data.owner) && data.owner != PlanetApi.Player;
         private bool Changed => draftSky != data.sky || !draft.SequenceEqual(data.items);
@@ -271,7 +272,7 @@ namespace DoHwa.Planet
             Availability(travel, !busy && destination.text.Trim().TrimStart('@').Length > 0);
             Availability(copy, !string.IsNullOrEmpty(myHandle));
             home.gameObject.SetActive(Visiting);
-            Availability(send, !busy && !string.IsNullOrWhiteSpace(message.text));
+            Availability(send, PlanetApi.Player != null && !string.IsNullOrWhiteSpace(message.text));
         }
         [SerializeField] private PlanetSocial social;
         public void OpenFriends() { Show(social.gameObject); social.Open(false); }
@@ -670,7 +671,6 @@ namespace DoHwa.Planet
             if (!this) return;
             Apply(planet);
             destination.text = message.text = "";
-            pendingId = null;
             Show(null);
         });
         public void Journal()
@@ -678,17 +678,36 @@ namespace DoHwa.Planet
             DisplayNotes();
             noteScroll.verticalNormalizedPosition = 1;
             Show(journal);
-            if (!string.IsNullOrEmpty(data.owner) || PlanetApi.Player != null) Run(async () =>
+            var owner=data.owner ?? PlanetApi.Player;
+            if (!string.IsNullOrEmpty(owner)) RefreshNotes(owner);
+        }
+
+        private async void RefreshNotes(string owner)
+        {
+            int read=++noteRead;
+            string player=PlanetApi.Player;
+            var accepted=noteOutbox.Accepted(player,owner);
+            try
             {
-                var latest = await PlanetApi.Read(string.IsNullOrEmpty(data.owner) ? PlanetApi.Player : data.owner);
-                if (!this) return;
-                Apply(latest);
-                DisplayNotes();
-            });
+                var latest=await PlanetApi.Read(owner);
+                if (!this || read!=noteRead || PlanetApi.Player!=player || (data.owner ?? player)!=owner) return;
+                noteOutbox.Reconcile(player,owner,latest.notes.Where(n=>n.author==player).Select(n=>n.id),accepted);
+                if(string.IsNullOrEmpty(data.owner)) Apply(latest);
+                else data.notes=latest.notes;
+                if(currentPanel==journal) DisplayNotes();
+            }
+            catch(Exception e)
+            {
+                if(this && read==noteRead && currentPanel==journal) Debug.LogWarning("Guestbook refresh: "+e.GetType().Name);
+            }
         }
         private void DisplayNotes()
         {
-            var notes = data.notes;
+            string player=PlanetApi.Player;
+            string owner=data.owner ?? player;
+            var local=noteOutbox.For(player,owner).Reverse().ToArray();
+            var notes=local.Select(p=>new PlanetNote {id=p.id, author=p.sender, text=p.text})
+                .Concat(data.notes.Where(n=>!local.Any(p=>n.author==p.sender && n.id==p.id))).ToArray();
             bool empty = notes.Length == 0;
             noteList.gameObject.SetActive(empty);
             noteScroll.gameObject.SetActive(!empty);
@@ -697,7 +716,8 @@ namespace DoHwa.Planet
             for (int i = 0; i < notes.Length; i++)
             {
                 if (i == noteCards.Count) noteCards.Add(Instantiate(noteTemplate, noteScroll.content, false));
-                noteCards[i].Bind(notes[i], data.owner, Load, ConfirmDeleteNote);
+                var post=i<local.Length ? local[i] : null;
+                noteCards[i].Bind(notes[i], owner, Load, ConfirmDeleteNote,post?.failed==true ? () => SendLocalNote(post) : null);
                 noteCards[i].gameObject.SetActive(true);
             }
             for (int i = notes.Length; i < noteCards.Count; i++) noteCards[i].gameObject.SetActive(false);
@@ -714,26 +734,34 @@ namespace DoHwa.Planet
                 if (!this || owner != data.owner) return;
                 data.notes = data.notes.Where(note => note.seq != seq).ToArray();
                 DisplayNotes();
-                var latest = await PlanetApi.Read(owner);
-                if (!this || owner != data.owner) return;
-                data.notes = latest.notes;
-                DisplayNotes();
+                RefreshNotes(owner);
             }));
         }
 
-        public void SendNote() => Run(async () =>
+        public void SendNote()
         {
-            string body = message.text.Trim();
-            if (pendingId == null || pendingText != body) { pendingText = body; pendingId = Guid.NewGuid().ToString("N"); }
-            if (string.IsNullOrEmpty(data.owner)) throw new InvalidOperationException("타이틀에서 로그인한 뒤 이용할 수 있어요.");
-            await PlanetApi.Write(data.owner,pendingId,body);
-            var latest = await PlanetApi.Read(data.owner);
-            if (!this) return;
-            Apply(latest);
-            pendingId = null;
-            message.text = "";
+            string text=message.text.Trim();
+            string sender=PlanetApi.Player;
+            if(text.Length==0 || sender==null)return;
+            var post=noteOutbox.Add(sender,data.owner ?? sender,text);
+            message.text="";
+            SendLocalNote(post);
+            Canvas.ForceUpdateCanvases();
+            noteScroll.verticalNormalizedPosition=1;
+        }
+
+        private async void SendLocalNote(LocalPost post)
+        {
+            var sending=noteOutbox.Send(post,p=>
+            {
+                if(p.sender!=PlanetApi.Player)throw new InvalidOperationException();
+                return PlanetApi.Write(p.target,p.id,p.text);
+            });
             DisplayNotes();
-            noteScroll.verticalNormalizedPosition = 1;
-        });
+            await sending;
+            if(!this || post.sender!=PlanetApi.Player || (data.owner ?? post.sender)!=post.target)return;
+            if(currentPanel==journal) DisplayNotes();
+            if(!post.failed) RefreshNotes(post.target);
+        }
     }
 }

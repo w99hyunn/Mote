@@ -91,7 +91,7 @@ internal static class Social
             var me = ctx.User.FindFirstValue("sub")!;
             if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                SELECT seq,sender,body FROM mote.messages
+                SELECT seq,sender,body,message_id FROM mote.messages
                 WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
                   AND seq<$3 ORDER BY seq DESC LIMIT 50
                 """);
@@ -99,7 +99,7 @@ internal static class Social
             cmd.Parameters.AddWithValue(before ?? long.MaxValue);
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2) });
+            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2), id = reader.GetGuid(3) });
             items.Reverse();
             return Results.Ok(new { items });
         });

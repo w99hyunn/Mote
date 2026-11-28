@@ -15,7 +15,7 @@ namespace DoHwa.Planet
         public float x, y, z;
         public Vector3 Direction => new Vector3(x,y,z);
     }
-    [Serializable] public class PlanetNote { public long seq; public string author, text; }
+    [Serializable] public class PlanetNote { public long seq; public string id, author, text; }
     [Serializable] public class PlanetData
     {
         public string owner;
