@@ -14,7 +14,7 @@ namespace DoHwa.Planet
     [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
     [Serializable] internal class ProfileIds { public string[] playerIds; }
     [Serializable] internal class HandleChange { public string value; }
-    [Serializable] internal class ChatEntry { public long seq; public string sender, text; }
+    [Serializable] internal class ChatEntry { public long seq; public string id, sender, text; }
     [Serializable] internal class ChatPage { public ChatEntry[] items; }
     [Serializable] internal class Conversation { public string peer,text; public long seq; }
     [Serializable] internal class InboxPage { public Conversation[] items; }
@@ -155,7 +155,8 @@ namespace DoHwa.Planet
         private string view;
         private float refreshAt;
         private long before, newest=-1;
-        private ChatPost retry;
+        private readonly MessageOutbox chatOutbox=new();
+        private int chatRead;
         private IFriendsService Friends => FriendsService.Instance;
 
         private void Awake()
@@ -461,19 +462,43 @@ namespace DoHwa.Planet
             if(text.Length==0)return;
             if(view=="chat")
             {
-                if(retry==null || retry.text!=text)retry=new ChatPost{id=Guid.NewGuid().ToString(),text=text};
-                Run(async token=>{
-                    string recipient = peer.playerId;
-                    await PlanetApi.Send("social/chat/"+Uri.EscapeDataString(recipient),"POST",JsonUtility.ToJson(retry));
-                    _ = NotifyRecipient(recipient);
-                    hasInbox=false;
-                    if(!Current(token))return;
-                    retry=null;
-                    if(input.text.Trim()==text)input.SetTextWithoutNotify("");
-                    before=0;await Messages(token,true);
-                });
+                var sender=PlanetApi.Player;
+                if(sender==null)return;
+                var post=chatOutbox.Add(sender,peer.playerId,text);
+                input.SetTextWithoutNotify("");
+                before=0;
+                SendLocalChat(post);
             }
             else Search(text);
+        }
+
+        private async void SendLocalChat(LocalPost post)
+        {
+            var sending=chatOutbox.Send(post,p=>
+            {
+                if(p.sender!=PlanetApi.Player)throw new InvalidOperationException();
+                return PlanetApi.Send("social/chat/"+Uri.EscapeDataString(p.target),"POST",
+                    JsonUtility.ToJson(new ChatPost{id=p.id,text=p.text}));
+            });
+            DrawLatest(true);
+            await sending;
+            if(!this || post.sender!=PlanetApi.Player)return;
+            if(!post.failed)
+            {
+                _=NotifyRecipient(post.target);
+                hasInbox=false;
+                inboxRevision++;
+                inboxDirty=true;
+            }
+            if(!isActiveAndEnabled || view!="chat" || peer.playerId!=post.target || before!=0)return;
+            if(post.failed)DrawLatest(false);
+            else chatDirty=true;
+        }
+
+        private void DrawLatest(bool bottom)
+        {
+            messages.TryGetValue(peer.playerId,out var cached);
+            DrawMessages(cached ?? Array.Empty<ChatEntry>(),bottom,true);
         }
 
         private void Search(string text)
@@ -523,12 +548,9 @@ namespace DoHwa.Planet
 
         private void Chat(SocialProfile p)
         {
-            peer=p;before=0;newest=-1;retry=null;
+            peer=p;before=0;newest=-1;
             Screen("chat","@"+p.handle,"메시지","보내기");
-            if(messages.TryGetValue(p.playerId,out var cached))
-            {
-                DrawMessages(cached,true);
-            }
+            if(messages.ContainsKey(p.playerId) || chatOutbox.For(PlanetApi.Player,p.playerId).Any())DrawLatest(true);
             RefreshChat(version);
         }
 
@@ -549,30 +571,40 @@ namespace DoHwa.Planet
 
         private async Task Messages(int token,bool bottom)
         {
+            int read=++chatRead;
             long page=before;
+            string player=PlanetApi.Player;
+            var accepted=chatOutbox.Accepted(player,peer.playerId);
             var response=await PlanetApi.Send("social/chat/"+Uri.EscapeDataString(peer.playerId)+"?before="+(before==0?long.MaxValue:before),"GET");
             if(!Current(token))return;
-            if(before!=page)return;
+            if(before!=page || read!=chatRead || player!=PlanetApi.Player)return;
             var list=JsonUtility.FromJson<ChatPage>(response).items;
             if(page==0)
             {
                 long seq=list.Length==0?0:list[list.Length-1].seq;
                 if(newest>seq && messages.TryGetValue(peer.playerId,out var previous) && previous.Length>0 && previous[previous.Length-1].seq>seq)return;
+                int count=chatOutbox.For(player,peer.playerId).Count();
+                chatOutbox.Reconcile(player,peer.playerId,list.Where(e=>e.sender==player).Select(e=>e.id),accepted);
+                if(count!=chatOutbox.For(player,peer.playerId).Count())newest=-1;
                 messages[peer.playerId]=list;
             }
             DrawMessages(list,bottom);
         }
 
-        private void DrawMessages(ChatEntry[] list,bool bottom)
+        private void DrawMessages(ChatEntry[] list,bool bottom,bool force=false)
         {
             long latest=list.Length==0?0:list[list.Length-1].seq;
-            if(!bottom && before==0 && newest==latest)return;
+            if(!force && !bottom && before==0 && newest==latest)return;
             newest=latest;
             float position=scroll.verticalNormalizedPosition;
             ClearRows();
-            status.text=list.Length==0?"첫 메시지를 보내 보세요.":"";
+            var local=before==0 ? chatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
+            status.text=list.Length==0 && local.Length==0?"첫 메시지를 보내 보세요.":"";
             if(list.Length==50)Row("이전 메시지",()=>{before=list[0].seq;Run(t=>Messages(t,false));});
             foreach(var entry in list)Row((entry.sender==PlanetApi.Player?"나":"@"+peer.handle)+"\n"+entry.text);
+            foreach(var post in local)
+                Row((post.failed?"나    전송 실패, 다시 보내기":"나")+"\n"+post.text,
+                    post.failed ? () => SendLocalChat(post) : null);
             if(before!=0)Row("최근 메시지",()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();
             scroll.verticalNormalizedPosition=bottom?0:position;

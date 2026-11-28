@@ -67,7 +67,7 @@ internal static class Planets
         await using var cmd = new NpgsqlCommand("""
             SELECT revision, items, (
                 SELECT COALESCE(jsonb_agg(to_jsonb(n) ORDER BY n.seq DESC), '[]'::jsonb)
-                FROM (SELECT seq, author, body AS text FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
+                FROM (SELECT seq, id, author, body AS text FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
             ) AS notes, sky FROM mote.planets WHERE owner=$1
             """, db);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
