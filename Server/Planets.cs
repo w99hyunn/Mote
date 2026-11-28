@@ -70,7 +70,7 @@ internal static class Planets
 
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {
-        if (layout.Sky is < 0 or > 3 || layout.Items == null || layout.Items.Length > 48 || layout.Items.Any(i =>
+        if (layout.Sky is < 0 or > 3 || layout.Items == null || layout.Items.Any(i =>
             i == null || i.Kind is not ("tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud") ||
             i.Yaw is < 0 or >= 360 || i.Yaw % 45 != 0 ||
             Math.Abs(i.X*i.X+i.Y*i.Y+i.Z*i.Z-1) > .015f)) return Results.BadRequest();
@@ -94,7 +94,7 @@ internal static class Planets
     private static async Task<IResult> LeaveGift(string id, Gift gift, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {
         var visitor = user.FindFirstValue("sub")!;
-        if (id == visitor || gift.Slot is < 0 or >= 48) return Results.BadRequest();
+        if (id == visitor || gift.Slot < 0) return Results.BadRequest();
         await using var cmd = data.CreateCommand("""
             UPDATE mote.planets SET items=jsonb_set(items, ARRAY[($1::int)::text,'GiftFrom'], to_jsonb($2::text)), revision=revision+1
             WHERE owner=$3 AND revision=$4 AND items->$1->>'Kind' IN ('pond','cloud') AND items->$1->>'GiftFrom' IS NULL
