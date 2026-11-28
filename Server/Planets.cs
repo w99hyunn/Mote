@@ -42,6 +42,7 @@ internal static class Planets
         routes.MapGet("/{id}", Read);
         routes.MapPut("/me/layout", Save);
         routes.MapPost("/{id}/notes", Write);
+        routes.MapDelete("/me/notes/{seq:long}", DeleteNote);
         routes.MapPost("/{id}/gifts", LeaveGift);
     }
 
@@ -54,9 +55,18 @@ internal static class Planets
             ensure.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
             await ensure.ExecuteNonQueryAsync(ct);
         }
+        else
+        {
+            await using var ensure = new NpgsqlCommand("""
+                INSERT INTO mote.planets(owner)
+                SELECT player_id FROM mote.profiles WHERE player_id=$1 ON CONFLICT DO NOTHING
+                """, db);
+            ensure.Parameters.AddWithValue(id);
+            await ensure.ExecuteNonQueryAsync(ct);
+        }
         await using var cmd = new NpgsqlCommand("""
             SELECT revision, items, (
-                SELECT COALESCE(jsonb_agg(to_jsonb(n) - 'seq' ORDER BY n.seq DESC), '[]'::jsonb)
+                SELECT COALESCE(jsonb_agg(to_jsonb(n) ORDER BY n.seq DESC), '[]'::jsonb)
                 FROM (SELECT seq, author, body AS text FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
             ) AS notes, sky FROM mote.planets WHERE owner=$1
             """, db);
@@ -104,6 +114,16 @@ internal static class Planets
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = gift.Revision });
         return await cmd.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Results.Conflict();
+    }
+
+    private static async Task<IResult> DeleteNote(long seq, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
+    {
+        if (seq <= 0) return Results.BadRequest();
+        await using var cmd = data.CreateCommand("DELETE FROM mote.notes WHERE owner=$1 AND seq=$2");
+        cmd.Parameters.AddWithValue(user.FindFirstValue("sub")!);
+        cmd.Parameters.AddWithValue(seq);
+        await cmd.ExecuteNonQueryAsync(ct);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> Write(string id, Note note, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
