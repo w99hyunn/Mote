@@ -23,6 +23,15 @@ namespace DoHwa.UI
         [SerializeField] private UiPanelReveal language;
         [SerializeField] private Button languageButton;
 
+        [SerializeField] private UiPanelReveal handleDialog;
+        [SerializeField] private TMP_InputField handleField;
+        [SerializeField] private TMP_Text handleHint;
+        [SerializeField] private Button handleSave, handleCancel;
+        private Func<string,System.Threading.Tasks.Task> saveHandle;
+        private string originalHandle;
+        private bool savingHandle;
+        private const string HandleHint = "영문 소문자, 숫자, 밑줄로 3~24자";
+
         private static SystemUI current;
         private static Action<SystemUI> pendingPopup;
         private UiPanelReveal visible;
@@ -44,6 +53,8 @@ namespace DoHwa.UI
         private void Awake()
         {
             current = this;
+            handleField.onValueChanged.AddListener(_ => ValidateHandle());
+            handleSave.onClick.AddListener(SaveHandle);
             defaultTitle = noticeTitle.text;
             defaultBody = noticeBody.text;
             var request = pendingPopup;
@@ -73,6 +84,48 @@ namespace DoHwa.UI
             }
             pendingPopup = request;
             GameSupport.EnsureLoaded();
+        }
+
+        public static void EditHandle(string value, Func<string,System.Threading.Tasks.Task> save) =>
+            Present(ui =>
+            {
+                ui.originalHandle=value;
+                ui.saveHandle=save;
+                ui.savingHandle=false;
+                ui.handleField.interactable=ui.handleCancel.interactable=true;
+                ui.handleField.SetTextWithoutNotify(value);
+                ui.ValidateHandle();
+                ui.Open(ui.handleDialog,ui.handleCancel,null);
+            });
+
+        private void ValidateHandle()
+        {
+            var value=handleField.text.Trim().TrimStart('@').ToLowerInvariant();
+            handleHint.text=HandleHint;
+            handleSave.interactable=!savingHandle && value!=originalHandle &&
+                System.Text.RegularExpressions.Regex.IsMatch(value,@"\A[a-z0-9_]{3,24}\z") &&
+                !value.StartsWith("mote_",StringComparison.Ordinal);
+        }
+
+        private async void SaveHandle()
+        {
+            if(visible!=handleDialog || savingHandle || !handleSave.interactable)return;
+            int token=revision;
+            savingHandle=true;
+            handleField.interactable=handleCancel.interactable=handleSave.interactable=false;
+            try
+            {
+                await saveHandle(handleField.text.Trim().TrimStart('@').ToLowerInvariant());
+                if(this && revision==token){savingHandle=false;ClosePopup();}
+            }
+            catch(Exception e)
+            {
+                if(!this || revision!=token)return;
+                savingHandle=false;
+                handleField.interactable=handleCancel.interactable=true;
+                ValidateHandle();
+                handleHint.text=e is InvalidOperationException ? e.Message : "저장하지 못했어요. 다시 시도해 주세요.";
+            }
         }
 
         public static void ShowLanguage() => Present(ui => ui.Open(ui.language, ui.languageButton, null));
@@ -122,7 +175,7 @@ namespace DoHwa.UI
 
         public async void ClosePopup()
         {
-            if (!visible || visible.IsLeaving) return;
+            if (!visible || visible.IsLeaving || visible==handleDialog && savingHandle) return;
             int closing = ++revision;
             confirmed = null;
             await visible.HideAsync();
@@ -142,6 +195,7 @@ namespace DoHwa.UI
             revision++;
             visible.gameObject.SetActive(false);
             visible = null;
+            saveHandle=null;
             confirmed = null;
             closedFrame = Time.frameCount;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(previousSelection ? previousSelection : null);

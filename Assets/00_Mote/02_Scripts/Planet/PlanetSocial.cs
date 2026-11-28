@@ -1,0 +1,581 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using TMPro;
+using Unity.Services.Friends;
+using Unity.Services.Friends.Notifications;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DoHwa.Planet
+{
+    [Serializable] internal class SocialProfile { public string playerId, handle; }
+    [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
+    [Serializable] internal class ProfileIds { public string[] playerIds; }
+    [Serializable] internal class HandleChange { public string value; }
+    [Serializable] internal class ChatEntry { public long seq; public string sender, text; }
+    [Serializable] internal class ChatPage { public ChatEntry[] items; }
+    [Serializable] internal class Conversation { public string peer,text; public long seq; }
+    [Serializable] internal class InboxPage { public Conversation[] items; }
+    [Serializable] internal class ChatPost { public string id, text; }
+
+    public sealed class PlanetSocial : MonoBehaviour
+    {
+        [SerializeField] private PlanetMenu menu;
+        [SerializeField] private TMP_Text title, status;
+        [SerializeField] private TMP_InputField input;
+        [SerializeField] private Button primary, back, rowTemplate;
+        [SerializeField] private RectTransform content;
+        [SerializeField] private ScrollRect scroll;
+        [SerializeField] private Button myProfile, editProfile, copyHandle;
+        [SerializeField] private GameObject profileCard;
+        [SerializeField] private TMP_Text profileHandle, profileStats, profileSky, entryHandle;
+        [SerializeField] private Image skyPreview;
+        [SerializeField] private PlanetDecorationCatalog catalog;
+        [SerializeField] private Animator pageMotion;
+        [SerializeField] private CanvasGroup pageContent;
+        private Coroutine pageTransition;
+        private string lastQuery;
+
+        private void Navigate(Action change, bool back = false)
+        {
+            if (pageTransition != null) return;
+            pageTransition = StartCoroutine(ChangePage(change, back));
+        }
+
+        private System.Collections.IEnumerator ChangePage(Action change, bool back)
+        {
+            pageContent.interactable = false;
+            pageMotion.Play(back ? "BackOut" : "ForwardOut",0,0);
+            pageMotion.Update(0);
+            while (pageMotion.GetCurrentAnimatorStateInfo(0).normalizedTime < 1)
+                yield return null;
+            change();
+            pageMotion.Play(back ? "BackIn" : "ForwardIn",0,0);
+            pageMotion.Update(0);
+            pageContent.interactable = true;
+            pageTransition = null;
+        }
+        private SocialProfile me => PlanetApi.MyProfile;
+        private SocialProfile peer;
+        private PlanetData ownPlanet;
+        private string owner;
+        private Task loadingRoster;
+        private float rosterUpdated = float.NegativeInfinity;
+        private Dictionary<string,SocialProfile> profiles = new();
+        private Dictionary<string,Conversation> recent = new();
+        private readonly Dictionary<string,ChatEntry[]> messages = new();
+        private bool hasInbox;
+        private int refreshVersion;
+        private const float ReconcileInterval = 60f;
+        private const float RetryInterval = 8f;
+        private int inboxRevision;
+        private bool inboxDirty, chatDirty;
+        [Serializable] private sealed class ChatNotice
+        {
+            public string kind;
+        }
+
+        private void MessageReceived(IMessageReceivedEvent notice)
+        {
+            if (notice.GetAs<ChatNotice>()?.kind != "chat-updated") return;
+            inboxRevision++;
+            inboxDirty = true;
+            if (view == "chat" && peer?.playerId == notice.UserId) chatDirty = true;
+        }
+
+        private async Task NotifyRecipient(string recipient)
+        {
+            try { await Friends.MessageAsync(recipient, new ChatNotice { kind = "chat-updated" }); }
+            catch (Exception e) { Debug.LogWarning("Chat notification failed: " + e.GetType().Name); }
+        }
+        internal void Remember(PlanetData planet)
+        {
+            if (planet.owner == PlanetApi.Player) ownPlanet = planet;
+        }
+
+        internal async void Warm()
+        {
+            try { await Roster(); }
+            catch (Exception) { /* Opening the panel retries a failed prefetch. */ }
+        }
+
+        private Task Roster(bool reconcile = false)
+        {
+            if (PlanetApi.Player == null) throw new InvalidOperationException("로그인 후 이용할 수 있어요.");
+            if (owner != PlanetApi.Player)
+            {
+                owner = PlanetApi.Player;
+                profiles.Clear();
+                recent.Clear();
+                messages.Clear();
+                friendsReady = hasInbox = false;
+                loadingRoster = null;
+                refreshVersion++;
+            }
+            if (loadingRoster != null && !loadingRoster.IsCompleted) return loadingRoster;
+            return loadingRoster = LoadRoster(owner, refreshVersion, reconcile);
+        }
+
+        private async Task LoadRoster(string player, int revision, bool reconcile)
+        {
+            await Friends.InitializeAsync();
+            if (reconcile && friendsReady) await Friends.ForceRelationshipsRefreshAsync();
+            if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+            var ids = Friends.Friends.Concat(Friends.IncomingFriendRequests).Concat(Friends.OutgoingFriendRequests)
+                .Select(r => r.Member.Id).Distinct().ToArray();
+            var next = new Dictionary<string,SocialProfile>();
+            for (int i = 0; i < ids.Length; i += 200)
+            {
+                var body = JsonUtility.ToJson(new ProfileIds { playerIds = ids.Skip(i).Take(200).ToArray() });
+                var response = await PlanetApi.Send("social/lookup","POST",body);
+                if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+                foreach (var profile in JsonUtility.FromJson<ProfilesPage>(response).items)
+                    next[profile.playerId] = profile;
+            }
+            profiles = next;
+            friendsReady = true;
+            rosterUpdated = Time.unscaledTime;
+            Listen();
+        }
+        private int version;
+        private bool inbox, pending, friendsReady, listChanged;
+        private bool listening;
+
+        private void RelationshipsChanged<T>(T _) => listChanged=true;
+        private void Listen()
+        {
+            if(listening)return;
+            Friends.MessageReceived+=MessageReceived;
+            Friends.RelationshipAdded+=RelationshipsChanged;
+            Friends.RelationshipDeleted+=RelationshipsChanged;
+            listening=true;
+        }
+        private string view;
+        private float refreshAt;
+        private long before, newest=-1;
+        private ChatPost retry;
+        private IFriendsService Friends => FriendsService.Instance;
+
+        private void Awake()
+        {
+            primary.onClick.AddListener(Submit);
+            back.onClick.AddListener(() => Navigate(() => Open(inbox), true));
+            myProfile.onClick.AddListener(() => Navigate(ShowProfile));
+            editProfile.onClick.AddListener(EditHandle);
+            copyHandle.onClick.AddListener(() => {
+                GUIUtility.systemCopyBuffer = "@" + me.handle;
+                status.text = "아이디를 복사했어요.";
+            });
+        }
+
+        private void OnDisable()
+        {
+            version++;pending=false;
+            pageTransition=null;
+            pageContent.interactable=true;
+            view=null;
+        }
+
+        private void OnDestroy()
+        {
+            if(!listening)return;
+            Friends.MessageReceived-=MessageReceived;
+            Friends.RelationshipAdded-=RelationshipsChanged;
+            Friends.RelationshipDeleted-=RelationshipsChanged;
+            listening=false;
+        }
+        private int syncingView = -1;
+        private float nextSync;
+        private bool suspended;
+
+        private void OnApplicationPause(bool paused)
+        {
+            suspended = paused;
+            if (!paused) ResumeSync();
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused) ResumeSync();
+        }
+
+        private void ResumeSync()
+        {
+            rosterUpdated = inboxUpdated = float.NegativeInfinity;
+            nextSync = refreshAt = 0;
+        }
+
+        private void Update()
+        {
+            if (suspended || pending || PlanetApi.Player == null) return;
+            float now = Time.unscaledTime;
+            if (view == "chat" && before == 0 && (chatDirty || now >= refreshAt))
+                RefreshChat(version);
+            bool socialView = view == "list" || view == "profile" || view == "person";
+            if (socialView && syncingView != version && (listChanged || view == "list" && inbox && inboxDirty || now >= nextSync))
+                SyncView(version);
+        }
+
+        private void Screen(string page,string heading,string hint,string action)
+        {
+            version++;
+            pending=false;
+            visibleRows.Clear();
+            nextSync=0;
+            bool changingPage=view!=null;
+            view=page;
+            bool list = page=="list";
+            myProfile.gameObject.SetActive(list && !inbox && PlanetApi.Player!=null);
+            entryHandle.text=me==null ? string.Empty : "@"+me.handle;
+            GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight(page=="profile" ? 625 : list ? 915 : 1030, changingPage);
+            profileCard.SetActive(page=="profile");
+            scroll.gameObject.SetActive(page!="profile");
+            title.richText=list && !inbox;
+            title.text=heading;
+            status.text="";
+            ClearRows();
+            input.gameObject.SetActive(hint!=null);
+            input.SetTextWithoutNotify("");
+            input.characterLimit=page=="chat"?1000:25;
+            ((TMP_Text)input.placeholder).text=hint??"";
+            primary.gameObject.SetActive(action!=null);
+            primary.GetComponentInChildren<TMP_Text>(true).text=action??"";
+            back.gameObject.SetActive(page!="list");
+            scroll.verticalNormalizedPosition=1;
+        }
+
+        private void ClearRows()
+        {
+            for(int i=content.childCount-1;i>=0;i--)
+            {
+                var row=content.GetChild(i).gameObject;
+                row.SetActive(false);
+                row.transform.SetParent(null,false);
+                Destroy(row);
+            }
+        }
+
+        private void Row(string text,Action click=null)
+        {
+            var row=Instantiate(rowTemplate,content,false);
+            var label=row.GetComponentInChildren<TMP_Text>(true);
+            label.richText=false;
+            label.text=text;
+            float width=Mathf.Max(240,content.rect.width-48);
+            row.GetComponent<LayoutElement>().preferredHeight=Mathf.Max(92,label.GetPreferredValues(text,width,Mathf.Infinity).y+28);
+            if(click!=null) row.onClick.AddListener(()=>click());
+            else row.enabled=false;
+            row.gameObject.SetActive(true);
+        }
+
+        private async void Run(Func<int,Task> work)
+        {
+            if(pending) return;
+            int token=version;
+            pending=true;
+            try { await work(token); }
+            catch(Exception e)
+            {
+                if(Current(token)) { status.text=e is InvalidOperationException?e.Message:"연결하지 못했어요. 다시 시도해 주세요."; }
+            }
+            finally
+            {
+                if(Current(token)) {pending=false;}
+            }
+        }
+        private bool Current(int token) => this && isActiveAndEnabled && token==version;
+
+        public void Open(bool chats)
+        {
+            lastQuery=null; inbox=chats;
+            Screen("list",chats?"대화":"친구",chats?null:"@아이디",chats?null:"검색");
+            if(owner == PlanetApi.Player && friendsReady)
+            {
+                Listen();
+                DrawList(chats);
+            }
+            SyncView(version);
+        }
+
+        private float inboxUpdated;
+        private readonly List<(string id,string label)> visibleRows = new();
+        private int pollingVersion = -1;
+        private async void SyncView(int token)
+        {
+            if (syncingView == token || PlanetApi.Player == null) return;
+            syncingView = token;
+            bool succeeded = false;
+            bool changed = listChanged;
+            listChanged = false;
+            try
+            {
+                bool reconcile = Time.unscaledTime - rosterUpdated >= ReconcileInterval;
+                if (changed || reconcile || !friendsReady || owner != PlanetApi.Player)
+                    await Roster(reconcile);
+                if (!Current(token)) return;
+                Listen();
+                succeeded = true;
+                if (view == "profile")
+                {
+                    if (ownPlanet?.owner == PlanetApi.Player) DrawProfile();
+                    return;
+                }
+                if (view == "person")
+                {
+                    if (Relationship(peer) != shownRelationship) Person(peer);
+                    return;
+                }
+                if (lastQuery != null) return;
+                DrawList(inbox);
+                if (!inbox || hasInbox && !inboxDirty && Time.unscaledTime - inboxUpdated < ReconcileInterval) return;
+                var revision = inboxRevision;
+                inboxDirty = false;
+                hasInbox = false;
+                var response = await PlanetApi.Send("social/inbox","GET");
+                if (!Current(token) || lastQuery != null) return;
+                recent = JsonUtility.FromJson<InboxPage>(response).items.ToDictionary(item=>item.peer);
+                hasInbox = true;
+                inboxDirty = revision != inboxRevision;
+                inboxUpdated = Time.unscaledTime;
+                DrawList(true);
+            }
+            catch (Exception e)
+            {
+                succeeded = false;
+                if (Current(token) && !friendsReady) status.text=e.Message;
+            }
+            finally
+            {
+                if (syncingView == token) syncingView = -1;
+                if (Current(token)) nextSync = Time.unscaledTime + (succeeded ? ReconcileInterval : RetryInterval);
+            }
+        }
+
+        private void DrawList(bool chats)
+        {
+                var rows = new List<(string id,string label)>();
+                var incoming=Friends.IncomingFriendRequests.Select(x=>x.Member.Id).ToArray();
+                var outgoing=Friends.OutgoingFriendRequests.Select(x=>x.Member.Id).ToArray();
+                var friends=Friends.Friends.Select(x=>x.Member.Id).ToArray();
+                var ids=(chats?friends:incoming.Concat(friends).Concat(outgoing)).Distinct().ToArray();
+                if(chats) ids=ids.OrderByDescending(id=>recent.TryGetValue(id,out var item)?item.seq:0).ToArray();
+                foreach(var id in ids)
+                {
+                    if(!profiles.TryGetValue(id,out var p))continue;
+                    string badge=incoming.Contains(id)?"    받은 요청":outgoing.Contains(id)?"    보낸 요청":"";
+                    if(chats && recent.TryGetValue(id,out var item))
+                    {
+                        var preview=item.text.Replace('\n',' ');
+                        badge="\n"+(preview.Length>48?preview.Substring(0,48)+"…":preview);
+                    }
+                    rows.Add((id,"@"+p.handle+badge));
+                }
+                if (!visibleRows.SequenceEqual(rows))
+                {
+                    float position = scroll.verticalNormalizedPosition;
+                    ClearRows();
+                    visibleRows.Clear();
+                    visibleRows.AddRange(rows);
+                    foreach (var row in rows)
+                    {
+                        var profile = profiles[row.id];
+                        Row(row.label, () => Navigate(() => { if (chats) Chat(profile); else Person(profile); }));
+                    }
+                    Canvas.ForceUpdateCanvases();
+                    scroll.verticalNormalizedPosition=position;
+                }
+                GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight(ids.Length==0 && !chats ? 680 : 915, true);
+                if(!chats) title.text=$"친구  <size={status.fontSize:0}><voffset=4.6>{friends.Length}명</voffset></size>";
+                status.text=chats?(friends.Length==0?"친구를 추가하면 대화를 시작할 수 있어요.":"대화할 친구를 선택하세요."):string.Empty;
+        }
+
+        private void ShowProfile()
+        {
+            Screen("profile","내 프로필",null,null);
+            var identity = me;
+            profileHandle.text=identity==null?"":"@"+identity.handle;
+            copyHandle.interactable=editProfile.interactable=identity!=null;
+            bool hasPlanet=ownPlanet!=null && ownPlanet.owner==PlanetApi.Player;
+            profileSky.text=profileStats.text="";
+            skyPreview.enabled=false;
+            if(hasPlanet) DrawProfile();
+            FillProfile(version);
+        }
+
+        private async void FillProfile(int token)
+        {
+            try
+            {
+                var player=PlanetApi.Player;
+                if(me==null)
+                {
+                    var identity=JsonUtility.FromJson<SocialProfile>(await PlanetApi.Send("social/me","GET"));
+                    if(!Current(token) || identity.playerId!=PlanetApi.Player)return;
+                    PlanetApi.Identity=identity;
+                    profileHandle.text="@"+identity.handle;
+                    copyHandle.interactable=editProfile.interactable=true;
+                }
+                if(ownPlanet==null || ownPlanet.owner!=player)
+                {
+                    var planet=await PlanetApi.Read(player);
+                    if(!Current(token) || player!=PlanetApi.Player)return;
+                    Remember(planet);
+                }
+                DrawProfile();
+                if(!friendsReady) await Roster();
+                if(Current(token))DrawProfile();
+            }
+            catch(Exception e) { if(Current(token))status.text=e.Message; }
+        }
+
+        private void DrawProfile()
+        {
+            var sky=catalog.Sky(ownPlanet.sky);
+            profileSky.text=sky.displayName;
+            skyPreview.sprite=sky.preview;
+            skyPreview.enabled=sky.preview!=null;
+            profileStats.text=(friendsReady?"친구 "+Friends.Friends.Count+"명      ":"")+"장식 "+ownPlanet.items.Length+"개";
+        }
+
+        private void EditHandle()
+        {
+            var identity=me;
+            if(identity==null)return;
+            DoHwa.UI.SystemUI.EditHandle(identity.handle, async value =>
+            {
+                if(PlanetApi.Player!=identity.playerId)throw new InvalidOperationException("다시 로그인해 주세요.");
+                await PlanetApi.Send("social/me","PUT",JsonUtility.ToJson(new HandleChange{value=value}));
+                if(me?.playerId!=identity.playerId)return;
+                me.handle=value;
+                if(this) { profileHandle.text="@"+value; entryHandle.text="@"+value; }
+            });
+        }
+
+        private void Submit()
+        {
+            if(pending)return;
+
+            string text=input.text.Trim();
+            if(text.Length==0)return;
+            if(view=="chat")
+            {
+                if(retry==null || retry.text!=text)retry=new ChatPost{id=Guid.NewGuid().ToString(),text=text};
+                Run(async token=>{
+                    string recipient = peer.playerId;
+                    await PlanetApi.Send("social/chat/"+Uri.EscapeDataString(recipient),"POST",JsonUtility.ToJson(retry));
+                    _ = NotifyRecipient(recipient);
+                    hasInbox=false;
+                    if(!Current(token))return;
+                    retry=null;
+                    if(input.text.Trim()==text)input.SetTextWithoutNotify("");
+                    before=0;await Messages(token,true);
+                });
+            }
+            else Search(text);
+        }
+
+        private void Search(string text)
+        {
+            lastQuery=text;
+            Run(async token=>{
+                if(!friendsReady)await Roster();
+                if(!Current(token))return;
+                var result=await PlanetApi.Search(text);
+                if(!Current(token))return;
+                GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight( 915);
+                ClearRows();status.text="검색 결과 "+result.Length+"명";
+                foreach(var p in result) Row("@"+p.handle,()=>Navigate(()=>Person(p)));
+                Row("친구 목록",()=>Navigate(()=>Open(false),true));
+            });
+        }
+
+        private enum Relation { None, Incoming, Outgoing, Friend }
+        private Relation shownRelationship;
+
+        private Relation Relationship(SocialProfile person)
+        {
+            if(Friends.Friends.Any(r=>r.Member.Id==person.playerId))return Relation.Friend;
+            if(Friends.IncomingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Incoming;
+            if(Friends.OutgoingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Outgoing;
+            return Relation.None;
+        }
+
+        private void Person(SocialProfile p)
+        {
+            if(p.playerId==PlanetApi.Player){ShowProfile();return;}
+            peer=p;
+            shownRelationship=Relationship(p);
+            Screen("person","@"+p.handle,null,null);
+            Row("행성 방문",()=>menu.VisitPlayer(p.playerId));
+            bool incoming=shownRelationship==Relation.Incoming;
+            if(shownRelationship==Relation.Friend)Row("대화하기",()=>Navigate(()=>Chat(p)));
+            else if(shownRelationship==Relation.Outgoing)status.text="친구 요청을 보냈어요.";
+            else Row(incoming?"친구 요청 수락":"친구 요청",()=>Run(async token=>{
+                await Friends.AddFriendAsync(p.playerId);
+                if(Current(token))Person(p);
+            }));
+            if(incoming)Row("요청 거절",()=>Run(async token=>{
+                await Friends.DeleteIncomingFriendRequestAsync(p.playerId);if(Current(token))Open(false);
+            }));
+        }
+
+        private void Chat(SocialProfile p)
+        {
+            peer=p;before=0;newest=-1;retry=null;
+            Screen("chat","@"+p.handle,"메시지","보내기");
+            if(messages.TryGetValue(p.playerId,out var cached))
+            {
+                DrawMessages(cached,true);
+            }
+            RefreshChat(version);
+        }
+
+        private async void RefreshChat(int token)
+        {
+            if(pollingVersion==token)return;
+            pollingVersion=token;
+            chatDirty=false;
+            bool succeeded=false;
+            try { await Messages(token,newest<0); succeeded=true; }
+            catch(Exception e) { if(Current(token) && newest<0)status.text=e.Message; }
+            finally
+            {
+                if(pollingVersion==token) pollingVersion=-1;
+                if(Current(token))refreshAt=Time.unscaledTime+(succeeded ? ReconcileInterval : RetryInterval);
+            }
+        }
+
+        private async Task Messages(int token,bool bottom)
+        {
+            long page=before;
+            var response=await PlanetApi.Send("social/chat/"+Uri.EscapeDataString(peer.playerId)+"?before="+(before==0?long.MaxValue:before),"GET");
+            if(!Current(token))return;
+            if(before!=page)return;
+            var list=JsonUtility.FromJson<ChatPage>(response).items;
+            if(page==0)
+            {
+                long seq=list.Length==0?0:list[list.Length-1].seq;
+                if(newest>seq && messages.TryGetValue(peer.playerId,out var previous) && previous.Length>0 && previous[previous.Length-1].seq>seq)return;
+                messages[peer.playerId]=list;
+            }
+            DrawMessages(list,bottom);
+        }
+
+        private void DrawMessages(ChatEntry[] list,bool bottom)
+        {
+            long latest=list.Length==0?0:list[list.Length-1].seq;
+            if(!bottom && before==0 && newest==latest)return;
+            newest=latest;
+            float position=scroll.verticalNormalizedPosition;
+            ClearRows();
+            status.text=list.Length==0?"첫 메시지를 보내 보세요.":"";
+            if(list.Length==50)Row("이전 메시지",()=>{before=list[0].seq;Run(t=>Messages(t,false));});
+            foreach(var entry in list)Row((entry.sender==PlanetApi.Player?"나":"@"+peer.handle)+"\n"+entry.text);
+            if(before!=0)Row("최근 메시지",()=>{before=0;Run(t=>Messages(t,true));});
+            Canvas.ForceUpdateCanvases();
+            scroll.verticalNormalizedPosition=bottom?0:position;
+        }
+    }
+}

@@ -16,13 +16,13 @@ namespace DoHwa.Planet
         [SerializeField] private PlanetDecorationCatalog catalog;
         [SerializeField] private Transform placed;
         [SerializeField] private GameObject dock, utilities, shade, decorate, visit, journal, placement;
-        [SerializeField] private TMP_Text header, placementHint, noteList, pageLabel, address;
+        [SerializeField] private TMP_Text header, placementHint, noteList, address;
         [SerializeField] private TMP_InputField destination, message;
-        [SerializeField] private Button save, remove, send, travel, prev, next, copy, home, editButton;
+        [SerializeField] private Button save, remove, send, travel, copy, home, editButton;
         [SerializeField] private RectTransform bottomArea;
-        [SerializeField] private GameObject[] entryRows;
-        [SerializeField] private TMP_Text[] entryBodies, entryAuthors;
-        [SerializeField] private Button[] revisit;
+        [SerializeField] private GuestbookEntry noteTemplate;
+        [SerializeField] private ScrollRect noteScroll;
+        private readonly List<GuestbookEntry> noteCards = new();
         [SerializeField] private GameObject[] shelves;
         [SerializeField] private Button[] shelfTabs, giftChoices;
         [SerializeField] private TMP_Text dockAction, giftHint;
@@ -51,7 +51,7 @@ namespace DoHwa.Planet
         private int undoItem = -1;
         [SerializeField] private Image[] dockSelections, dockGlyphs, shelfSelections, shelfGlyphs;
         [SerializeField] private Color selectedInk, idleInk;
-        private int tool, page, selectedShelf;
+        private int tool, selectedShelf;
         private GameObject currentPanel;
         private bool utilitiesOpen;
         private string pendingId, pendingText;
@@ -143,6 +143,7 @@ namespace DoHwa.Planet
         }
         private void Start()
         {
+            if (PlanetApi.Player != null) social.Warm();
             PopulateShelves();
             destination.onValueChanged.AddListener(_ => Buttons());
             message.onValueChanged.AddListener(_ => Buttons());
@@ -214,6 +215,7 @@ namespace DoHwa.Planet
         {
             if (!this) return;
             data = value;
+            social.Remember(value);
             Restore();
             header.text = Visiting ? "친구의 행성" : "내 행성";
             Buttons();
@@ -264,13 +266,16 @@ namespace DoHwa.Planet
             Availability(save, !busy && Changed);
             Availability(placementSave, !busy && Changed);
             Availability(remove, draft.Count > 0);
-            Availability(travel, !busy && !string.IsNullOrWhiteSpace(destination.text));
-            Availability(copy, PlanetApi.Player != null);
+            Availability(travel, !busy && destination.text.Trim().TrimStart('@').Length > 0);
+            Availability(copy, !string.IsNullOrEmpty(myHandle));
             home.gameObject.SetActive(Visiting);
             Availability(send, !busy && !string.IsNullOrWhiteSpace(message.text));
-            Availability(prev, page > 0);
-            Availability(next, (page+1)*3 < data.notes.Length);
         }
+        [SerializeField] private PlanetSocial social;
+        public void OpenFriends() { Show(social.gameObject); social.Open(false); }
+        public void OpenChats() { Show(social.gameObject); social.Open(true); }
+        public void VisitPlayer(string id) => Load(id);
+
         private void Show(GameObject panel)
         {
             EndGrab(false);
@@ -288,6 +293,7 @@ namespace DoHwa.Planet
                     shelves[i].SetActive(i == selectedShelf);
             SetShown(decorate, panel == decorate);
             SetShown(journal, panel == journal);
+            SetShown(social.gameObject,panel == social.gameObject);
             SetShown(visit, panel == visit);
             SetShown(placement, panel == placement);
             Buttons();
@@ -610,20 +616,49 @@ namespace DoHwa.Planet
             editing = false;
             Show(null);
         });
-        public void Visit()
+        [SerializeField] private Image copyFeedback;
+        [SerializeField] private Sprite copySymbol, copiedSymbol;
+        private string myHandle;
+        public async void Visit()
         {
-            address.text = PlanetApi.Player ?? "로그인 후 확인할 수 있어요";
+            myHandle=PlanetApi.MyProfile is { } identity ? "@"+identity.handle : null;
+            address.text=myHandle ?? (PlanetApi.Player==null?"로그인 후 확인할 수 있어요":"");
+            visit.GetComponent<BottomSheetGrip>().SetCompactHeight(Visiting ? 655 : 526);
+            copyFeedback.sprite = copySymbol;
             Show(visit);
+            if(PlanetApi.Player==null || myHandle!=null)return;
+            try
+            {
+                var profile=JsonUtility.FromJson<SocialProfile>(await PlanetApi.Send("social/me","GET"));
+                if(!this || currentPanel!=visit || profile.playerId!=PlanetApi.Player)return;
+                myHandle="@"+profile.handle;
+                address.text=myHandle;
+            }
+            catch(InvalidOperationException e){if(this && currentPanel==visit)address.text=e.Message;}
+            if(this)Buttons();
         }
         public void Copy()
         {
-            GUIUtility.systemCopyBuffer = PlanetApi.Player;
-            address.text = "내 행성 주소를 복사했어요";
+            if(string.IsNullOrEmpty(myHandle))return;
+            GUIUtility.systemCopyBuffer = myHandle;
+            copyFeedback.sprite = copiedSymbol;
         }
-        public void Travel() => Load(destination.text.Trim());
+        public void Travel()
+        {
+            var value = destination.text.Trim();
+            if (value.Length == 0 || value == "@") return;
+            Load(value.Length <= 24 && !value.StartsWith("@") ? "@" + value : value);
+        }
         public void ReturnHome() => Load(PlanetApi.Player);
         private void Load(string id) => Run(async () =>
         {
+            if(id.StartsWith("@"))
+            {
+                var matches=await PlanetApi.Search(id);
+                var target=Array.Find(matches,p=>string.Equals("@"+p.handle,id,StringComparison.OrdinalIgnoreCase));
+                if(target==null)throw new InvalidOperationException("해당 아이디를 찾을 수 없어요.");
+                id=target.playerId;
+            }
             var planet = await PlanetApi.Read(id);
             if (!this) return;
             Apply(planet);
@@ -633,8 +668,8 @@ namespace DoHwa.Planet
         });
         public void Journal()
         {
-            page = 0;
             DisplayNotes();
+            noteScroll.verticalNormalizedPosition = 1;
             Show(journal);
             if (!string.IsNullOrEmpty(data.owner) || PlanetApi.Player != null) Run(async () =>
             {
@@ -646,35 +681,39 @@ namespace DoHwa.Planet
         }
         private void DisplayNotes()
         {
-            noteList.gameObject.SetActive(data.notes.Length==0);
-            noteList.text = "첫 인사를 기다리고 있어요.";
-            for (int row=0; row<entryRows.Length; row++)
+            var notes = data.notes;
+            bool empty = notes.Length == 0;
+            noteList.gameObject.SetActive(empty);
+            noteScroll.gameObject.SetActive(!empty);
+            journal.GetComponent<BottomSheetGrip>().SetCompactHeight(
+                empty ? 630 : notes.Length == 1 ? 710 : notes.Length == 2 ? 885 : 1050);
+            for (int i = 0; i < notes.Length; i++)
             {
-                int index=page*3+row;
-                entryRows[row].SetActive(index<data.notes.Length);
-                if (index>=data.notes.Length) continue;
-                var note=data.notes[index];
-                entryAuthors[row].text=note.author==PlanetApi.Player ? "내가 남긴 인사" : "방문자가 남긴 인사";
-                entryBodies[row].text=note.text;
-                revisit[row].gameObject.SetActive(note.author!=data.owner && note.author!=PlanetApi.Player);
+                if (i == noteCards.Count) noteCards.Add(Instantiate(noteTemplate, noteScroll.content, false));
+                noteCards[i].Bind(notes[i], data.owner, Load, ConfirmDeleteNote);
+                noteCards[i].gameObject.SetActive(true);
             }
-            pageLabel.text = (page+1)+" / "+Mathf.Max(1,(data.notes.Length+2)/3);
+            for (int i = notes.Length; i < noteCards.Count; i++) noteCards[i].gameObject.SetActive(false);
             Buttons();
         }
-        public void VisitWriter(int row)
+        private void ConfirmDeleteNote(long seq)
         {
-            int index=page*3+row;
-            if (index>=0 && index<data.notes.Length) Load(data.notes[index].author);
+            string owner = data.owner;
+            if (busy || owner == null || owner != PlanetApi.Player || seq <= 0) return;
+            SystemUI.Confirm("방명록 삭제", "이 글을 삭제할까요?", "삭제", () => Run(async () =>
+            {
+                if (owner != PlanetApi.Player || owner != data.owner) return;
+                await PlanetApi.DeleteNote(seq);
+                if (!this || owner != data.owner) return;
+                data.notes = data.notes.Where(note => note.seq != seq).ToArray();
+                DisplayNotes();
+                var latest = await PlanetApi.Read(owner);
+                if (!this || owner != data.owner) return;
+                data.notes = latest.notes;
+                DisplayNotes();
+            }));
         }
-        public void Turn(int direction)
-        {
-            int nextPage = Mathf.Clamp(page + direction, 0, Mathf.Max(0, (data.notes.Length - 1) / 3));
-            if (nextPage == page) return;
-            page = nextPage;
-            DisplayNotes();
-            journalEntries.Replay();
-        }
-        [SerializeField] private UiPanelReveal journalEntries;
+
         public void SendNote() => Run(async () =>
         {
             string body = message.text.Trim();
@@ -686,8 +725,8 @@ namespace DoHwa.Planet
             Apply(latest);
             pendingId = null;
             message.text = "";
-            page = 0;
             DisplayNotes();
+            noteScroll.verticalNormalizedPosition = 1;
         });
     }
 }

@@ -1,0 +1,159 @@
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using Npgsql;
+
+internal static class Social
+{
+    internal record Handle(string Value);
+    internal record Lookup(string[] PlayerIds);
+    internal record Message(Guid Id, string Text);
+    internal record Profile(string PlayerId, string Handle);
+    private record Member(string Id);
+    private record Relationship(string Type, Member[] Members);
+
+    internal static async Task MapSocialAsync(this WebApplication app)
+    {
+        var db = app.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var setup = db.CreateCommand("""
+            CREATE SEQUENCE IF NOT EXISTS mote.handle_numbers;
+            CREATE TABLE IF NOT EXISTS mote.profiles (
+                player_id text PRIMARY KEY,
+                handle text UNIQUE NOT NULL DEFAULT ('mote_' || nextval('mote.handle_numbers'))
+            );
+            INSERT INTO mote.profiles(player_id)
+                SELECT owner FROM mote.planets p WHERE NOT EXISTS
+                (SELECT 1 FROM mote.profiles s WHERE s.player_id=p.owner)
+                ON CONFLICT DO NOTHING;
+            CREATE TABLE IF NOT EXISTS mote.messages (
+                seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                sender text NOT NULL REFERENCES mote.profiles(player_id),
+                recipient text NOT NULL REFERENCES mote.profiles(player_id),
+                message_id uuid NOT NULL,
+                body text NOT NULL,
+                UNIQUE(sender, message_id)
+            );
+            CREATE INDEX IF NOT EXISTS messages_pair_seq ON mote.messages
+              (least(sender,recipient), greatest(sender,recipient), seq DESC);
+            """);
+        await setup.ExecuteNonQueryAsync();
+        var routes = app.MapGroup("/api/planets/social").RequireAuthorization();
+        routes.MapGet("/me", async (ClaimsPrincipal user, CancellationToken ct) =>
+            Results.Ok(await EnsureProfile(db, user.FindFirstValue("sub")!, ct)));
+        routes.MapPut("/me", async (Handle input, ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            var name = (input.Value ?? "").Trim().TrimStart('@').ToLowerInvariant();
+            if (!Regex.IsMatch(name, @"\A[a-z0-9_]{3,24}\z") || name.StartsWith("mote_"))
+                return Results.BadRequest();
+            await using var cmd = db.CreateCommand("""
+                INSERT INTO mote.profiles(player_id,handle) VALUES ($1,$2)
+                ON CONFLICT(player_id) DO UPDATE SET handle=excluded.handle
+                """);
+            cmd.Parameters.AddWithValue(user.FindFirstValue("sub")!);
+            cmd.Parameters.AddWithValue(name);
+            try { await cmd.ExecuteNonQueryAsync(ct); }
+            catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
+            { return Results.Conflict(); }
+            return Results.NoContent();
+        });
+        routes.MapGet("/search", async (string q, CancellationToken ct) =>
+        {
+            var term = q.Trim().TrimStart('@').ToLowerInvariant();
+            if (!Regex.IsMatch(term, @"\A[a-z0-9_]{1,24}\z")) return Results.BadRequest();
+            await using var cmd = db.CreateCommand("SELECT player_id,handle FROM mote.profiles WHERE starts_with(handle,$1) ORDER BY handle LIMIT 30");
+            cmd.Parameters.AddWithValue(term);
+            return Results.Ok(new { items = await Profiles(cmd, ct) });
+        });
+        routes.MapPost("/lookup", async (Lookup input, CancellationToken ct) =>
+        {
+            if (input.PlayerIds == null || input.PlayerIds.Length > 200) return Results.BadRequest();
+            await using var cmd = db.CreateCommand("SELECT player_id,handle FROM mote.profiles WHERE player_id=ANY($1) ORDER BY handle");
+            cmd.Parameters.AddWithValue(input.PlayerIds);
+            return Results.Ok(new { items = await Profiles(cmd, ct) });
+        });
+        routes.MapGet("/inbox", async (ClaimsPrincipal user, CancellationToken ct) =>
+        {
+            await using var cmd = db.CreateCommand("""
+                SELECT DISTINCT ON (peer) peer, seq, body FROM (
+                    SELECT recipient AS peer, seq, body FROM mote.messages WHERE sender=$1
+                    UNION ALL
+                    SELECT sender AS peer, seq, body FROM mote.messages WHERE recipient=$1
+                ) AS mine ORDER BY peer, seq DESC
+                """);
+            cmd.Parameters.AddWithValue(user.FindFirstValue("sub")!);
+            var items = new List<object>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                items.Add(new { peer = reader.GetString(0), seq = reader.GetInt64(1), text = reader.GetString(2) });
+            return Results.Ok(new { items });
+        });
+        routes.MapGet("/chat/{peer}", async (string peer, long? before, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        {
+            var me = ctx.User.FindFirstValue("sub")!;
+            if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
+            await using var cmd = db.CreateCommand("""
+                SELECT seq,sender,body FROM mote.messages
+                WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
+                  AND seq<$3 ORDER BY seq DESC LIMIT 50
+                """);
+            cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
+            cmd.Parameters.AddWithValue(before ?? long.MaxValue);
+            var items = new List<object>();
+            await using var reader = await cmd.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2) });
+            items.Reverse();
+            return Results.Ok(new { items });
+        });
+        routes.MapPost("/chat/{peer}", async (string peer, Message message, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        {
+            var me = ctx.User.FindFirstValue("sub")!;
+            if (message.Id == Guid.Empty || string.IsNullOrWhiteSpace(message.Text) || message.Text.Length > 1000) return Results.BadRequest();
+            if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
+            await using var cmd = db.CreateCommand("""
+                INSERT INTO mote.messages(sender,recipient,message_id,body) VALUES ($1,$2,$3,$4)
+                ON CONFLICT(sender,message_id) DO NOTHING
+                """);
+            cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
+            cmd.Parameters.AddWithValue(message.Id); cmd.Parameters.AddWithValue(message.Text.Trim());
+            await cmd.ExecuteNonQueryAsync(ct);
+            return Results.NoContent();
+        });
+    }
+
+    internal static async Task<Profile> EnsureProfile(NpgsqlDataSource db, string player, CancellationToken ct)
+    {
+        await using var existing = db.CreateCommand("SELECT handle FROM mote.profiles WHERE player_id=$1");
+        existing.Parameters.AddWithValue(player);
+        if (await existing.ExecuteScalarAsync(ct) is string handle) return new Profile(player, handle);
+        await using var cmd = db.CreateCommand("""
+            INSERT INTO mote.profiles(player_id) VALUES ($1)
+            ON CONFLICT(player_id) DO UPDATE SET player_id=excluded.player_id RETURNING handle
+            """);
+        cmd.Parameters.AddWithValue(player);
+        return new Profile(player, (string)(await cmd.ExecuteScalarAsync(ct))!);
+    }
+
+    private static async Task<List<Profile>> Profiles(NpgsqlCommand cmd, CancellationToken ct)
+    {
+        var profiles = new List<Profile>();
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        while (await reader.ReadAsync(ct)) profiles.Add(new(reader.GetString(0), reader.GetString(1)));
+        return profiles;
+    }
+
+    private static async Task<bool> Friends(HttpContext ctx, IHttpClientFactory factory, string peer, CancellationToken ct)
+    {
+        using var client = factory.CreateClient("Friends");
+        client.DefaultRequestHeaders.Authorization = System.Net.Http.Headers.AuthenticationHeaderValue.Parse(ctx.Request.Headers.Authorization.ToString());
+        bool found = false;
+        for (int offset = 0; ; offset += 25)
+        {
+            var list = await client.GetFromJsonAsync<Relationship[]>($"v1/relationships?limit=25&offset={offset}&withPresence=false&withProfile=false", ct);
+            if (list == null) return false;
+            // Check blocks as well, including when they coexist with a friendship.
+            foreach (var relation in list)
+                if (relation.Members.Any(m => m.Id == peer) && relation.Type == "BLOCK") return false;
+            if (list.Any(r => r.Type == "FRIEND" && r.Members.Any(m => m.Id == peer))) found = true;
+            if (list.Length < 25) return found;
+        }
+    }
+}

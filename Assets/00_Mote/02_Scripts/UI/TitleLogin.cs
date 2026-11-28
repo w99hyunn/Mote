@@ -158,7 +158,6 @@ namespace DoHwa.UI
             }
         }
 
-        [Serializable] private sealed class LoginResponse { public string playerId; }
 
         private async Task ShowEntryAsync(string provider)
         {
@@ -171,10 +170,11 @@ namespace DoHwa.UI
             request.redirectLimit = 0;
             await request.SendWebRequest();
             if (!this) return;
-            var response = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
+            var response = JsonUtility.FromJson<DoHwa.Planet.SocialProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)
                 throw new InvalidOperationException("Unexpected player in server login response.");
             DoHwa.Planet.PlanetApi.Endpoint = endpoint;
+            DoHwa.Planet.PlanetApi.Identity = response;
             PlayerPrefs.SetString(AccountMenu.LastProviderKey, provider);
             PlayerPrefs.Save();
             await FadeTo(0f, 0.14f);

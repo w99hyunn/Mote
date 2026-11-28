@@ -40,6 +40,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("Google");
+builder.Services.AddHttpClient("Friends", c => c.BaseAddress = new Uri("https://social.services.api.unity.com/"))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Planets")
     ?? throw new InvalidOperationException("ConnectionStrings:Planets is required.")));
@@ -48,6 +50,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapGoogleDesktopLogin();
 await app.MapPlanetsAsync();
-app.MapPost("/api/auth/login", (ClaimsPrincipal player) =>
-    Results.Ok(new { playerId = player.FindFirstValue("sub") })).RequireAuthorization();
+await app.MapSocialAsync();
+app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, CancellationToken ct) =>
+    Results.Ok(await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct))).RequireAuthorization();
 app.Run();
