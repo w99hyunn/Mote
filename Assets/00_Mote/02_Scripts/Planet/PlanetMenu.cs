@@ -214,9 +214,16 @@ namespace DoHwa.Planet
             catch (Exception e) { if (this) SystemUI.ShowNotice("내 행성", e is InvalidOperationException ? e.Message : "다시 시도해 주세요."); }
             finally { if (this) { busy = false; Buttons(); } }
         }
+        [SerializeField] private TMP_Text visitedHandle;
+
         private void Apply(PlanetData value)
         {
             if (!this) return;
+            if (value.owner != data.owner || value.owner == PlanetApi.Player)
+            {
+                visitedHandle.text = string.Empty;
+                visitedHandle.gameObject.SetActive(false);
+            }
             data = value;
             social.Remember(value);
             Restore();
@@ -277,7 +284,7 @@ namespace DoHwa.Planet
         [SerializeField] private PlanetSocial social;
         public void OpenFriends() { Show(social.gameObject); social.Open(false); }
         public void OpenChats() { Show(social.gameObject); social.Open(true); }
-        public void VisitPlayer(string id) => Load(id);
+        public void VisitPlayer(string id, string handle) => Load(id, handle);
 
         private void Show(GameObject panel)
         {
@@ -657,7 +664,9 @@ namespace DoHwa.Planet
             Load(value.Length <= 24 && !value.StartsWith("@") ? "@" + value : value);
         }
         public void ReturnHome() => Load(PlanetApi.Player);
-        private void Load(string id) => Run(async () =>
+        private void Load(string id) => Load(id, null);
+
+        private void Load(string id, string handle) => Run(async () =>
         {
             if(id.StartsWith("@"))
             {
@@ -665,13 +674,36 @@ namespace DoHwa.Planet
                 var target=Array.Find(matches,p=>string.Equals("@"+p.handle,id,StringComparison.OrdinalIgnoreCase));
                 if(target==null)throw new InvalidOperationException("해당 아이디를 찾을 수 없어요.");
                 id=target.playerId;
+                handle=target.handle;
             }
             var planet = await PlanetApi.Read(id);
             if (!this) return;
             Apply(planet);
+            if (Visiting && !string.IsNullOrEmpty(handle)) ShowVisitedHandle(handle);
             destination.text = message.text = "";
             Show(null);
+            if (Visiting && string.IsNullOrEmpty(handle)) ResolveVisitedHandle(id);
         });
+
+        private async void ResolveVisitedHandle(string id)
+        {
+            try
+            {
+                string resolved = await social.ResolveHandle(id);
+                if (this && data.owner == id && Visiting && !string.IsNullOrEmpty(resolved)) ShowVisitedHandle(resolved);
+            }
+            catch (Exception e)
+            {
+                if (this && data.owner == id) Debug.LogWarning("Planet handle lookup: " + e.GetType().Name);
+            }
+        }
+
+        private void ShowVisitedHandle(string handle)
+        {
+            visitedHandle.text = "@" + handle;
+            visitedHandle.gameObject.SetActive(true);
+        }
+
         public void Journal()
         {
             DisplayNotes();
