@@ -6,11 +6,6 @@ using Unity.Services.Authentication;
 using Unity.Services.Core;
 using UnityEngine;
 using UnityEngine.UI;
-#if UNITY_ANDROID
-using GooglePlayGames;
-using GooglePlayGames.BasicApi;
-using UnityEngine.Scripting;
-#endif
 
 namespace DoHwa.UI
 {
@@ -59,7 +54,7 @@ namespace DoHwa.UI
                     provider = guest ? "Guest" : "External";
                 }
 
-                string profile = provider == "Guest" ? "guest" : "default";
+                string profile = PlayerPrefs.GetString(AccountMenu.LastProfileKey, provider == "Guest" ? "guest" : "default");
                 if (auth.Profile != profile) SelectProfile(profile);
                 if (!auth.IsAuthorized)
                 {
@@ -175,8 +170,7 @@ namespace DoHwa.UI
                 throw new InvalidOperationException("Unexpected player in server login response.");
             DoHwa.Planet.PlanetApi.Endpoint = endpoint;
             DoHwa.Planet.PlanetApi.Identity = response;
-            PlayerPrefs.SetString(AccountMenu.LastProviderKey, provider);
-            PlayerPrefs.Save();
+            AccountMenu.RememberLogin(provider, auth.Profile);
             await FadeTo(0f, 0.14f);
             if (!this) return;
             progressLabel.gameObject.SetActive(false);
@@ -201,11 +195,7 @@ namespace DoHwa.UI
 #if UNITY_EDITOR || UNITY_STANDALONE || UNITY_ANDROID
             SignIn("Google", async () =>
             {
-#if UNITY_EDITOR || UNITY_STANDALONE
-                string token = await DesktopGoogleLogin.GetToken(serverSettings.Endpoint, destroyCancellationToken);
-#else
-                string token = await GetGoogleToken();
-#endif
+                string token = await GoogleCredentials.Google(serverSettings, destroyCancellationToken);
                 SelectProfile("default");
                 await AuthenticationService.Instance.SignInWithOpenIdConnectAsync(serverSettings.GoogleProvider, token);
             });
@@ -220,7 +210,7 @@ namespace DoHwa.UI
 #if UNITY_ANDROID && !UNITY_EDITOR
             SignIn("GPGS", async () =>
             {
-                string code = await GetGamesCode();
+                string code = await GoogleCredentials.PlayGames();
                 SelectProfile("default");
                 await AuthenticationService.Instance.SignInWithGooglePlayGamesAsync(code);
             });
@@ -272,47 +262,6 @@ namespace DoHwa.UI
             }
         }
 
-#if UNITY_ANDROID
-        private static async Task<string> GetGoogleToken()
-        {
-            var callback = new TokenCallback();
-            using var bridge = new AndroidJavaClass("com.openframe.mote.auth.MoteGoogleLogin");
-            bridge.CallStatic("signIn", UnityEngine.Android.AndroidApplication.currentActivity,
-                PlayGamesSettings.LoadInstance().WebClientId, callback);
-            try { return await callback.Result.Task; }
-            finally { GC.KeepAlive(callback); }
-        }
 
-        [Preserve]
-        private sealed class TokenCallback : AndroidJavaProxy
-        {
-            internal readonly TaskCompletionSource<string> Result = new(TaskCreationOptions.RunContinuationsAsynchronously);
-            internal TokenCallback() : base("com.openframe.mote.auth.MoteGoogleLogin$Callback") { }
-            [Preserve] public void success(string token) => Result.TrySetResult(token);
-            [Preserve] public void failure(string reason)
-            {
-                if (reason == "Canceled") Result.TrySetCanceled();
-                else Result.TrySetException(new InvalidOperationException(reason));
-            }
-        }
-
-        private static async Task<string> GetGamesCode()
-        {
-            var games = PlayGamesPlatform.Instance;
-            if (!games.IsAuthenticated())
-            {
-                var login = new TaskCompletionSource<SignInStatus>();
-                games.ManuallyAuthenticate(status => login.TrySetResult(status));
-                var status = await login.Task;
-                if (status == SignInStatus.Canceled) throw new OperationCanceledException();
-                if (status != SignInStatus.Success) throw new InvalidOperationException(status.ToString());
-            }
-            var access = new TaskCompletionSource<string>();
-            games.RequestServerSideAccess(false, code => access.TrySetResult(code));
-            string result = await access.Task;
-            if (string.IsNullOrEmpty(result)) throw new InvalidOperationException("Missing authorization code.");
-            return result;
-        }
-#endif
     }
 }

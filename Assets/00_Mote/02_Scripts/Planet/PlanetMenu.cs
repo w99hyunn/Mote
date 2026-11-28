@@ -145,6 +145,8 @@ namespace DoHwa.Planet
         {
             if (PlanetApi.Player != null) social.Warm();
             PopulateShelves();
+            destination.onSelect.AddListener(_ => destination.readOnly = false);
+            destination.onDeselect.AddListener(_ => { destination.readOnly = true; destination.ForceLabelUpdate(); });
             destination.onValueChanged.AddListener(_ => Buttons());
             message.onValueChanged.AddListener(_ => Buttons());
             utilities.SetActive(false);
@@ -621,6 +623,11 @@ namespace DoHwa.Planet
         private string myHandle;
         public async void Visit()
         {
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (events && events.currentSelectedGameObject == destination.gameObject) events.SetSelectedGameObject(null);
+            destination.readOnly = true;
+            destination.SetTextWithoutNotify("");
+            destination.ForceLabelUpdate();
             myHandle=PlanetApi.MyProfile is { } identity ? "@"+identity.handle : null;
             address.text=myHandle ?? (PlanetApi.Player==null?"로그인 후 확인할 수 있어요":"");
             visit.GetComponent<BottomSheetGrip>().SetCompactHeight(Visiting ? 655 : 526);
