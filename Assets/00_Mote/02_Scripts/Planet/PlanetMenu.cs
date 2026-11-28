@@ -631,7 +631,6 @@ namespace DoHwa.Planet
             destination.ForceLabelUpdate();
             myHandle=PlanetApi.MyProfile is { } identity ? "@"+identity.handle : null;
             address.text=myHandle ?? (PlanetApi.Player==null?"로그인 후 확인할 수 있어요":"");
-            visit.GetComponent<BottomSheetGrip>().SetCompactHeight(Visiting ? 655 : 526);
             copyFeedback.sprite = copySymbol;
             Show(visit);
             if(PlanetApi.Player==null || myHandle!=null)return;
@@ -711,8 +710,6 @@ namespace DoHwa.Planet
             bool empty = notes.Length == 0;
             noteList.gameObject.SetActive(empty);
             noteScroll.gameObject.SetActive(!empty);
-            journal.GetComponent<BottomSheetGrip>().SetCompactHeight(
-                empty ? 630 : notes.Length == 1 ? 710 : notes.Length == 2 ? 885 : 1050);
             for (int i = 0; i < notes.Length; i++)
             {
                 if (i == noteCards.Count) noteCards.Add(Instantiate(noteTemplate, noteScroll.content, false));

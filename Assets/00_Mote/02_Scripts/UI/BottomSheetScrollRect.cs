@@ -18,8 +18,10 @@ namespace DoHwa.UI
         public override void OnBeginDrag(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Left || sheetPointer.HasValue) return;
-            bool atTop = !vertical || !content || content.rect.height <= (viewport ? viewport : (RectTransform)transform).rect.height + 1f || verticalNormalizedPosition >= .995f;
-            if (sheet && sheet.TakesScroll(e,atTop))
+            bool scrollable = vertical && content && content.rect.height > (viewport ? viewport : (RectTransform)transform).rect.height + 1f;
+            bool atTop = !scrollable || verticalNormalizedPosition >= .995f;
+            bool atBottom = !scrollable || verticalNormalizedPosition <= .005f;
+            if (sheet && sheet.TakesScroll(e, atTop, atBottom))
             {
                 StopMovement();
                 sheetPointer = e.pointerId;
