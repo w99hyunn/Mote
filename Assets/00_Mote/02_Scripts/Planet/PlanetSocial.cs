@@ -225,12 +225,10 @@ namespace DoHwa.Planet
             pending=false;
             visibleRows.Clear();
             nextSync=0;
-            bool changingPage=view!=null;
             view=page;
             bool list = page=="list";
             myProfile.gameObject.SetActive(list && !inbox && PlanetApi.Player!=null);
             entryHandle.text=me==null ? string.Empty : "@"+me.handle;
-            GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight(page=="profile" ? 625 : list ? 915 : 1030, changingPage);
             profileCard.SetActive(page=="profile");
             scroll.gameObject.SetActive(page!="profile");
             title.richText=list && !inbox;
@@ -387,7 +385,6 @@ namespace DoHwa.Planet
                     Canvas.ForceUpdateCanvases();
                     scroll.verticalNormalizedPosition=position;
                 }
-                GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight(ids.Length==0 && !chats ? 680 : 915, true);
                 if(!chats) title.text=$"친구  <size={status.fontSize:0}><voffset=4.6>{friends.Length}명</voffset></size>";
                 status.text=chats?(friends.Length==0?"친구를 추가하면 대화를 시작할 수 있어요.":"대화할 친구를 선택하세요."):string.Empty;
         }
@@ -509,7 +506,6 @@ namespace DoHwa.Planet
                 if(!Current(token))return;
                 var result=await PlanetApi.Search(text);
                 if(!Current(token))return;
-                GetComponent<DoHwa.UI.BottomSheetGrip>().SetCompactHeight( 915);
                 ClearRows();status.text="검색 결과 "+result.Length+"명";
                 foreach(var p in result) Row("@"+p.handle,()=>Navigate(()=>Person(p)));
                 Row("친구 목록",()=>Navigate(()=>Open(false),true));

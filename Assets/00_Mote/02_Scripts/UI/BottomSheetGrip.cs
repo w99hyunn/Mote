@@ -10,6 +10,7 @@ namespace DoHwa.UI
         [SerializeField] private Animator panelAnimator;
         [SerializeField] private UnityEngine.UI.Image fullBackground;
         [SerializeField] private UnityEngine.UI.Button collapseButton;
+        [SerializeField] private CanvasGroup collapseGroup;
         private RectTransform canvasRect;
 
         private static readonly int Held = Animator.StringToHash("Held");
@@ -34,20 +35,11 @@ namespace DoHwa.UI
             progressVelocity = 0;
         }
 
-        private float compactTarget, compactVelocity;
-        public void SetCompactHeight(float height, bool animate = false)
-        {
-            compactTarget = height;
-            if (animate && isActiveAndEnabled) return;
-            compactVelocity = 0;
-            Panel.sizeDelta = new Vector2(Panel.sizeDelta.x,height);
-        }
-
-        internal bool TakesScroll(PointerEventData e, bool atTop)
+        internal bool TakesScroll(PointerEventData e, bool atTop, bool atBottom)
         {
             var delta = e.position - e.pressPosition;
             return Mathf.Abs(delta.y) > Mathf.Abs(delta.x) &&
-                (expanded ? delta.y < 0 && atTop : delta.y > 0);
+                (expanded ? delta.y < 0 && atTop : delta.y > 0 && atBottom);
         }
 
         public void OnPointerDown(PointerEventData e)
@@ -67,6 +59,7 @@ namespace DoHwa.UI
             progressVelocity = travel = 0;
             var delta = e.position - e.pressPosition;
             resizing = Mathf.Abs(delta.y) > Mathf.Abs(delta.x) && (expanded ? delta.y < 0 : delta.y > 0);
+            if (resizing) panelAnimator.SetBool(Held, false);
             e.eligibleForClick = false;
         }
 
@@ -126,18 +119,15 @@ namespace DoHwa.UI
                 fullBackground.rectTransform.offsetMax = Vector2.Max(Vector2.zero,max-panel.rect.max)*blend;
                 fullBackground.color = new Color(1,1,1,blend);
             }
-            bool showCollapse = expanded && progress > .96f;
-            if (collapseButton.gameObject.activeSelf != showCollapse) collapseButton.gameObject.SetActive(showCollapse);
+            float visibility = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.45f, 1f, progress));
+            collapseGroup.alpha = visibility;
+            bool canCollapse = expanded && visibility >= .95f;
+            collapseGroup.interactable = canCollapse;
+            collapseGroup.blocksRaycasts = canCollapse;
         }
 
         private void LateUpdate()
         {
-            if (compactTarget > 0 && Panel.sizeDelta.y != compactTarget)
-            {
-                float height = Mathf.SmoothDamp(Panel.sizeDelta.y,compactTarget,ref compactVelocity,.09f,Mathf.Infinity,Time.unscaledDeltaTime);
-                if (Mathf.Abs(height-compactTarget)<.1f) height=compactTarget;
-                Panel.sizeDelta = new Vector2(Panel.sizeDelta.x,height);
-            }
             float target = expanded ? 1 : 0;
             if (!resizing && progress != target)
             {
