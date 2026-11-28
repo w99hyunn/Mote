@@ -25,22 +25,30 @@ namespace DoHwa.Planet
         [SerializeField] private Button[] revisit;
         [SerializeField] private GameObject[] shelves;
         [SerializeField] private Button[] shelfTabs, giftChoices;
-        [SerializeField] private TMP_Text capacity, shelfHint, dockAction, giftHint;
+        [SerializeField] private TMP_Text dockAction, giftHint;
         [SerializeField] private GameObject giftSheet, utilityToggle;
-        private static readonly string[] ShelfHints = { "초지에 심을 장식", "함께 머물 자리를 꾸며요", "친구가 열매를 놓을 자리를 열어요", "하늘을 골라 주세요" };
         private readonly List<PlanetItem> draft = new();
         private PlanetData data = new();
         private bool busy, editing;
-        [SerializeField] private Button rotate, undo;
+        [SerializeField] private Button rotate, undo, placementUndo, placementSave;
+        [SerializeField] private TMP_Text placementTitle;
+        [SerializeField] private Animation placementToast;
         [SerializeField] private Image actionIcon;
         [SerializeField] private Sprite craftIcon, fruitIcon;
         private PlanetItem[] previousEdit;
         [SerializeField] private Renderer skyRenderer;
         [SerializeField] private MeshRenderer cloudLayer;
-        [SerializeField] private Button[] skyChoices;
+        [SerializeField] private PlanetShelfCard shelfCard;
+        [SerializeField] private RectTransform[] shelfContents;
+        private Button[] skyChoices;
         private int draftSky, previousSky;
         private Color skyCardColor;
         private int lastPlaced = -1;
+        [SerializeField] private Camera planetCamera;
+        [SerializeField] private RectTransform selectionFrame, selectionTools;
+        private readonly List<Renderer> selectionMeshes = new();
+        private Transform framedModel;
+        private int undoItem = -1;
         [SerializeField] private Image[] dockSelections, dockGlyphs, shelfSelections, shelfGlyphs;
         [SerializeField] private Color selectedInk, idleInk;
         private int tool, page, selectedShelf;
@@ -66,11 +74,41 @@ namespace DoHwa.Planet
             globe.MoveGrab -= MoveGrab;
             globe.EndGrab -= EndGrab;
         }
-        private bool Grab(Vector3 direction)
+        private int NearestDecoration(Vector3 direction)
         {
-            if (busy || !editing || currentPanel != placement || tool < 0) return false;
-            grabbed = draft.FindIndex(item => Vector3.Angle(item.Direction, direction) < 9f);
-            return grabbed >= 0;
+            float closest = 9f;
+            int index = -1;
+            for (int i = 0; i < draft.Count; i++)
+            {
+                float angle = Vector3.Angle(draft[i].Direction, direction);
+                if (angle >= closest) continue;
+                index = i;
+                closest = angle;
+            }
+            return index;
+        }
+
+        private bool Grab(Vector3 direction, bool held)
+        {
+            if (busy || Visiting || utilitiesOpen) return false;
+            bool fromHome = held && currentPanel == null;
+            if (!fromHome && (!editing || currentPanel != placement || tool < 0)) return false;
+            int index = NearestDecoration(direction);
+            if (index < 0) return false;
+            if (held)
+            {
+                int kind = catalog.IndexOf(draft[index].kind);
+                if (kind < 0) return false;
+                editing = true;
+                SelectTool(kind);
+                lastPlaced = index;
+                ShowPlacementHint("끌어서 이동");
+                Buttons();
+            }
+            grabbed = index;
+            lastPlaced = index;
+            Buttons();
+            return true;
         }
         private void MoveGrab(Vector3 n)
         {
@@ -91,7 +129,7 @@ namespace DoHwa.Planet
             }
             if (commit)
             {
-                RememberEdit();
+                RememberEdit(index);
                 var item = draft[index];
                 item.x = n.x;
                 item.y = n.y;
@@ -105,22 +143,57 @@ namespace DoHwa.Planet
         }
         private void Start()
         {
-            skyCardColor = skyChoices[0].targetGraphic.color;
+            PopulateShelves();
             destination.onValueChanged.AddListener(_ => Buttons());
             message.onValueChanged.AddListener(_ => Buttons());
             utilities.SetActive(false);
-            SetTab(dockSelections, dockGlyphs, 0);
+            SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             Shelf(0);
             Buttons();
             if (PlanetApi.Player != null) Run(async () => Apply(await PlanetApi.Read(PlanetApi.Player)));
         }
+        private void PopulateShelves()
+        {
+            for (int i = 0; i < catalog.DecorationCount; i++)
+            {
+                int index = i;
+                var item = catalog[i];
+                var card = Instantiate(shelfCard, shelfContents[(int)item.shelf], false);
+                card.Bind(item.displayName, item.preview, () => SelectTool(index));
+            }
+
+            skyChoices = new Button[catalog.SkyCount];
+            for (int i = 0; i < skyChoices.Length; i++)
+            {
+                int index = i;
+                var sky = catalog.Sky(i);
+                var card = Instantiate(shelfCard, shelfContents[3], false);
+                skyChoices[i] = card.Bind(sky.displayName, sky.preview, () => ChooseSky(index));
+            }
+            if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;
+        }
+
         private void Update()
         {
             if (SystemUI.PopupCapturesInput || busy || currentPanel == null || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
             if (currentPanel == placement) Palette(); else Close();
         }
+        [SerializeField] private Animator hudFocus;
+        private static readonly int FocusMotion = Animator.StringToHash("Focus motion");
+        private static readonly int FocusSpeed = Animator.StringToHash("FocusSpeed");
+        private bool hudHidden;
+
         private void LateUpdate()
         {
+            bool focused = globe.IsNavigating && (currentPanel == null || currentPanel == placement) && !SystemUI.PopupCapturesInput;
+            if (hudHidden != focused)
+            {
+                hudHidden = focused;
+                float progress = Mathf.Clamp01(hudFocus.GetCurrentAnimatorStateInfo(0).normalizedTime);
+                hudFocus.SetFloat(FocusSpeed, focused ? 1f : -.85f);
+                hudFocus.Play(FocusMotion, 0, progress);
+            }
+            UpdateSelectionFrame();
             var min = bottomArea.anchorMin;
             min.y = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
             if (bottomArea.anchorMin != min) bottomArea.anchorMin = min;
@@ -178,9 +251,9 @@ namespace DoHwa.Planet
             dockAction.text = Visiting ? "열매 선물" : "꾸미기";
             actionIcon.sprite = Visiting ? fruitIcon : craftIcon;
             Availability(undo, !busy && previousEdit != null);
-            rotate.gameObject.SetActive(tool >= 0);
-            Availability(rotate, lastPlaced >= 0);
-            capacity.text = draft.Count+" / 48";
+            Availability(placementUndo, !busy && previousEdit != null && undoItem == lastPlaced);
+            
+            Availability(rotate, !busy && tool >= 0 && lastPlaced >= 0);
             for (int i=0; i<giftChoices.Length; i++)
                 Availability(giftChoices[i], !busy && OpenSlot(i) >= 0);
             for (int i = 0; i < skyChoices.Length; i++)
@@ -189,6 +262,7 @@ namespace DoHwa.Planet
                 skyChoices[i].targetGraphic.color = i == draftSky ? shelfSelections[3].color : skyCardColor;
             }
             Availability(save, !busy && Changed);
+            Availability(placementSave, !busy && Changed);
             Availability(remove, draft.Count > 0);
             Availability(travel, !busy && !string.IsNullOrWhiteSpace(destination.text));
             Availability(copy, PlanetApi.Player != null);
@@ -200,9 +274,9 @@ namespace DoHwa.Planet
         private void Show(GameObject panel)
         {
             EndGrab(false);
+            ResetDockPress();
             currentPanel = panel;
-            if (panel == decorate || panel == giftSheet || panel == visit || panel == journal)
-                SetTab(dockSelections, dockGlyphs, panel == visit ? 1 : panel == journal ? 2 : 0);
+            if (panel == null) SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             utilitiesOpen = false;
             SetShown(dock, panel == null);
             SetShown(utilities, false);
@@ -252,14 +326,8 @@ namespace DoHwa.Planet
                 else shelves[i].SetActive(false);
 
             }
-            SetTab(shelfSelections, shelfGlyphs, index);
+            SetTab(shelfSelections, shelfGlyphs, idleInk, index);
             selectedShelf = index;
-            UpdateShelfHint();
-        }
-
-        private void UpdateShelfHint()
-        {
-            shelfHint.text = selectedShelf == 3 ? "선택한 하늘   " + catalog.Sky(draftSky).displayName : ShelfHints[selectedShelf];
         }
 
         private void PreviewSky(int index)
@@ -269,11 +337,63 @@ namespace DoHwa.Planet
             skyRenderer.sharedMaterial = sky.material;
             cloudLayer.enabled = sky.cloudMaterial != null;
             if (cloudLayer.enabled) cloudLayer.sharedMaterial = sky.cloudMaterial;
-            UpdateShelfHint();
         }
 
-        private void RememberEdit()
+        private void UpdateSelectionFrame()
         {
+            Transform model = currentPanel == placement && lastPlaced >= 0 && lastPlaced < placed.childCount
+                ? placed.GetChild(lastPlaced) : null;
+            if (model != framedModel || (!model && selectionMeshes.Count > 0))
+            {
+                framedModel = model;
+                selectionMeshes.Clear();
+                if (model) model.GetComponentsInChildren(false, selectionMeshes);
+            }
+            bool visible = model && selectionMeshes.Count > 0 && !SystemUI.PopupCapturesInput &&
+                Vector3.Dot(model.position - globe.transform.position, planetCamera.transform.position - model.position) > 0f;
+            var parent = (RectTransform)selectionFrame.parent;
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            if (visible)
+            {
+                foreach (var mesh in selectionMeshes)
+                {
+                    var bounds = mesh.localBounds;
+                    for (int i = 0; i < 8; i++)
+                    {
+                        var corner = new Vector3((i & 1) == 0 ? bounds.min.x : bounds.max.x,
+                            (i & 2) == 0 ? bounds.min.y : bounds.max.y, (i & 4) == 0 ? bounds.min.z : bounds.max.z);
+                        var screen = planetCamera.WorldToScreenPoint(mesh.transform.TransformPoint(corner));
+                        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var point);
+                        min = Vector2.Min(min, point);
+                        max = Vector2.Max(max, point);
+                    }
+                }
+                var safe = Screen.safeArea;
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.min, null, out var low);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.max, null, out var high);
+                var bar = (RectTransform)placement.transform;
+                low.y = Mathf.Max(low.y, parent.InverseTransformPoint(bar.TransformPoint(new Vector3(0, bar.rect.yMax))).y);
+                var center = (min + max) * .5f;
+                visible = center.x >= low.x && center.x <= high.x && center.y >= low.y && center.y <= high.y;
+                if (visible)
+                {
+                    selectionFrame.localPosition = center;
+                    selectionFrame.sizeDelta = max - min + Vector2.one * 16f;
+                    var half = selectionTools.rect.size * .5f;
+                    float above = max.y + 18f + half.y;
+                    float y = above + half.y <= high.y ? above : min.y - 18f - half.y;
+                    selectionTools.localPosition = new Vector2(Mathf.Clamp(center.x, low.x + half.x, high.x - half.x),
+                        Mathf.Clamp(y, low.y + half.y, high.y - half.y));
+                }
+            }
+            if (selectionFrame.gameObject.activeSelf != visible) selectionFrame.gameObject.SetActive(visible);
+            bool toolsVisible = visible && grabbed < 0;
+            if (selectionTools.gameObject.activeSelf != toolsVisible) selectionTools.gameObject.SetActive(toolsVisible);
+        }
+
+        private void RememberEdit(int item = -1)
+        {
+            undoItem = item;
             previousSky = draftSky;
             previousEdit = draft.ToArray();
         }
@@ -285,12 +405,12 @@ namespace DoHwa.Planet
             PreviewSky(index);
             Buttons();
         }
-        private void SetTab(Image[] selections, Image[] glyphs, int selected)
+        private void SetTab(Image[] selections, Image[] glyphs, Color normalInk, int selected)
         {
             for (int i = 0; i < selections.Length; i++)
             {
                 selections[i].enabled = i == selected;
-                glyphs[i].color = i == selected ? selectedInk : idleInk;
+                glyphs[i].color = i == selected ? selectedInk : normalInk;
             }
         }
         private int OpenSlot(int site) => Array.FindIndex(data.items, i=>i.kind==catalog[6+site].kind && string.IsNullOrEmpty(i.giftFrom));
@@ -330,6 +450,53 @@ namespace DoHwa.Planet
             editing = false;
             Show(null);
         }
+        [SerializeField] private Animator dockAnimator;
+        private int? dockPointer;
+        private int dockPreview = -1;
+        private Coroutine dockHold;
+
+        public void BeginDockPress(UnityEngine.EventSystems.BaseEventData data)
+        {
+            if (!(data is UnityEngine.EventSystems.PointerEventData pointer) ||
+                pointer.button != UnityEngine.EventSystems.PointerEventData.InputButton.Left ||
+                dockPointer.HasValue || busy || currentPanel != null) return;
+            var hit = pointer.pointerCurrentRaycast.gameObject;
+            var button = hit ? hit.GetComponentInParent<Button>() : null;
+            if (!button || !button.IsInteractable()) return;
+            int index = Array.FindIndex(dockGlyphs, icon => icon.transform.IsChildOf(button.transform));
+            if (index < 0) return;
+            dockPointer = pointer.pointerId;
+            dockHold = StartCoroutine(PreviewDockItem(index));
+        }
+
+        private System.Collections.IEnumerator PreviewDockItem(int index)
+        {
+            yield return new WaitForSecondsRealtime(.4f);
+            dockHold = null;
+            if (!dock.activeInHierarchy || currentPanel != null || busy || SystemUI.PopupCapturesInput) yield break;
+            dockPreview = index;
+            SetTab(dockSelections, dockGlyphs, selectedInk, index);
+            dockAnimator.Play("Expand" + index, 0, 0);
+        }
+
+        public void EndDockPress(UnityEngine.EventSystems.BaseEventData data)
+        {
+            if (!(data is UnityEngine.EventSystems.PointerEventData pointer) || pointer.pointerId != dockPointer) return;
+            pointer.eligibleForClick &= dockPreview < 0;
+            ResetDockPress();
+        }
+
+        private void ResetDockPress()
+        {
+            if (dockHold != null) StopCoroutine(dockHold);
+            dockHold = null;
+            dockPointer = null;
+            if (dockPreview < 0) return;
+            dockPreview = -1;
+            SetTab(dockSelections, dockGlyphs, selectedInk, -1);
+            if (dockAnimator.isActiveAndEnabled) dockAnimator.CrossFadeInFixedTime("DockRest", .14f);
+        }
+
         public void Decorate()
         {
             if (busy) return;
@@ -343,10 +510,21 @@ namespace DoHwa.Planet
             if (!editing || busy) return;
             tool = index;
             lastPlaced = -1;
-            placementHint.text = index < 0 ? "거둘 장식을 눌러 주세요" : catalog[index].displayName+" · 눌러 놓기 / 끌어 옮기기";
+            placementTitle.text = index < 0 ? "장식 제거" : catalog[index].displayName;
             Show(placement);
+            ShowPlacementHint(tool < 0 ? "제거할 장식을 눌러 주세요" : "빈 곳을 눌러 배치");
         }
-        public void Palette() => Show(decorate);
+        private void ShowPlacementHint(string message)
+        {
+            placementHint.text = message;
+            placementToast.Stop();
+            placementToast.Play();
+        }
+
+        public void Palette()
+        {
+            if (!busy) Show(decorate);
+        }
         private float lastHomeTap = -1f;
         private Vector3 lastHomeDirection;
         private void Tap(Vector3 n)
@@ -371,7 +549,7 @@ namespace DoHwa.Planet
                 return;
             }
             if (!editing || currentPanel != placement) return;
-            int near = draft.FindIndex(i => Vector3.Angle(i.Direction,n) < 9f);
+            int near = NearestDecoration(n);
             if (tool < 0)
             {
                 if (near < 0) return;
@@ -385,10 +563,15 @@ namespace DoHwa.Planet
             }
             else
             {
-                if (near >= 0) { placementHint.text = "조금 더 떨어진 곳에 놓아 주세요"; return; }
-                if (draft.Count >= 48) { placementHint.text = "장식을 모두 놓았어요"; return; }
+                if (near >= 0)
+                {
+                    lastPlaced = near;
+                    ShowPlacementHint(catalog.NameOf(draft[near].kind) + " 선택됨");
+                    Buttons();
+                    return;
+                }
                 var item = new PlanetItem { kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
-                RememberEdit();
+                RememberEdit(draft.Count);
                 lastPlaced = draft.Count;
                 draft.Add(item);
                 Draw(item);
@@ -398,7 +581,7 @@ namespace DoHwa.Planet
         public void RotatePlaced()
         {
             if (busy || !editing || lastPlaced < 0 || lastPlaced >= draft.Count) return;
-            RememberEdit();
+            RememberEdit(lastPlaced);
             var item = draft[lastPlaced];
             item.yaw = (item.yaw+45)%360;
             draft[lastPlaced] = item;
@@ -413,7 +596,7 @@ namespace DoHwa.Planet
             draft.AddRange(previousEdit);
             PreviewSky(previousSky);
             previousEdit=null;
-            lastPlaced=-1;
+            lastPlaced = lastPlaced == undoItem && undoItem < draft.Count ? undoItem : -1;
             RebuildPlaced();
             Buttons();
         }

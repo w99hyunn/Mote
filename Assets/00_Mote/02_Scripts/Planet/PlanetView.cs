@@ -18,14 +18,18 @@ namespace DoHwa.Planet
             return direction;
         }
         public event Action<Vector3> SurfaceTapped;
-        public event Func<Vector3, bool> TryGrab;
+        public event Func<Vector3, bool, bool> TryGrab;
         public event Action<Vector3> MoveGrab;
         public event Action<bool> EndGrab;
 
         private Vector2 velocity;
         private int? pointer, secondPointer;
         private Vector2 firstPosition, secondPosition;
-        private bool grabbing, usedPinch;
+        private bool grabbing, usedPinch, navigating;
+        private float wheelFocusUntil;
+        public bool IsNavigating => navigating || Time.unscaledTime < wheelFocusUntil;
+        private Vector3 pressDirection;
+        private float holdAt = float.PositiveInfinity;
         private float lastDrag, zoom, targetZoom;
         private float overviewRatio = .5f;
         [SerializeField, Range(1f, 2f)] private float maximumDetailScale = 1.3f;
@@ -52,6 +56,12 @@ namespace DoHwa.Planet
         private void LateUpdate()
         {
             float dt = Time.unscaledDeltaTime;
+            if (Time.unscaledTime >= holdAt)
+            {
+                holdAt = float.PositiveInfinity;
+                if (!SystemUI.PopupCapturesInput)
+                    grabbing = TryGrab?.Invoke(pressDirection, true) == true;
+            }
             if (SystemUI.PopupCapturesInput) velocity = Vector2.zero;
             if (!pointer.HasValue && velocity.sqrMagnitude > .01f)
             {
@@ -84,6 +94,7 @@ namespace DoHwa.Planet
             if (pointer.HasValue)
             {
                 if (pointer == e.pointerId || secondPointer.HasValue) return;
+                holdAt = float.PositiveInfinity;
                 secondPointer = e.pointerId;
                 secondPosition = e.position;
                 usedPinch = true;
@@ -95,6 +106,7 @@ namespace DoHwa.Planet
                 pointer = e.pointerId;
                 firstPosition = e.position;
                 usedPinch = false;
+                if (TrySurface(e, out pressDirection)) holdAt = Time.unscaledTime + .45f;
             }
             velocity = Vector2.zero;
         }
@@ -103,8 +115,10 @@ namespace DoHwa.Planet
         {
             if (pointer != e.pointerId || usedPinch) return;
             e.eligibleForClick = false;
+            holdAt = float.PositiveInfinity;
+            if (grabbing) return;
             var start = e.pointerPressRaycast;
-            grabbing = start.gameObject == gameObject && TryGrab?.Invoke(transform.InverseTransformPoint(start.worldPosition).normalized) == true;
+            grabbing = start.gameObject == gameObject && TryGrab?.Invoke(transform.InverseTransformPoint(start.worldPosition).normalized, false) == true;
         }
 
         public void OnDrag(PointerEventData e)
@@ -116,7 +130,11 @@ namespace DoHwa.Planet
             if (secondPointer.HasValue)
             {
                 float span = Vector2.Distance(firstPosition, secondPosition);
-                if (previousSpan > 1f && span > 1f) ScaleBy(span / previousSpan);
+                if (previousSpan > 1f && span > 1f && !Mathf.Approximately(span, previousSpan))
+                {
+                    navigating = true;
+                    ScaleBy(span / previousSpan);
+                }
                 return;
             }
             if (grabbing)
@@ -124,6 +142,7 @@ namespace DoHwa.Planet
                 if (TrySurface(e, out var direction)) MoveGrab?.Invoke(direction);
                 return;
             }
+            if (e.delta.sqrMagnitude > 0f) navigating = true;
             float step = Mathf.Lerp(88f, 160f, zoom) / Mathf.Max(1, Mathf.Min(Screen.width, Screen.height));
             var delta = new Vector2(e.delta.y, -e.delta.x) * step;
             Turn(delta);
@@ -134,7 +153,8 @@ namespace DoHwa.Planet
         public void OnPointerUp(PointerEventData e)
         {
             if (pointer != e.pointerId && secondPointer != e.pointerId) return;
-            if (usedPinch) e.eligibleForClick = false;
+            holdAt = float.PositiveInfinity;
+            if (usedPinch || grabbing) e.eligibleForClick = false;
             if (secondPointer.HasValue)
             {
                 if (pointer == e.pointerId)
@@ -147,12 +167,14 @@ namespace DoHwa.Planet
             }
             if (grabbing)
             {
-                bool valid = TrySurface(e, out var direction);
-                if (valid) MoveGrab?.Invoke(direction);
-                EndGrab?.Invoke(valid);
+                bool onSurface = TrySurface(e, out var direction);
+                bool moved = onSurface && e.dragging;
+                if (moved) MoveGrab?.Invoke(direction);
+                EndGrab?.Invoke(moved);
             }
             if (Time.unscaledTime - lastDrag > .08f) velocity = Vector2.zero;
             grabbing = false;
+            navigating = false;
             pointer = null;
         }
 
@@ -171,16 +193,20 @@ namespace DoHwa.Planet
 
         public void OnScroll(PointerEventData e)
         {
-            if (!pointer.HasValue && !SystemUI.PopupCapturesInput)
-                ScaleBy(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -12f, 12f) * .025f));
+            if (pointer.HasValue || SystemUI.PopupCapturesInput || Mathf.Approximately(e.scrollDelta.y, 0f)) return;
+            ScaleBy(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -12f, 12f) * .025f));
+            wheelFocusUntil = Time.unscaledTime + .22f;
         }
 
         public void ToggleDistance() => targetZoom = targetZoom < .5f ? 1f : 0f;
 
         private void OnDisable()
         {
+            holdAt = float.PositiveInfinity;
             if (grabbing) EndGrab?.Invoke(false);
             secondPointer = null;
+            navigating = false;
+            wheelFocusUntil = 0f;
             pointer = null;
             grabbing = false;
             velocity = Vector2.zero;
