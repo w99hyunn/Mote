@@ -62,8 +62,8 @@ namespace Mote.EditorTools
                 signing.Add(field);
                 return field;
             }
-            var keyPass = AddSigningField("키스토어 비밀번호", value => PlayerSettings.Android.keystorePass = value);
-            var aliasPass = AddSigningField("키 비밀번호", value => PlayerSettings.Android.keyaliasPass = value);
+            var keyPass = AddSigningField("키스토어 비밀번호", value => AndroidSigningPasswords.Set(false, value));
+            var aliasPass = AddSigningField("키 비밀번호", value => AndroidSigningPasswords.Set(true, value));
             signing.Add(inputWarning);
             signing.Add(new Button(() => SettingsService.OpenProjectSettings("Project/Player")) { text = "Player Settings 열기" });
             var options = ToolSection.Add(view, "빌드 구성");
@@ -110,6 +110,7 @@ namespace Mote.EditorTools
                 }
                 code.style.display = signing.style.display = android ? DisplayStyle.Flex : DisplayStyle.None;
                 number.style.display = android ? DisplayStyle.None : DisplayStyle.Flex;
+                AndroidSigningPasswords.Restore();
                 string key = PlayerSettings.Android.keystoreName;
                 keyInfo.text = PlayerSettings.Android.useCustomKeystore ? $"{Path.GetFileName(key)}  /  {PlayerSettings.Android.keyaliasName}" : "디버그 키스토어";
                 keyPass.SetEnabled(PlayerSettings.Android.useCustomKeystore);
