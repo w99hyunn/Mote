@@ -1,6 +1,4 @@
 using System;
-using System.Collections;
-using TMPro;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
@@ -19,14 +17,17 @@ namespace DoHwa.UI
         [SerializeField] private Button googleButton;
         [SerializeField] private Button gamesButton;
         [SerializeField] private Button guestButton;
-        [SerializeField] private TMP_Text progressLabel;
+        [SerializeField] private Animator skyFlight;
+        [SerializeField] private LoginPassage passage;
         [SerializeField] private CanvasGroup menuGroup;
         [SerializeField] private Animator buttonAnimator;
-        private Coroutine dotAnimation;
+        private static readonly int Departure = Animator.StringToHash("Base Layer.Departure");
+        private static readonly int Rest = Animator.StringToHash("Base Layer.Rest");
         private bool pending;
+        private int fadeVersion;
 
         private const float LogoRevealStartAlpha = 0.70f;
-        private void Awake() => menuGroup.alpha = 0f;
+        private void Awake() => menuGroup.alpha = loginLogo.alpha = 0f;
 
         [SerializeField] private SceneScreen screen;
         private void Start()
@@ -39,12 +40,12 @@ namespace DoHwa.UI
         {
             if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut)
             {
-                await SetProgressAsync(false);
+                await ShowLoginOptions();
                 return;
             }
             try
             {
-                await SetProgressAsync(true);
+                BeginLogin();
                 if (!this) return;
                 await UnityServices.InitializeAsync();
                 if (!this) return;
@@ -86,57 +87,56 @@ namespace DoHwa.UI
             }
             finally
             {
-                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await SetProgressAsync(false);
+                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await ShowLoginOptions();
             }
         }
 
-        private async Task SetProgressAsync(bool loading)
+        private void BeginLogin()
         {
             pending = true;
             AllowMenuInput(false);
-            await FadeTo(0f, 0.12f);
+            passage.Depart();
+            skyFlight.CrossFadeInFixedTime(Departure, .06f);
+            _ = FadeTo(0f, .12f);
+        }
+
+        private void SetLoginOptionsVisible(bool visible)
+        {
+            loginLogo.gameObject.SetActive(visible);
+            googleButton.gameObject.SetActive(visible);
+            gamesButton.gameObject.SetActive(visible);
+            guestButton.gameObject.SetActive(visible);
+        }
+
+        private async Task ShowLoginOptions()
+        {
+            pending = true;
+            AllowMenuInput(false);
+            passage.Reveal();
+            skyFlight.CrossFadeInFixedTime(Rest, .28f);
+            while (mainCanvasGroup.alpha < LogoRevealStartAlpha)
+            {
+                await Awaitable.NextFrameAsync();
+                if (!this) return;
+            }
+            SetLoginOptionsVisible(true);
+            buttonAnimator.Play("LoginButtons", 0, 0f);
+            await FadeTo(1f, .20f);
             if (!this) return;
-            if (!loading)
-            {
-                while (mainCanvasGroup.alpha < LogoRevealStartAlpha)
-                {
-                    await Awaitable.NextFrameAsync();
-                    if (!this) return;
-                }
-            }
-            loginLogo.alpha = menuGroup.alpha;
-            loginLogo.gameObject.SetActive(!loading);
-            googleButton.gameObject.SetActive(!loading);
-            gamesButton.gameObject.SetActive(!loading);
-            guestButton.gameObject.SetActive(!loading);
-            if (!loading) buttonAnimator.Play("LoginButtons", 0, 0f);
-            if (dotAnimation != null)
-            {
-                StopCoroutine(dotAnimation);
-                dotAnimation = null;
-            }
-            progressLabel.gameObject.SetActive(loading);
-            if (loading)
-            {
-                const string message = "로그인 중";
-                progressLabel.text = message + "...";
-                dotAnimation = StartCoroutine(AnimateDots(message.Length));
-            }
-            await FadeTo(1f, 0.20f);
-            if (!this) return;
-            pending = loading;
-            AllowMenuInput(!loading);
+            pending = false;
+            AllowMenuInput(true);
         }
 
         private async Task FadeTo(float target, float duration)
         {
+            int version = ++fadeVersion;
             float from = menuGroup.alpha;
             if (Mathf.Approximately(from, target)) return;
             float elapsed = 0f;
             while (elapsed < duration)
             {
                 await Awaitable.NextFrameAsync();
-                if (!this) return;
+                if (!this || version != fadeVersion) return;
                 elapsed += Time.unscaledDeltaTime;
                 loginLogo.alpha = menuGroup.alpha = Mathf.SmoothStep(from, target, elapsed / duration);
             }
@@ -148,19 +148,6 @@ namespace DoHwa.UI
             menuGroup.interactable = allowed;
             menuGroup.blocksRaycasts = allowed;
         }
-
-        private IEnumerator AnimateDots(int labelLength)
-        {
-            var delay = new WaitForSecondsRealtime(0.32f);
-            int dots = 1;
-            while (true)
-            {
-                progressLabel.maxVisibleCharacters = labelLength + dots;
-                yield return delay;
-                dots = dots % 3 + 1;
-            }
-        }
-
 
         private async Task ShowEntryAsync(string provider)
         {
@@ -192,9 +179,13 @@ namespace DoHwa.UI
             if (!this || DoHwa.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
             DoHwa.Planet.MobileDevicePush.Login(response.playerId);
-            await FadeTo(0f, 0.14f);
+            await passage.CoverForArrival();
             if (!this) return;
-            progressLabel.gameObject.SetActive(false);
+            ++fadeVersion;
+            menuGroup.alpha = loginLogo.alpha = 0f;
+            SetLoginOptionsVisible(false);
+            passage.Reveal();
+            skyFlight.CrossFadeInFixedTime(Rest, .28f);
             if (response.needsHandle)
             {
                 welcome.Open(response.playerId, handle =>
@@ -285,7 +276,7 @@ namespace DoHwa.UI
             if (pending) return;
             try
             {
-                await SetProgressAsync(true);
+                BeginLogin();
                 if (!this) return;
                 await UnityServices.InitializeAsync();
                 await authenticate();
@@ -301,7 +292,7 @@ namespace DoHwa.UI
             }
             finally
             {
-                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await SetProgressAsync(false);
+                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await ShowLoginOptions();
             }
         }
 
