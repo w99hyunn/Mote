@@ -187,11 +187,13 @@ namespace DoHwa.Planet
 
         private void PopulateShelves()
         {
+            var nextColumn = new int[shelfContents.Length];
             for (int i = 0; i < catalog.DecorationCount; i++)
             {
                 int index = i;
                 var item = catalog[i];
-                var card = Instantiate(shelfCard, shelfContents[(int)item.shelf], false);
+                var columns = shelfContents[(int)item.shelf];
+                var card = Instantiate(shelfCard, columns.GetChild(nextColumn[(int)item.shelf]++ % columns.childCount), false);
                 card.Bind(item.displayName, item.preview, () => SelectTool(index));
             }
 
@@ -200,7 +202,8 @@ namespace DoHwa.Planet
             {
                 int index = i;
                 var sky = catalog.Sky(i);
-                var card = Instantiate(shelfCard, shelfContents[3], false);
+                var columns = shelfContents[3];
+                var card = Instantiate(shelfCard, columns.GetChild(i % columns.childCount), false);
                 skyChoices[i] = card.Bind(sky.displayName, sky.preview, () => ChooseSky(index));
             }
             if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;

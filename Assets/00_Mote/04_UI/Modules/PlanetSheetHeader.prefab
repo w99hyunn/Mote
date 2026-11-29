@@ -36,7 +36,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 170}
+  m_SizeDelta: {x: -124, y: 170}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1295655205221374465
 GameObject:
@@ -452,6 +452,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 7642730614814343916}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!111 &7642730614814343916
 Animation:
   m_ObjectHideFlags: 0
@@ -464,6 +466,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
+  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
@@ -1047,6 +1050,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 5775459948405974760}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!111 &5775459948405974760
 Animation:
   m_ObjectHideFlags: 0
@@ -1059,6 +1064,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
+  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
