@@ -19,7 +19,7 @@ namespace DoHwa.Planet
     [Serializable] public class PlanetData
     {
         public string owner;
-        public int sky;
+        public int sky, terrain;
         public int revision;
         public PlanetItem[] items = Array.Empty<PlanetItem>();
         public PlanetNote[] notes = Array.Empty<PlanetNote>();
@@ -53,7 +53,7 @@ namespace DoHwa.Planet
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { Endpoint = null; SetLogin(null); OwnPlanet = null; }
         [Serializable] private class Gift { public int revision, slot; }
-        [Serializable] private class Layout { public int revision, sky; public PlanetItem[] items; }
+        [Serializable] private class Layout { public int revision, sky, terrain; public PlanetItem[] items; }
         [Serializable] private class Note { public string id, text; }
 
         internal static async Task<string> Send(string path, string method, string body = null)
@@ -98,8 +98,8 @@ namespace DoHwa.Planet
             }
             return planet;
         }
-        internal static Task Save(int revision, PlanetItem[] items, int sky) =>
-            Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky }));
+        internal static Task Save(int revision, PlanetItem[] items, int sky, int terrain) =>
+            Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky, terrain=terrain }));
         internal static Task LeaveGift(string owner, int revision, int slot) =>
             Send(Uri.EscapeDataString(owner)+"/gifts", "POST", JsonUtility.ToJson(new Gift { revision=revision, slot=slot }));
         internal static Task DeleteNote(long seq) => Send("me/notes/"+seq,"DELETE");

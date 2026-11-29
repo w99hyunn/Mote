@@ -39,6 +39,7 @@ namespace DoHwa.UI
             if (string.IsNullOrEmpty(owner)) return;
             var data = PlanetApi.OwnPlanet;
             if (data == null || data.owner != owner) return;
+            surface.ApplyTerrain(catalog.Terrain(data.terrain));
             Physics.SyncTransforms();
             foreach (PlanetItem item in data.items)
                 catalog.Draw(item, surface, ornaments);

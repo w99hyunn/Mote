@@ -12,6 +12,16 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 200ca4d632c7e8949bbc83c3626ed14e, type: 3}
   m_Name: PlanetDecorationCatalog
   m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.PlanetDecorationCatalog
+  terrains:
+  - displayName: "\uCD08\uC6D0"
+    preview: {fileID: 21300000, guid: b1653e4ce343125428180d58d073c62b, type: 3}
+    waterLayout: 0
+  - displayName: "\uC30D\uB465\uC774 \uD638\uC218"
+    preview: {fileID: 21300000, guid: 900e0da1f19df774e85d9de85eb332be, type: 3}
+    waterLayout: 1
+  - displayName: "\uAD7D\uC774 \uBB3C\uAE38"
+    preview: {fileID: 21300000, guid: cbef13a1c9a96f6428f77d6332f43bbf, type: 3}
+    waterLayout: 2
   skies:
   - displayName: "\uB9D1\uC740 \uB0AE"
     material: {fileID: 2100000, guid: f2d48d675bf4b3140bae42d84909203a, type: 2}
@@ -78,3 +88,9 @@ MonoBehaviour:
     shelf: 2
     model: {fileID: 1644005447063808623, guid: 7ce0ec81bbd67c144998577b91f0f58a, type: 3}
     gift: {fileID: 607689800224568466, guid: 5f9553784c4802b49ac8459da2a14748, type: 3}
+  - kind: grass
+    displayName: "\uD480\uBC2D"
+    preview: {fileID: 21300000, guid: 58d81b977dc6c2041aa615b93c4fc720, type: 3}
+    shelf: 0
+    model: {fileID: 8211308572361380510, guid: d1fb8de9ac41dc24aa70933c61631ca2, type: 3}
+    gift: {fileID: 0}

@@ -28,6 +28,18 @@ namespace DoHwa.Planet
             public Sprite preview;
         }
 
+        [Serializable]
+        public struct TerrainPreset
+        {
+            public string displayName;
+            public Sprite preview;
+            [Range(0, 2)] public int waterLayout;
+        }
+
+        [SerializeField] private TerrainPreset[] terrains;
+        public int TerrainCount => terrains.Length;
+        public TerrainPreset Terrain(int index) => terrains[index >= 0 && index < terrains.Length ? index : 0];
+
         [SerializeField] private SkyPreset[] skies;
         public int SkyCount => skies.Length;
         public int DecorationCount => entries.Length;

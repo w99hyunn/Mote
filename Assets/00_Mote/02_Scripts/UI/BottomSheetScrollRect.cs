@@ -9,6 +9,32 @@ namespace DoHwa.UI
         private BottomSheetGrip sheet;
         private int? sheetPointer;
 
+        [SerializeField] private RectMask2D horizontalEdgeMask;
+
+        protected override void OnEnable()
+        {
+            base.OnEnable();
+            if (horizontalEdgeMask) onValueChanged.AddListener(UpdateEdgeFade);
+        }
+
+        public override void Rebuild(CanvasUpdate phase)
+        {
+            base.Rebuild(phase);
+            if (horizontalEdgeMask && phase == CanvasUpdate.PostLayout)
+                UpdateEdgeFade(normalizedPosition);
+        }
+
+        private void UpdateEdgeFade(Vector2 position)
+        {
+            float overflow = Mathf.Max(0f, content.rect.width - viewport.rect.width);
+            float left = Mathf.Clamp01(position.x) * overflow;
+            float right = overflow - left;
+            // Move the soft clipping boundary outside the rail as that end comes into view.
+            float inset(float hidden) => Mathf.SmoothStep(-horizontalEdgeMask.softness.x, 32f, hidden / 80f);
+            var padding = new Vector4(inset(left), 0f, inset(right), 0f);
+            if (horizontalEdgeMask.padding != padding) horizontalEdgeMask.padding = padding;
+        }
+
         protected override void Awake()
         {
             base.Awake();
@@ -49,6 +75,7 @@ namespace DoHwa.UI
         protected override void OnDisable()
         {
             sheetPointer = null;
+            if (horizontalEdgeMask) onValueChanged.RemoveListener(UpdateEdgeFade);
             base.OnDisable();
         }
     }
