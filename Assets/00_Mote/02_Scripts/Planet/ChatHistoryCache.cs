@@ -42,6 +42,14 @@ namespace DoHwa.Planet
                 Key(endpoint.AbsoluteUri + "\n" + player));
         }
 
+        internal Task Erase() => Enqueue(() =>
+        {
+            if (Directory.Exists(directory))
+                foreach (var path in Directory.GetFiles(directory, "*.bin*"))
+                    File.Delete(path);
+            return true;
+        });
+
         private static string Key(string value)
         {
             using var hash = SHA256.Create();

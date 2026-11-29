@@ -62,7 +62,7 @@ namespace DoHwa.Planet
             Focus(true);
         }
 
-        internal static async Task Logout()
+        internal static async Task Logout(bool accountDeleted = false)
         {
             generation++;
             owner = null;
@@ -76,7 +76,7 @@ namespace DoHwa.Planet
             await writes;
             string previous = token;
             token = null;
-            if (previous == null) return;
+            if (accountDeleted || previous == null) return;
             try { await PlanetApi.Send("social/push/device/remove", "POST", JsonUtility.ToJson(new Device { token = previous })); }
             catch (Exception e) { Debug.LogWarning("알림 기기 해제 실패: " + e.GetType().Name); }
         }
@@ -142,7 +142,7 @@ namespace DoHwa.Planet
 #else
         internal static void RequestPermission() { }
         internal static void Login(string player) { }
-        internal static Task Logout() => Task.CompletedTask;
+        internal static Task Logout(bool accountDeleted = false) => Task.CompletedTask;
 #endif
     }
 }

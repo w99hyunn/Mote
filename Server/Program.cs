@@ -62,6 +62,7 @@ builder.Services.AddHostedService(services => services.GetRequiredService<Device
 builder.Services.AddSingleton<SocialEncryption>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("Google");
+builder.Services.AddHttpClient("PlayerAuth").ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddHttpClient("Friends", c => c.BaseAddress = new Uri("https://social.services.api.unity.com/"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(
@@ -82,6 +83,7 @@ await app.MapPlanetsAsync();
 await app.MapSocialAsync(migrateSocial);
 await DevicePush.MapAsync(app);
 if (migrateSocial) return;
+await app.MapAccountDeletion(projectId);
 app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
 {
     var profile = await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct);

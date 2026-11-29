@@ -171,7 +171,17 @@ namespace DoHwa.UI
             request.SetRequestHeader("Authorization", "Bearer " + auth.AccessToken);
             request.timeout = 15;
             request.redirectLimit = 0;
-            await request.SendWebRequest();
+            try { await request.SendWebRequest(); }
+            catch (Exception) when (request.responseCode == 410)
+            {
+                auth.SignOut(true);
+                DoHwa.Planet.PlanetApi.SetLogin(null);
+                PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);
+                PlayerPrefs.SetString(AccountMenu.LastProviderKey, AccountMenu.SignedOut);
+                PlayerPrefs.Save();
+                if (this) SystemUI.ShowNotice("회원 탈퇴", "탈퇴가 완료된 계정이에요.");
+                return;
+            }
             if (!this) return;
             var response = JsonUtility.FromJson<DoHwa.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)

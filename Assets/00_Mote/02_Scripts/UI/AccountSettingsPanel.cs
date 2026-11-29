@@ -16,7 +16,7 @@ namespace DoHwa.UI
         [SerializeField] private Image copyIcon;
         [SerializeField] private Sprite copySymbol, checkSymbol;
 
-        [SerializeField] private Button linkGoogle, linkGames;
+        [SerializeField] private Button linkGoogle, linkGames, withdraw;
         private bool linking;
         private string player;
         private Task<PlayerInfo> query;
@@ -26,11 +26,56 @@ namespace DoHwa.UI
 
         private void Awake()
         {
+            withdraw.onClick.AddListener(ConfirmWithdrawal);
             copy.onClick.AddListener(CopyUid);
             linkGoogle.onClick.AddListener(() => Link(false));
             linkGames.onClick.AddListener(() => Link(true));
         }
         private void OnDisable() => version++;
+
+        private bool withdrawing;
+
+        private void ConfirmWithdrawal()
+        {
+            var id = player;
+            if (withdrawing || linking || id == null || id != DoHwa.Planet.PlanetApi.Player) return;
+            SystemUI.Confirm("회원 탈퇴", "내 행성과 친구 목록, 대화와 방명록이\n영구 삭제돼요. 탈퇴할까요?", "탈퇴하기", () => Withdraw(id));
+        }
+
+        private async void Withdraw(string id)
+        {
+            if (withdrawing || linking || id != DoHwa.Planet.PlanetApi.Player) return;
+            withdrawing = true;
+            withdraw.interactable = linkGoogle.interactable = linkGames.interactable = false;
+            var history = DoHwa.Planet.PlanetApi.CreateHistoryCache(id);
+            try
+            {
+                await DoHwa.Planet.PlanetApi.Send("me/account", "DELETE");
+            }
+            catch (Exception)
+            {
+                if (this)
+                {
+                    withdrawing = false;
+                    if (isActiveAndEnabled) OnEnable();
+                    SystemUI.ShowNotice("회원 탈퇴", "탈퇴를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
+                }
+                return;
+            }
+            if (history != null)
+            {
+                try { await history.Erase(); }
+                catch (System.IO.IOException e) { Debug.LogWarning(e.GetType().Name); }
+            }
+            if (id != AuthenticationService.Instance.PlayerId) return;
+            await DoHwa.Planet.MobileDevicePush.Logout(true);
+            AuthenticationService.Instance.SignOut(true);
+            DoHwa.Planet.PlanetApi.SetLogin(null);
+            PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);
+            PlayerPrefs.SetString(AccountMenu.LastProviderKey, AccountMenu.SignedOut);
+            PlayerPrefs.Save();
+            await SystemUI.LoadSceneAsync("Main");
+        }
 
         private void CopyUid()
         {
@@ -54,6 +99,7 @@ namespace DoHwa.UI
             linkGames.gameObject.SetActive(false);
             uid.text = id ?? "로그인 후 확인";
             copy.interactable = id != null;
+            withdraw.interactable = id != null && !linking && !withdrawing;
             copyIcon.sprite = copySymbol;
             if (id == null)
             {
@@ -92,17 +138,18 @@ namespace DoHwa.UI
         {
             status.text = linked ? "연동됨" : "";
             button.gameObject.SetActive(!linked);
-            button.interactable = !linking;
+            button.interactable = !linking && !withdrawing;
         }
 
         private async void Link(bool games)
         {
-            if(linking || verified == null || SystemUI.PopupCapturesInput) return;
+            if(withdrawing || linking || verified == null || SystemUI.PopupCapturesInput) return;
             var auth = AuthenticationService.Instance;
             string id = player;
             if(!auth.IsAuthorized || auth.PlayerId != id) return;
             int token = version;
             linking = true;
+            withdraw.interactable = false;
             linkGames.interactable = linkGoogle.interactable = false;
             var activeButton = games ? linkGames : linkGoogle;
             activeButton.gameObject.SetActive(false);

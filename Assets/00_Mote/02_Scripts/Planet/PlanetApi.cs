@@ -36,6 +36,7 @@ namespace DoHwa.Planet
 
         internal static void SetLogin(LoginProfile profile)
         {
+            if (profile == null || OwnPlanet?.owner != profile.playerId) OwnPlanet = null;
             Identity = profile;
             cachePlayer = profile?.playerId;
             cacheKey = profile?.cacheKey;
@@ -66,7 +67,7 @@ namespace DoHwa.Planet
                 r.uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(body));
                 r.SetRequestHeader("Content-Type", "application/json");
             }
-            r.timeout = 12;
+            r.timeout = method == "DELETE" && path == "me/account" ? 120 : 12;
             r.redirectLimit = 0;
             try { await r.SendWebRequest(); }
             catch (Exception) when (r.result != UnityWebRequest.Result.Success) { }
