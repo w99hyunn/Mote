@@ -353,6 +353,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 2411164823448446218}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &6804006466355339469
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -709,6 +711,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 5171031954909367455}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &7023274767121082628
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1117,6 +1121,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 7981184346633777189}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &6548588754833353423
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1736,6 +1742,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 5463931708651490742}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &8164830561597484441
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1919,6 +1927,8 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   pressFeedback: {fileID: 1056386791501039513}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &4295748407852171918
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -2988,6 +2998,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 4089051310390684834}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &1376717627866464747
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -3268,6 +3280,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 6775785813778385583}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &1265020700684314340
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -3825,6 +3839,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 1226623048401637958}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &2375119426378242932
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -3994,6 +4010,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 3405380586452992365}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &4332935300435300396
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -5534,6 +5552,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 793946678976470853}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &2794181977559957286
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -6653,6 +6673,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 2688797478251152377}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &2619688056971295053
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -8213,6 +8235,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 3707995239752079330}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &9057403170977215864
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -9096,6 +9120,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 3956340630587786988}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &877774833674879655
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -9292,6 +9318,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 3114253330525079910}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &2107580378205714359
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -9633,6 +9661,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 8351721439328253176}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &5202737053430289136
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -11027,6 +11057,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 4376241406568631825}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &8749263418200794695
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -12672,6 +12704,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 7460173015285218572}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &4286612351361877726
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -12841,6 +12875,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 1113663816024005732}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &8514199017590888932
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -15688,6 +15724,99 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!1 &5222248187582239280
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1252499008355375161}
+  - component: {fileID: 5462029833266497962}
+  - component: {fileID: 2573986836965112826}
+  - component: {fileID: 2450310585982893901}
+  m_Layer: 0
+  m_Name: Progress
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &1252499008355375161
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5222248187582239280}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2076504004891273871}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 62.16, y: 62.16}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &5462029833266497962
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5222248187582239280}
+  m_CullTransparentMesh: 1
+--- !u!114 &2573986836965112826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5222248187582239280}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.5294118, g: 0.25490198, b: 0.21960784, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: c2f1a258003a30446b463bf956a6a4b2, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
+--- !u!111 &2450310585982893901
+Animation:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5222248187582239280}
+  m_Enabled: 1
+  serializedVersion: 4
+  m_Animation: {fileID: 7400000, guid: 15f036415a4c4654295d08b43e43719d, type: 2}
+  m_Animations:
+  - {fileID: 7400000, guid: 15f036415a4c4654295d08b43e43719d, type: 2}
+  m_WrapMode: 0
+  m_PlayAutomatically: 1
+  m_AnimatePhysics: 0
+  m_UpdateMode: 0
+  m_CullingType: 0
 --- !u!1 &5249710626530272795
 GameObject:
   m_ObjectHideFlags: 0
@@ -16826,6 +16955,7 @@ RectTransform:
   - {fileID: 1513673006246744216}
   - {fileID: 5901771129561918805}
   - {fileID: 5797959836836845204}
+  - {fileID: 1252499008355375161}
   m_Father: {fileID: 3513400337258974851}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0.87}
@@ -16916,6 +17046,11 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 8840396192029158604}
+  progress: {fileID: 5222248187582239280}
+  progressContent:
+  - {fileID: 6269562449240217571}
+  - {fileID: 4967783848636861401}
+  - {fileID: 8745042486539208839}
 --- !u!225 &8033428243613261155
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -17474,6 +17609,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 849955053963480467}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &9074402057041924557
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -17780,6 +17917,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 8284540103468123021}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &5439373945946375808
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -20342,6 +20481,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 2272581410989112454}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &3522412646791829918
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -21133,6 +21274,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 5203605622049725382}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &3575089814009036187
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -22701,6 +22844,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 3423034013282080903}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &4000283765005722058
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -24701,6 +24846,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 8888702124723275341}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &6889504940363823841
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -24892,6 +25039,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 6507985257796718747}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &827530161886992266
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -26320,6 +26469,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 2043842328452124374}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &3034060950445968445
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -27293,6 +27444,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 23918553099127533}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &3098680516258112378
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -27514,6 +27667,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 305730400082873404}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &4094174718082727153
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -27705,6 +27860,8 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 4205110594813806153}
+  progress: {fileID: 0}
+  progressContent: []
 --- !u!225 &6003522786865181447
 CanvasGroup:
   m_ObjectHideFlags: 0

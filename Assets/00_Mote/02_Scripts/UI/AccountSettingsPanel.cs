@@ -46,6 +46,7 @@ namespace DoHwa.UI
         {
             if (withdrawing || linking || id != DoHwa.Planet.PlanetApi.Player) return;
             withdrawing = true;
+            MobileButton.SetWorking(withdraw, true);
             withdraw.interactable = linkGoogle.interactable = linkGames.interactable = false;
             var history = DoHwa.Planet.PlanetApi.CreateHistoryCache(id);
             try
@@ -57,6 +58,7 @@ namespace DoHwa.UI
                 if (this)
                 {
                     withdrawing = false;
+                    MobileButton.SetWorking(withdraw, false);
                     if (isActiveAndEnabled) OnEnable();
                     SystemUI.ShowNotice("회원 탈퇴", "탈퇴를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
                 }

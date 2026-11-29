@@ -14,6 +14,8 @@ namespace DoHwa.Planet
         [SerializeField] private GameObject arrow, actions;
         [SerializeField] private LayoutElement layout;
 
+        internal Button VisitButton => visit;
+
         internal void Show(string username, string relation, bool request, Action inspect)
         {
             handle.text = "@" + username;
@@ -47,6 +49,12 @@ namespace DoHwa.Planet
             var rect = handle.rectTransform;
             rect.anchoredPosition = new Vector2(conversationPreview.rectTransform.anchoredPosition.x, -36f);
             rect.sizeDelta = new Vector2(conversationPreview.rectTransform.sizeDelta.x, 44f);
+        }
+
+        internal void SetRelationshipActionsEnabled(bool enabled)
+        {
+            primary.interactable = enabled;
+            secondary.interactable = enabled;
         }
 
         internal void SetActions(string label, Action act, string alternate, Action other, Action travel)

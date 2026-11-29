@@ -56,6 +56,7 @@ namespace DoHwa.Planet
         private bool utilitiesOpen;
         private readonly MessageOutbox noteOutbox = new();
         private int noteRead;
+        private long deletingNote;
 
         private bool Visiting => !string.IsNullOrEmpty(data.owner) && data.owner != PlanetApi.Player;
         private bool Changed => draftSky != data.sky || !draft.SequenceEqual(data.items);
@@ -278,7 +279,7 @@ namespace DoHwa.Planet
         private static void Availability(Button button, bool available)
         {
             button.interactable = available;
-            button.GetComponent<CanvasGroup>().alpha = available ? 1f : .54f;
+            button.GetComponent<CanvasGroup>().alpha = available || button is MobileButton { IsWorking: true } ? 1f : .54f;
         }
         private void Buttons()
         {
@@ -307,7 +308,7 @@ namespace DoHwa.Planet
         [SerializeField] private PlanetSocial social;
         public void OpenFriends() { Show(social.gameObject); social.Open(false); }
         public void OpenChats() { Show(social.gameObject); social.Open(true); }
-        public void VisitPlayer(string id, string handle) => Load(id, handle);
+        public void VisitPlayer(string id, string handle, Button source) => Load(id, handle, source);
 
         private void Show(GameObject panel)
         {
@@ -463,10 +464,23 @@ namespace DoHwa.Planet
             int slot = OpenSlot(site);
             if (!Visiting || slot < 0) return;
             var targetDirection = data.items[slot].Direction;
+            giftHint.text = site == 0 ? "연못에 선물하는 중" : "언덕에 선물하는 중";
+            MobileButton.SetWorking(giftChoices[site], true);
             try { await PlanetApi.LeaveGift(data.owner, data.revision, slot); }
             finally
             {
-                if (this) { var updated = await PlanetApi.Read(data.owner); if (this) { Apply(updated); GiftSheet(); } }
+                try
+                {
+                    if (this) { var updated = await PlanetApi.Read(data.owner); if (this) Apply(updated); }
+                }
+                finally
+                {
+                    if (this)
+                    {
+                        MobileButton.SetWorking(giftChoices[site], false);
+                        if (currentPanel == giftSheet) GiftSheet();
+                    }
+                }
             }
             if (!this) return;
             globe.Face(targetDirection);
@@ -641,7 +655,10 @@ namespace DoHwa.Planet
         }
         public void SaveLayout() => Run(async () =>
         {
-            await PlanetApi.Save(data.revision, draft.ToArray(), draftSky);
+            var saveButton = currentPanel == placement ? placementSave : save;
+            MobileButton.SetWorking(saveButton, true);
+            try { await PlanetApi.Save(data.revision, draft.ToArray(), draftSky); }
+            finally { if (this) MobileButton.SetWorking(saveButton, false); }
             if (!this) return;
             data.items = draft.ToArray();
             data.sky = draftSky;
@@ -684,12 +701,20 @@ namespace DoHwa.Planet
         {
             var value = destination.text.Trim();
             if (value.Length == 0 || value == "@") return;
-            Load(value.Length <= 24 && !value.StartsWith("@") ? "@" + value : value);
+            Load(value.Length <= 24 && !value.StartsWith("@") ? "@" + value : value, null, travel);
         }
-        public void ReturnHome() => Load(PlanetApi.Player);
+        public void ReturnHome() => Load(PlanetApi.Player, null, home);
         private void Load(string id) => Load(id, null);
 
-        private void Load(string id, string handle) => Run(async () =>
+        private void Load(string id, string handle, Button source = null) => Run(async () =>
+        {
+            if (!source) social.ShowToast("행성으로 이동 중");
+            MobileButton.SetWorking(source, true);
+            try { await LoadPlanet(id, handle); }
+            finally { if (source) MobileButton.SetWorking(source, false); }
+        });
+
+        private async Task LoadPlanet(string id, string handle)
         {
             if(id.StartsWith("@"))
             {
@@ -706,7 +731,7 @@ namespace DoHwa.Planet
             destination.text = message.text = "";
             Show(null);
             if (Visiting && string.IsNullOrEmpty(handle)) ResolveVisitedHandle(id);
-        });
+        }
 
         private async void ResolveVisitedHandle(string id)
         {
@@ -761,7 +786,7 @@ namespace DoHwa.Planet
             string owner=data.owner ?? player;
             var local=noteOutbox.For(player,owner).Reverse().ToArray();
             var notes=local.Select(p=>new PlanetNote {id=p.id, author=p.sender, text=p.text})
-                .Concat(data.notes.Where(n=>!local.Any(p=>n.author==p.sender && n.id==p.id))).ToArray();
+                .Concat(data.notes.Where(n=>n.seq != deletingNote && !local.Any(p=>n.author==p.sender && n.id==p.id))).ToArray();
             bool empty = notes.Length == 0;
             noteList.gameObject.SetActive(empty);
             noteScroll.gameObject.SetActive(!empty);
@@ -782,7 +807,14 @@ namespace DoHwa.Planet
             SystemUI.Confirm("방명록 삭제", "이 글을 삭제할까요?", "삭제", () => Run(async () =>
             {
                 if (owner != PlanetApi.Player || owner != data.owner) return;
-                await PlanetApi.DeleteNote(seq);
+                deletingNote = seq;
+                DisplayNotes();
+                try { await PlanetApi.DeleteNote(seq); }
+                finally
+                {
+                    deletingNote = 0;
+                    if (this && currentPanel == journal) DisplayNotes();
+                }
                 if (!this || owner != data.owner) return;
                 data.notes = data.notes.Where(note => note.seq != seq).ToArray();
                 DisplayNotes();
