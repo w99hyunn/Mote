@@ -23,6 +23,21 @@ static void fetchToken(int generation) {
 }
 #endif
 
+extern "C" void MoteApplePushRequestPermission() {
+#if MOTE_FIREBASE_PUSH
+    UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+    [center getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
+        if (settings.authorizationStatus != UNAuthorizationStatusNotDetermined) return;
+        [center requestAuthorizationWithOptions:UNAuthorizationOptionAlert | UNAuthorizationOptionSound
+            completionHandler:^(BOOL granted, NSError *error) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if (granted && callback) [UIApplication.sharedApplication registerForRemoteNotifications];
+                });
+            }];
+    }];
+#endif
+}
+
 extern "C" void MoteApplePushRegister(int generation, TokenCallback result) {
 #if MOTE_FIREBASE_PUSH
     activeGeneration = generation;
@@ -38,10 +53,10 @@ extern "C" void MoteApplePushRegister(int generation, TokenCallback result) {
                 fetchToken(activeGeneration);
             }];
     }
-    [UNUserNotificationCenter.currentNotificationCenter requestAuthorizationWithOptions:
-        UNAuthorizationOptionAlert | UNAuthorizationOptionSound completionHandler:^(BOOL granted, NSError *error) {
+    [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (!granted || generation != activeGeneration || !callback) return;
+            if (settings.authorizationStatus != UNAuthorizationStatusAuthorized && settings.authorizationStatus != UNAuthorizationStatusProvisional) return;
+            if (generation != activeGeneration || !callback) return;
             [UIApplication.sharedApplication registerForRemoteNotifications];
             fetchToken(generation);
         });

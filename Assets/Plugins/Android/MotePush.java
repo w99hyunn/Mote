@@ -22,6 +22,11 @@ public final class MotePush extends FirebaseMessagingService {
         }
     }
 
+    public static void options(Activity activity, int options) {
+        activity.getSharedPreferences("mote.push", MODE_PRIVATE).edit().putInt("options", options).apply();
+        activity.getSystemService(NotificationManager.class).cancelAll();
+    }
+
     public static void register(Activity activity, TokenResult callback) {
         if (FirebaseApp.initializeApp(activity) == null) { callback.complete(""); return; }
         channels(activity);
@@ -39,7 +44,12 @@ public final class MotePush extends FirebaseMessagingService {
     @Override public void onMessageReceived(RemoteMessage msg) {
         String player = getSharedPreferences("mote.push", MODE_PRIVATE).getString("player", "");
         if (player.isEmpty() || !player.equals(msg.getData().get("player"))) return;
+        int options = getSharedPreferences("mote.push", MODE_PRIVATE).getInt("options", 7);
+        if ((options & 1) == 0) return;
+        String title = "Mote";
         String kind = msg.getData().get("kind");
+        int mute = "message".equals(kind) ? 8 : "request".equals(kind) ? 16 : 32;
+        if ((options & mute) != 0) return;
         String body;
         if ("request".equals(kind)) body = "새 친구 요청이 왔어요.";
         else if ("message".equals(kind)) body = "새 메시지가 왔어요.";
@@ -47,13 +57,17 @@ public final class MotePush extends FirebaseMessagingService {
         else return;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != PackageManager.PERMISSION_GRANTED) return;
+        if ("message".equals(kind)) {
+            if ((options & 2) != 0 && msg.getData().containsKey("sender")) title = msg.getData().get("sender");
+            if ((options & 4) != 0 && msg.getData().containsKey("preview")) body = msg.getData().get("preview");
+        }
         channels(this);
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) return;
         PendingIntent tap = PendingIntent.getActivity(this, 0, launch,
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notice = new Notification.Builder(this, kind)
-            .setSmallIcon(android.R.drawable.ic_dialog_email).setContentTitle("Mote")
+            .setSmallIcon(getResources().getIdentifier("mote_notification_bell", "drawable", getPackageName())).setContentTitle(title)
             .setContentText(body)
             .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true).build();
         getSystemService(NotificationManager.class).notify(msg.getData().get("event"), 1, notice);

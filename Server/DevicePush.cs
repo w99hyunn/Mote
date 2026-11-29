@@ -8,7 +8,7 @@ using Npgsql;
 internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
     IConfiguration config, ILogger<DevicePush> log) : BackgroundService
 {
-    internal record Device(string Token);
+    internal record Device(string Token, int? Options = null);
     private readonly SemaphoreSlim pending = new(0, 1);
 
     internal void Wake()
@@ -23,6 +23,7 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         await using var schema = db.CreateCommand("""
             CREATE TABLE IF NOT EXISTS mote.push_devices (
                 id uuid PRIMARY KEY, player text NOT NULL, token bytea NOT NULL);
+            ALTER TABLE mote.push_devices ADD COLUMN IF NOT EXISTS options integer NOT NULL DEFAULT 1;
             CREATE INDEX IF NOT EXISTS push_devices_player ON mote.push_devices(player);
             CREATE TABLE IF NOT EXISTS mote.push_queue (
                 id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, device uuid NOT NULL REFERENCES mote.push_devices ON DELETE CASCADE,
@@ -36,14 +37,16 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         routes.MapPut("/device", async (Device input, ClaimsPrincipal user, SocialEncryption cipher, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(input.Token) || input.Token.Length > 4096) return Results.BadRequest();
+            if (input.Options is < 0 or > 63) return Results.BadRequest();
             var player = user.FindFirstValue("sub")!;
             var id = DeviceId(input.Token);
             await using var cmd = db.CreateCommand("""
-                INSERT INTO mote.push_devices(id,player,token) VALUES ($1,$2,$3)
-                ON CONFLICT(id) DO UPDATE SET player=excluded.player,token=excluded.token
+                INSERT INTO mote.push_devices(id,player,token,options) VALUES ($1,$2,$3,$4)
+                ON CONFLICT(id) DO UPDATE SET player=excluded.player,token=excluded.token,options=excluded.options
                 """);
             cmd.Parameters.AddWithValue(id); cmd.Parameters.AddWithValue(player);
             cmd.Parameters.AddWithValue(cipher.Seal("device", player, "", id, input.Token));
+            cmd.Parameters.AddWithValue(input.Options ?? 1);
             await cmd.ExecuteNonQueryAsync(ct);
             return Results.NoContent();
         });
@@ -62,7 +65,8 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         new Guid(SHA256.HashData(Encoding.UTF8.GetBytes(token)).AsSpan(0, 16));
     internal const string QueueNewEvent = """
         INSERT INTO mote.push_queue(device,player,event,kind)
-        SELECT d.id,d.player,e.event,e.kind FROM new_event e JOIN mote.push_devices d ON d.player=e.recipient
+        SELECT d.id,d.player,e.event,e.kind FROM new_event e JOIN mote.push_devices d ON d.player=e.recipient AND (d.options & 1)<>0
+            AND (d.options & CASE e.kind WHEN 'message' THEN 8 WHEN 'request' THEN 16 WHEN 'note' THEN 32 END)=0
         ON CONFLICT DO NOTHING
         """;
 
@@ -93,7 +97,7 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
                 ORDER BY due,id LIMIT 1 FOR UPDATE SKIP LOCKED)
             UPDATE mote.push_queue q SET due=now()+interval '2 minutes' FROM next,mote.push_devices d
             WHERE q.id=next.id AND d.id=q.device
-            RETURNING q.id,q.device,q.player,d.player,d.token,q.kind,q.created
+            RETURNING q.id,q.device,q.player,d.player,d.token,q.kind,q.created,d.options,q.event
             """);
         await using var reader = await lease.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return false;
@@ -102,10 +106,36 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         string player = reader.GetString(2), owner = reader.GetString(3), kind = reader.GetString(5);
         var packet = reader.GetFieldValue<byte[]>(4);
         bool recent = reader.GetDateTime(6) > DateTime.UtcNow.AddHours(-24);
+        int options = reader.GetInt32(7);
+        string eventId = reader.GetString(8);
         await reader.CloseAsync();
         bool invalid = false;
-        if (player == owner && recent)
+        int mute = kind switch { "message" => 8, "request" => 16, "note" => 32, _ => 0 };
+        if (player == owner && recent && (options & 1) != 0 && mute != 0 && (options & mute) == 0)
         {
+            var data = new Dictionary<string,string> { ["player"]=player, ["kind"]=kind, ["event"]=job.ToString() };
+            string title = "Mote";
+            string body = kind switch { "message" => "새 메시지가 왔어요.", "request" => "새 친구 요청이 왔어요.",
+                "note" => "방명록에 새 글이 남겨졌어요.", _ => throw new InvalidOperationException("Unknown notification.") };
+            if (kind == "message" && (options & 6) != 0 && long.TryParse(eventId, out long seq))
+            {
+                await using var preview = db.CreateCommand("""
+                    SELECT p.handle, m.sender, m.message_id, m.protected_body FROM mote.messages m
+                    JOIN mote.profiles p ON p.player_id=m.sender WHERE m.seq=$1 AND m.recipient=$2
+                    """);
+                preview.Parameters.AddWithValue(seq);
+                preview.Parameters.AddWithValue(player);
+                await using var row = await preview.ExecuteReaderAsync(ct);
+                if (await row.ReadAsync(ct))
+                {
+                    if ((options & 2) != 0) data["sender"] = title = "@" + row.GetString(0);
+                    if ((options & 4) != 0)
+                    {
+                        string text = cipher.Open("messages", row.GetString(1), player, row.GetGuid(2), row.GetFieldValue<byte[]>(3));
+                        data["preview"] = body = string.Concat(text.EnumerateRunes().Take(120));
+                    }
+                }
+            }
             var message = new FirebaseAdmin.Messaging.Message {
                 Token = cipher.Open("device", player, "", device, packet),
                 Android = new AndroidConfig { Priority = Priority.High, TimeToLive = TimeSpan.FromHours(1) },
@@ -114,12 +144,10 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
                         ["apns-push-type"] = "alert", ["apns-priority"] = "10",
                         ["apns-expiration"] = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeSeconds().ToString()
                     },
-                    Aps = new Aps { Sound = "default", Alert = new ApsAlert { Title = "Mote",
-                        Body = kind switch { "message" => "새 메시지가 왔어요.", "request" => "새 친구 요청이 왔어요.",
-                            "note" => "방명록에 새 글이 남겨졌어요.", _ => throw new InvalidOperationException("Unknown notification.") }
+                    Aps = new Aps { Sound = "default", Alert = new ApsAlert { Title = title, Body = body
                     } }
                 },
-                Data = new Dictionary<string,string> { ["player"]=player, ["kind"]=kind, ["event"]=job.ToString() }
+                Data = data
             };
             try { await messaging.SendAsync(message, ct); }
             catch (FirebaseMessagingException e) when (e.MessagingErrorCode == MessagingErrorCode.Unregistered)
