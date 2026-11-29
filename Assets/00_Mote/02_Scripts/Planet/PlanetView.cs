@@ -9,6 +9,23 @@ namespace DoHwa.Planet
     {
         [SerializeField] private Camera viewCamera;
         [SerializeField] private MeshCollider terrain;
+        [SerializeField] private Renderer groundSurface;
+        private static readonly int WaterLayout = Shader.PropertyToID("_WaterLayout");
+        private MaterialPropertyBlock waterProperties;
+
+        public void ApplyTerrain(PlanetDecorationCatalog.TerrainPreset preset)
+        {
+            waterProperties ??= new MaterialPropertyBlock();
+            SetWaterLayout(groundSurface, preset.waterLayout);
+        }
+
+        private void SetWaterLayout(Renderer surface, int layout)
+        {
+            surface.GetPropertyBlock(waterProperties);
+            waterProperties.SetFloat(WaterLayout, layout);
+            surface.SetPropertyBlock(waterProperties);
+        }
+
         public Vector3 SurfacePosition(Vector3 direction)
         {
             Vector3 outside = transform.TransformPoint(direction * 1.2f);

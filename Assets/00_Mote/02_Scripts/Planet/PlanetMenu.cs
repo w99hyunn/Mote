@@ -40,7 +40,8 @@ namespace DoHwa.Planet
         [SerializeField] private MeshRenderer cloudLayer;
         [SerializeField] private PlanetShelfCard shelfCard;
         [SerializeField] private RectTransform[] shelfContents;
-        private Button[] skyChoices;
+        private Button[] skyChoices, terrainChoices;
+        private int draftTerrain, previousTerrain;
         private int draftSky, previousSky;
         private Color skyCardColor;
         private int lastPlaced = -1;
@@ -61,7 +62,7 @@ namespace DoHwa.Planet
         private long deletingNote;
 
         private bool Visiting => !string.IsNullOrEmpty(data.owner) && data.owner != PlanetApi.Player;
-        private bool Changed => draftSky != data.sky || !draft.SequenceEqual(data.items);
+        private bool Changed => draftTerrain != data.terrain || draftSky != data.sky || !draft.SequenceEqual(data.items);
         private int grabbed = -1;
         private void OnEnable()
         {
@@ -206,6 +207,15 @@ namespace DoHwa.Planet
                 var card = Instantiate(shelfCard, columns.GetChild(i % columns.childCount), false);
                 skyChoices[i] = card.Bind(sky.displayName, sky.preview, () => ChooseSky(index));
             }
+            terrainChoices = new Button[catalog.TerrainCount];
+            var terrainColumns = shelfContents[4];
+            for (int i = 0; i < terrainChoices.Length; i++)
+            {
+                int index = i;
+                var preset = catalog.Terrain(i);
+                var card = Instantiate(shelfCard, terrainColumns.GetChild(i % terrainColumns.childCount), false);
+                terrainChoices[i] = card.Bind(preset.displayName, preset.preview, () => ChooseTerrain(index));
+            }
             if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;
         }
 
@@ -319,6 +329,7 @@ namespace DoHwa.Planet
         {
             draft.Clear();
             draft.AddRange(data.items);
+            PreviewTerrain(data.terrain);
             PreviewSky(data.sky);
             previousEdit = null;
             lastPlaced = -1;
@@ -357,6 +368,11 @@ namespace DoHwa.Planet
                 {
                 Availability(skyChoices[i], !busy);
                 skyChoices[i].targetGraphic.color = i == draftSky ? shelfSelections[3].color : skyCardColor;
+            }
+            for (int i = 0; i < terrainChoices.Length; i++)
+            {
+                Availability(terrainChoices[i], !busy);
+                terrainChoices[i].targetGraphic.color = i == draftTerrain ? shelfSelections[4].color : skyCardColor;
             }
             Availability(save, !busy && Changed);
             Availability(placementSave, !busy && Changed);
@@ -433,6 +449,20 @@ namespace DoHwa.Planet
             selectedShelf = index;
         }
 
+        private void ChooseTerrain(int index)
+        {
+            if (busy || !editing || Visiting || index == draftTerrain) return;
+            RememberEdit();
+            PreviewTerrain(index);
+            Buttons();
+        }
+
+        private void PreviewTerrain(int index)
+        {
+            draftTerrain = index;
+            globe.ApplyTerrain(catalog.Terrain(index));
+        }
+
         private void PreviewSky(int index)
         {
             draftSky = index;
@@ -497,6 +527,7 @@ namespace DoHwa.Planet
         private void RememberEdit(int item = -1)
         {
             undoItem = item;
+            previousTerrain = draftTerrain;
             previousSky = draftSky;
             previousEdit = draft.ToArray();
         }
@@ -710,6 +741,7 @@ namespace DoHwa.Planet
             if (busy || previousEdit==null) return;
             draft.Clear();
             draft.AddRange(previousEdit);
+            PreviewTerrain(previousTerrain);
             PreviewSky(previousSky);
             previousEdit=null;
             lastPlaced = lastPlaced == undoItem && undoItem < draft.Count ? undoItem : -1;
@@ -720,10 +752,11 @@ namespace DoHwa.Planet
         {
             var saveButton = currentPanel == placement ? placementSave : save;
             MobileButton.SetWorking(saveButton, true);
-            try { await PlanetApi.Save(data.revision, draft.ToArray(), draftSky); }
+            try { await PlanetApi.Save(data.revision, draft.ToArray(), draftSky, draftTerrain); }
             finally { if (this) MobileButton.SetWorking(saveButton, false); }
             if (!this) return;
             data.items = draft.ToArray();
+            data.terrain = draftTerrain;
             data.sky = draftSky;
             data.revision++;
             editing = false;
