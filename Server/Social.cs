@@ -4,10 +4,10 @@ using Npgsql;
 
 internal static class Social
 {
-    internal record Handle(string Value);
+    internal record Handle(string Value, bool Initial = false);
     internal record Lookup(string[] PlayerIds);
     internal record Message(Guid Id, string Text);
-    internal record Profile(string PlayerId, string Handle);
+    internal record Profile(string PlayerId, string Handle, bool NeedsHandle = false);
     private record Member(string Id);
     private record Relationship(string Id, string Type, Member[] Members);
 
@@ -21,6 +21,7 @@ internal static class Social
                 player_id text PRIMARY KEY,
                 handle text UNIQUE NOT NULL DEFAULT ('mote_' || nextval('mote.handle_numbers'))
             );
+            ALTER TABLE mote.profiles ADD COLUMN IF NOT EXISTS needs_handle boolean NOT NULL DEFAULT false;
             INSERT INTO mote.profiles(player_id)
                 SELECT owner FROM mote.planets p WHERE NOT EXISTS
                 (SELECT 1 FROM mote.profiles s WHERE s.player_id=p.owner)
@@ -51,13 +52,15 @@ internal static class Social
                 return Results.BadRequest();
             await using var cmd = db.CreateCommand("""
                 INSERT INTO mote.profiles(player_id,handle) VALUES ($1,$2)
-                ON CONFLICT(player_id) DO UPDATE SET handle=excluded.handle
+                ON CONFLICT(player_id) DO UPDATE SET handle=excluded.handle,needs_handle=false WHERE NOT $3 OR mote.profiles.needs_handle
                 """);
             cmd.Parameters.AddWithValue(user.FindFirstValue("sub")!);
             cmd.Parameters.AddWithValue(name);
+            cmd.Parameters.AddWithValue(input.Initial);
             try { await cmd.ExecuteNonQueryAsync(ct); }
             catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.UniqueViolation)
             { return Results.Conflict(); }
+            if (input.Initial) return Results.Ok(await EnsureProfile(db, user.FindFirstValue("sub")!, ct));
             return Results.NoContent();
         });
         routes.MapGet("/search", async (string q, CancellationToken ct) =>
@@ -149,15 +152,18 @@ internal static class Social
 
     internal static async Task<Profile> EnsureProfile(NpgsqlDataSource db, string player, CancellationToken ct)
     {
-        await using var existing = db.CreateCommand("SELECT handle FROM mote.profiles WHERE player_id=$1");
+        await using var existing = db.CreateCommand("SELECT handle,needs_handle FROM mote.profiles WHERE player_id=$1");
         existing.Parameters.AddWithValue(player);
-        if (await existing.ExecuteScalarAsync(ct) is string handle) return new Profile(player, handle);
+        await using (var reader = await existing.ExecuteReaderAsync(ct))
+            if (await reader.ReadAsync(ct)) return new Profile(player, reader.GetString(0), reader.GetBoolean(1));
         await using var cmd = db.CreateCommand("""
-            INSERT INTO mote.profiles(player_id) VALUES ($1)
-            ON CONFLICT(player_id) DO UPDATE SET player_id=excluded.player_id RETURNING handle
+            INSERT INTO mote.profiles(player_id,needs_handle) VALUES ($1,true)
+            ON CONFLICT(player_id) DO UPDATE SET player_id=excluded.player_id RETURNING handle,needs_handle
             """);
         cmd.Parameters.AddWithValue(player);
-        return new Profile(player, (string)(await cmd.ExecuteScalarAsync(ct))!);
+        await using var created = await cmd.ExecuteReaderAsync(ct);
+        await created.ReadAsync(ct);
+        return new Profile(player, created.GetString(0), created.GetBoolean(1));
     }
 
     private static async Task<List<Profile>> Profiles(NpgsqlCommand cmd, CancellationToken ct)
