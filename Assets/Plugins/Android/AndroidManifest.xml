@@ -3,7 +3,7 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <application>
     <service android:name="com.openframe.mote.MotePush" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>
-    <activity android:name="com.openframe.mote.MoteGameActivity" android:theme="@style/MoteLaunchTheme">
+    <activity android:name="com.openframe.mote.MoteGameActivity" android:theme="@style/MoteLaunchTheme" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />

@@ -65,6 +65,8 @@ namespace DoHwa.Planet
         private int grabbed = -1;
         private void OnEnable()
         {
+            KeyboardViewport.Changed += ApplyBottomInset;
+            ApplyBottomInset();
             globe.SurfaceTapped += Tap;
             globe.TryGrab += Grab;
             globe.MoveGrab += MoveGrab;
@@ -73,6 +75,7 @@ namespace DoHwa.Planet
         private void OnDisable()
         {
             EndGrab(false);
+            KeyboardViewport.Changed -= ApplyBottomInset;
             globe.SurfaceTapped -= Tap;
             globe.TryGrab -= Grab;
             globe.MoveGrab -= MoveGrab;
@@ -225,9 +228,18 @@ namespace DoHwa.Planet
             }
             UpdateSelectionFrame();
             if (globe.TravelProgress.HasValue) SyncTravelHandle();
-            var min = bottomArea.anchorMin;
-            min.y = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
-            if (bottomArea.anchorMin != min) bottomArea.anchorMin = min;
+        }
+
+        private void OnRectTransformDimensionsChange()
+        {
+            if (bottomArea && isActiveAndEnabled) ApplyBottomInset();
+        }
+
+        private void ApplyBottomInset()
+        {
+            float safeBottom = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
+            float keyboard = currentPanel && !SystemUI.PopupCapturesInput ? KeyboardViewport.BottomFraction : 0f;
+            KeyboardViewport.SetBottom(bottomArea, Mathf.Max(safeBottom, keyboard));
         }
         private void Run(Func<Task> work)
         {
@@ -361,6 +373,7 @@ namespace DoHwa.Planet
             EndGrab(false);
             ResetDockPress();
             currentPanel = panel;
+            ApplyBottomInset();
             if (panel == null) SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             utilitiesOpen = false;
             SetShown(dock, panel == null);

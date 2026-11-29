@@ -166,7 +166,17 @@ namespace DoHwa.UI
             confirmed = action;
             if (panel.gameObject.activeSelf) panel.Replay();
             else panel.gameObject.SetActive(true);
+            if (panel == handleDialog) ApplyKeyboardInset();
             if (events) events.SetSelectedGameObject(firstButton.gameObject);
+        }
+
+        private void OnEnable() => KeyboardViewport.Changed += ApplyKeyboardInset;
+        private void OnDisable() => KeyboardViewport.Changed -= ApplyKeyboardInset;
+
+        private void ApplyKeyboardInset()
+        {
+            if (handleDialog.gameObject.activeInHierarchy)
+                KeyboardViewport.SetBottom((RectTransform)handleDialog.transform, KeyboardViewport.BottomFraction);
         }
 
         private void Update()
