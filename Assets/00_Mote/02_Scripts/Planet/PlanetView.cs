@@ -26,8 +26,11 @@ namespace DoHwa.Planet
         private int? pointer, secondPointer;
         private Vector2 firstPosition, secondPosition;
         private bool grabbing, usedPinch, navigating;
-        private float wheelFocusUntil;
-        public bool IsNavigating => navigating || Time.unscaledTime < wheelFocusUntil;
+        private const float FocusDragFraction = .05f;
+        private const float FocusReleaseDelay = .12f;
+        private Vector2 dragOrigin;
+        private float focusUntil;
+        public bool IsNavigating => navigating;
         private Vector3 pressDirection;
         private float holdAt = float.PositiveInfinity;
         private float lastDrag, zoom, targetZoom;
@@ -80,6 +83,8 @@ namespace DoHwa.Planet
                 Turn(velocity * ((1f - decay) / 6f));
                 velocity *= decay;
             }
+            if (navigating && !pointer.HasValue && Time.unscaledTime >= focusUntil)
+                navigating = false;
             zoom = Mathf.Lerp(zoom, targetZoom, 1f - Mathf.Exp(-8f * dt));
             float distance = Vector3.Dot(transform.position - viewCamera.transform.position, viewCamera.transform.forward);
             float halfHeight = viewCamera.orthographic ? viewCamera.orthographicSize :
@@ -109,6 +114,7 @@ namespace DoHwa.Planet
                 holdAt = float.PositiveInfinity;
                 secondPointer = e.pointerId;
                 secondPosition = e.position;
+                navigating = false;
                 usedPinch = true;
                 if (grabbing) EndGrab?.Invoke(false);
                 grabbing = false;
@@ -116,7 +122,7 @@ namespace DoHwa.Planet
             else
             {
                 pointer = e.pointerId;
-                firstPosition = e.position;
+                firstPosition = dragOrigin = e.position;
                 usedPinch = false;
                 if (TrySurface(e, out pressDirection)) holdAt = Time.unscaledTime + .45f;
             }
@@ -144,7 +150,6 @@ namespace DoHwa.Planet
                 float span = Vector2.Distance(firstPosition, secondPosition);
                 if (previousSpan > 1f && span > 1f && !Mathf.Approximately(span, previousSpan))
                 {
-                    navigating = true;
                     ScaleBy(span / previousSpan);
                 }
                 return;
@@ -154,7 +159,8 @@ namespace DoHwa.Planet
                 if (TrySurface(e, out var direction)) MoveGrab?.Invoke(direction);
                 return;
             }
-            if (e.delta.sqrMagnitude > 0f) navigating = true;
+            float focusDistance = Mathf.Min(Screen.width, Screen.height) * FocusDragFraction;
+            if ((firstPosition - dragOrigin).sqrMagnitude >= focusDistance * focusDistance) navigating = true;
             float step = Mathf.Lerp(88f, 160f, zoom) / Mathf.Max(1, Mathf.Min(Screen.width, Screen.height));
             var delta = new Vector2(e.delta.y, -e.delta.x) * step;
             Turn(delta);
@@ -175,6 +181,7 @@ namespace DoHwa.Planet
                     firstPosition = secondPosition;
                 }
                 secondPointer = null;
+                dragOrigin = firstPosition;
                 return;
             }
             if (grabbing)
@@ -186,7 +193,7 @@ namespace DoHwa.Planet
             }
             if (Time.unscaledTime - lastDrag > .08f) velocity = Vector2.zero;
             grabbing = false;
-            navigating = false;
+            if (navigating) focusUntil = Time.unscaledTime + FocusReleaseDelay;
             pointer = null;
         }
 
@@ -207,7 +214,6 @@ namespace DoHwa.Planet
         {
             if (TravelProgress.HasValue || pointer.HasValue || SystemUI.PopupCapturesInput || Mathf.Approximately(e.scrollDelta.y, 0f)) return;
             ScaleBy(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -12f, 12f) * .025f));
-            wheelFocusUntil = Time.unscaledTime + .22f;
         }
 
         public void ToggleDistance()
@@ -223,7 +229,6 @@ namespace DoHwa.Planet
             if (grabbing) EndGrab?.Invoke(false);
             secondPointer = null;
             navigating = false;
-            wheelFocusUntil = 0f;
             pointer = null;
             grabbing = false;
             velocity = Vector2.zero;
