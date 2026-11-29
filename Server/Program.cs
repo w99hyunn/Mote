@@ -85,6 +85,6 @@ if (migrateSocial) return;
 app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
 {
     var profile = await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct);
-    return Results.Ok(new { profile.PlayerId, profile.Handle, cacheKey = encryption.CacheKey(profile.PlayerId) });
+    return Results.Ok(new { profile.PlayerId, profile.Handle, profile.NeedsHandle, cacheKey = encryption.CacheKey(profile.PlayerId) });
 }).RequireAuthorization();
 app.Run();

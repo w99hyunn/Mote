@@ -31,7 +31,7 @@ namespace DoHwa.Planet
         internal static SocialProfile MyProfile => Player != null && Identity?.playerId == Player ? Identity : null;
         internal static PlanetData OwnPlanet { get; private set; }
         internal static float HomeReadTime { get; private set; }
-        [Serializable] internal sealed class LoginProfile : SocialProfile { public string cacheKey; }
+        [Serializable] internal sealed class LoginProfile : SocialProfile { public string cacheKey; public bool needsHandle; }
         private static string cachePlayer, cacheKey;
 
         internal static void SetLogin(LoginProfile profile)

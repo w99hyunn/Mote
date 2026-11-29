@@ -12,6 +12,7 @@ namespace DoHwa.UI
     public sealed class TitleLogin : MonoBehaviour
     {
         [SerializeField] private TitleEntry entry;
+        [SerializeField] private WelcomeHandlePanel welcome;
         [SerializeField] private ServerSettings serverSettings;
         [SerializeField] private CanvasGroup loginLogo;
         [SerializeField] private CanvasGroup mainCanvasGroup;
@@ -85,7 +86,7 @@ namespace DoHwa.UI
             }
             finally
             {
-                if (this && gameObject.activeSelf) await SetProgressAsync(false);
+                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await SetProgressAsync(false);
             }
         }
 
@@ -184,6 +185,28 @@ namespace DoHwa.UI
             await FadeTo(0f, 0.14f);
             if (!this) return;
             progressLabel.gameObject.SetActive(false);
+            if (response.needsHandle)
+            {
+                welcome.Open(response.playerId, handle =>
+                {
+                    response.handle = handle;
+                    response.needsHandle = false;
+                    FinishWelcome();
+                });
+                return;
+            }
+            await ShowPlanetEntry();
+        }
+
+        private async void FinishWelcome()
+        {
+            welcome.GetComponent<Animation>().Play("WelcomeOut");
+            await ShowPlanetEntry();
+            if (welcome) welcome.gameObject.SetActive(false);
+        }
+
+        private async Task ShowPlanetEntry()
+        {
             entry.Show();
             buttonAnimator.Play("EntryButtons", 0, 0f);
             await FadeTo(1f, 0.24f);
@@ -268,7 +291,7 @@ namespace DoHwa.UI
             }
             finally
             {
-                if (this && gameObject.activeSelf) await SetProgressAsync(false);
+                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await SetProgressAsync(false);
             }
         }
 
