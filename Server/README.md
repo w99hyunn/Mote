@@ -59,3 +59,13 @@ dotnet Mote.Server.dll --migrate-social-storage
 3. **빌드 및 배포**를 누르면 Linux 빌드, 업로드, 서비스 재시작, 인증 API의 401 응답 확인 순으로 진행합니다. 재시작하는 동안 잠시 접속이 끊길 수 있습니다. 새 버전이 정상 응답을 주지 않으면 기존 릴리스가 있는 경우 직전 버전으로 복귀합니다. 데이터베이스 변경은 이 복귀 범위에 포함되지 않습니다.
 
 **서버 추가**로 SSH 대상과 서비스 이름을 지정할 수 있습니다. .NET은 csproj를 선택하고, 다른 런타임은 실행 파일 또는 실행 스크립트가 들어 있는 Linux 게시 폴더를 선택합니다. 스크립트에 필요한 런타임은 대상 Ubuntu에 설치되어 있어야 합니다. 상태 확인 요청은 서버 내부 127.0.0.1로 보냅니다. 기존 서비스가 포트를 사용 중이면 첫 배포는 중단되므로, 기존 서비스를 이전할 때에는 최초 전환 시간을 지정하세요.
+
+## Android 푸시 알림
+
+Firebase 콘솔에서 Mote에 사용하는 Google Cloud 프로젝트를 선택하고 Android 앱 `com.OpenFrame.Mote`를 등록합니다. 다운로드한 `google-services.json`을 Unity 프로젝트 루트의 `Firebase/`에 넣고 앱을 다시 빌드합니다.
+
+Ubuntu에서는 Firebase Cloud Messaging API를 사용할 수 있는 서비스 계정의 인증 파일을 배포 폴더 밖에 두고 서비스 사용자에게 읽기 권한을 줍니다. Deploy의 환경 변수에 `Firebase__ProjectId`로 Firebase 프로젝트 ID를, `GOOGLE_APPLICATION_CREDENTIALS`로 Ubuntu의 인증 파일 절대 경로를 지정한 뒤 서버를 배포합니다.
+
+서로 다른 계정 두 개로 로그인하고 수신 기기에서 알림을 허용합니다. 수신 앱을 홈으로 내린 뒤 다른 계정에서 메시지, 친구 요청 또는 방명록을 보내 알림을 확인합니다. 메시지와 방명록은 본문을 잠금 화면에 보내지 않습니다.
+
+iPhone도 같은 Firebase 프로젝트에서 번들 ID `com.OpenFrame.Mote`로 등록합니다. `GoogleService-Info.plist`를 프로젝트 루트의 `Firebase/`에 넣고, Firebase 프로젝트 설정의 Cloud Messaging 탭에서 Apple 앱의 APNs 인증 키를 등록합니다. Apple Developer의 해당 App ID에서 Push Notifications를 켭니다. 설정 파일이 있으면 Unity가 Xcode 출력에 Firebase Messaging과 푸시 권한을 추가합니다.

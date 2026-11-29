@@ -128,19 +128,21 @@ internal static class Planets
         return Results.NoContent();
     }
 
-    private static async Task<IResult> Write(string id, Note note, ClaimsPrincipal user, NpgsqlDataSource data, SocialEncryption encryption, CancellationToken ct)
+    private static async Task<IResult> Write(string id, Note note, ClaimsPrincipal user, NpgsqlDataSource data, SocialEncryption encryption, DevicePush push, CancellationToken ct)
     {
         if (!Guid.TryParse(note.Id, out var key) || string.IsNullOrWhiteSpace(note.Text) || note.Text.Trim().Length > 80)
             return Results.BadRequest();
         await using var cmd = data.CreateCommand("""
-            INSERT INTO mote.notes(owner, author, id, protected_body) VALUES ($1,$2,$3,$4)
-            ON CONFLICT (owner, author, id) DO NOTHING
-            """);
+            WITH inserted AS (INSERT INTO mote.notes(owner, author, id, protected_body) VALUES ($1,$2,$3,$4)
+            ON CONFLICT (owner, author, id) DO NOTHING RETURNING seq,owner,author),
+            new_event AS (SELECT owner AS recipient,'note/' || seq::text AS event,'note' AS kind
+                FROM inserted WHERE owner<>author)
+            """ + DevicePush.QueueNewEvent);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = user.FindFirstValue("sub")! });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = key });
         cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = encryption.Seal("notes", user.FindFirstValue("sub")!, id, key, note.Text.Trim()) });
-        try { await cmd.ExecuteNonQueryAsync(ct); }
+        try { if (await cmd.ExecuteNonQueryAsync(ct) > 0) push.Wake(); }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation) { return Results.NotFound(); }
         return Results.NoContent();
     }

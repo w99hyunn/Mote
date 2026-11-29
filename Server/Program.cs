@@ -57,6 +57,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<DevicePush>();
+builder.Services.AddHostedService(services => services.GetRequiredService<DevicePush>());
 builder.Services.AddSingleton<SocialEncryption>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("Google");
@@ -78,6 +80,7 @@ app.UseAuthorization();
 app.MapGoogleDesktopLogin();
 await app.MapPlanetsAsync();
 await app.MapSocialAsync(migrateSocial);
+await DevicePush.MapAsync(app);
 if (migrateSocial) return;
 app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
 {

@@ -23,6 +23,7 @@ namespace DoHwa.UI
         {
             if (Unity.Services.Core.UnityServices.State == Unity.Services.Core.ServicesInitializationState.Initialized)
             {
+                await DoHwa.Planet.MobileDevicePush.Logout();
                 var auth = AuthenticationService.Instance;
                 if (auth.IsSignedIn) auth.SignOut(clearCredentials: auth.Profile != "guest" || PlayerPrefs.GetString(LastProviderKey) != "Guest");
             }

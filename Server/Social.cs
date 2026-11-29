@@ -9,7 +9,7 @@ internal static class Social
     internal record Message(Guid Id, string Text);
     internal record Profile(string PlayerId, string Handle);
     private record Member(string Id);
-    private record Relationship(string Type, Member[] Members);
+    private record Relationship(string Id, string Type, Member[] Members);
 
     internal static async Task MapSocialAsync(this WebApplication app, bool migrateExisting = false)
     {
@@ -40,6 +40,7 @@ internal static class Social
             """);
         await setup.ExecuteNonQueryAsync();
         await encryption.Prepare(db, migrateExisting);
+        var push = app.Services.GetRequiredService<DevicePush>();
         var routes = app.MapGroup("/api/planets/social").RequireAuthorization();
         routes.MapGet("/me", async (ClaimsPrincipal user, CancellationToken ct) =>
             Results.Ok(await EnsureProfile(db, user.FindFirstValue("sub")!, ct)));
@@ -73,6 +74,26 @@ internal static class Social
             await using var cmd = db.CreateCommand("SELECT player_id,handle FROM mote.profiles WHERE player_id=ANY($1) ORDER BY handle");
             cmd.Parameters.AddWithValue(input.PlayerIds);
             return Results.Ok(new { items = await Profiles(cmd, ct) });
+        });
+        routes.MapPost("/request/{peer}", async (string peer, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        {
+            if (peer == ctx.User.FindFirstValue("sub")) return Results.BadRequest();
+            using var client = http.CreateClient("Friends");
+            client.DefaultRequestHeaders.Authorization = System.Net.Http.Headers.AuthenticationHeaderValue.Parse(ctx.Request.Headers.Authorization.ToString());
+            using var result = await client.PostAsJsonAsync("v1/relationships?withPresence=false&withProfile=false",
+                new { type = "FRIEND", members = new[] { new { id = peer, role = "TARGET" } } }, ct);
+            if (!result.IsSuccessStatusCode) return Results.StatusCode((int)result.StatusCode);
+            var relation = await result.Content.ReadFromJsonAsync<Relationship>(ct);
+            if (relation?.Type == "FRIEND_REQUEST")
+            {
+                await using var cmd = db.CreateCommand("""
+                    WITH new_event AS (SELECT $1::text AS recipient, 'request/' || $2::text AS event, 'request' AS kind)
+                    """ + DevicePush.QueueNewEvent);
+                cmd.Parameters.AddWithValue(peer);
+                cmd.Parameters.AddWithValue(relation.Id);
+                if (await cmd.ExecuteNonQueryAsync(ct) > 0) push.Wake();
+            }
+            return Results.NoContent();
         });
         routes.MapGet("/inbox", async (HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
         {
@@ -116,12 +137,12 @@ internal static class Social
             if (message.Id == Guid.Empty || string.IsNullOrWhiteSpace(message.Text) || message.Text.Length > 1000) return Results.BadRequest();
             if (peer == me || !(await AllowedPeers(ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                INSERT INTO mote.messages(sender,recipient,message_id,protected_body) VALUES ($1,$2,$3,$4)
-                ON CONFLICT(sender,message_id) DO NOTHING
-                """);
+                WITH new_event AS (INSERT INTO mote.messages(sender,recipient,message_id,protected_body) VALUES ($1,$2,$3,$4)
+                ON CONFLICT(sender,message_id) DO NOTHING RETURNING recipient, seq::text AS event, 'message' AS kind)
+                """ + DevicePush.QueueNewEvent);
             cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
             cmd.Parameters.AddWithValue(message.Id); cmd.Parameters.AddWithValue(encryption.Seal("messages", me, peer, message.Id, message.Text.Trim()));
-            await cmd.ExecuteNonQueryAsync(ct);
+            if (await cmd.ExecuteNonQueryAsync(ct) > 0) push.Wake();
             return Results.NoContent();
         });
     }
