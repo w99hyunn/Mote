@@ -27,12 +27,41 @@ namespace DoHwa.UI
         private int fadeVersion;
 
         private const float LogoRevealStartAlpha = 0.70f;
-        private void Awake() => menuGroup.alpha = loginLogo.alpha = 0f;
+        [SerializeField] private Animator backgroundReveal;
+        [SerializeField] private Animator interfaceReveal;
+        private Task firstReveal;
+        private bool waitingForPassage;
+
+        private void Awake()
+        {
+            menuGroup.alpha = loginLogo.alpha = 0f;
+            backgroundReveal.speed = interfaceReveal.speed = 0f;
+        }
+
+        private async Task RevealMainAsync()
+        {
+            await GameSupport.WaitUntilLoadedAsync();
+            if (!this) return;
+            await Awaitable.EndOfFrameAsync(destroyCancellationToken);
+            do
+            {
+                await Awaitable.NextFrameAsync(destroyCancellationToken);
+                // Preserve intermediate poses when a cold-start frame stalls.
+                float rate = Mathf.Min(1f, (1f / 30f) / Mathf.Max(.0001f, Time.unscaledDeltaTime));
+                backgroundReveal.speed = interfaceReveal.speed = rate;
+            }
+            while (backgroundReveal.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f ||
+                   interfaceReveal.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f);
+
+            backgroundReveal.speed = interfaceReveal.speed = 1f;
+            if (waitingForPassage) StartPassage();
+            DoHwa.Planet.MobileDevicePush.RequestPermission();
+        }
 
         [SerializeField] private SceneScreen screen;
         private void Start()
         {
-            DoHwa.Planet.MobileDevicePush.RequestPermission();
+            firstReveal = RevealMainAsync();
             screen.Preparation = RestoreLogin();
         }
 
@@ -95,6 +124,15 @@ namespace DoHwa.UI
         {
             pending = true;
             AllowMenuInput(false);
+            if (firstReveal != null && !firstReveal.IsCompleted)
+                waitingForPassage = true;
+            else
+                StartPassage();
+        }
+
+        private void StartPassage()
+        {
+            waitingForPassage = false;
             passage.Depart();
             skyFlight.CrossFadeInFixedTime(Departure, .06f);
             _ = FadeTo(0f, .12f);
@@ -110,6 +148,7 @@ namespace DoHwa.UI
 
         private async Task ShowLoginOptions()
         {
+            waitingForPassage = false;
             pending = true;
             AllowMenuInput(false);
             passage.Reveal();
@@ -179,6 +218,8 @@ namespace DoHwa.UI
             if (!this || DoHwa.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
             DoHwa.Planet.MobileDevicePush.Login(response.playerId);
+            await firstReveal;
+            if (!this) return;
             await passage.CoverForArrival();
             if (!this) return;
             ++fadeVersion;

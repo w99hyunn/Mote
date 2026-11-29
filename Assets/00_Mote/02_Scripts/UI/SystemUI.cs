@@ -37,6 +37,7 @@ namespace DoHwa.UI
         private UiPanelReveal visible;
         private GameObject previousSelection;
         private Action confirmed;
+        [SerializeField] private Animation exitToast;
         private int revision;
         private int closedFrame = -1;
         private string defaultTitle;
@@ -184,6 +185,47 @@ namespace DoHwa.UI
             if (visible && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
                 ClosePopup();
         }
+
+        internal static void ConsumeBack()
+        {
+            if (!current) return;
+            current.closedFrame = Time.frameCount;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            current.exitDeadline = 0;
+#endif
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private double exitDeadline;
+
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused) exitDeadline = 0;
+        }
+
+        private void LateUpdate()
+        {
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            if (PopupCapturesInput || loadingScreen.gameObject.activeInHierarchy ||
+                TouchScreenKeyboard.visible || KeyboardViewport.BottomFraction > 0f)
+            {
+                exitDeadline = 0;
+                return;
+            }
+
+            double now = Time.realtimeSinceStartupAsDouble;
+            if (exitDeadline > now)
+            {
+                exitDeadline = 0;
+                Application.Quit();
+                return;
+            }
+
+            exitDeadline = now + 2;
+            exitToast.Stop();
+            exitToast.Play();
+        }
+#endif
 
         public async void ClosePopup()
         {

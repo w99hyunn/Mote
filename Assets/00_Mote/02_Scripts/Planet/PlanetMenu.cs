@@ -222,6 +222,7 @@ namespace DoHwa.Planet
         private void Update()
         {
             if (SystemUI.PopupCapturesInput || busy || currentPanel == null || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+            SystemUI.ConsumeBack();
             if (currentPanel == placement) Palette(); else Close();
         }
         [SerializeField] private Animator hudFocus;

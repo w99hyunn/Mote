@@ -13,7 +13,7 @@ namespace DoHwa.UI
         private void Update()
         {
             if (!SystemUI.PopupCapturesInput && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-                CloseTopPopup();
+                if (CloseTopPopup()) SystemUI.ConsumeBack();
         }
 
         public bool CloseTopPopup()
