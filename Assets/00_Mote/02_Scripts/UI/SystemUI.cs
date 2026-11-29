@@ -112,6 +112,7 @@ namespace DoHwa.UI
             if(visible!=handleDialog || savingHandle || !handleSave.interactable)return;
             int token=revision;
             savingHandle=true;
+            MobileButton.SetWorking(handleSave, true);
             handleField.interactable=handleCancel.interactable=handleSave.interactable=false;
             try
             {
@@ -126,6 +127,7 @@ namespace DoHwa.UI
                 ValidateHandle();
                 handleHint.text=e is InvalidOperationException ? e.Message : "저장하지 못했어요. 다시 시도해 주세요.";
             }
+            finally { if (this) MobileButton.SetWorking(handleSave, false); }
         }
 
         public static void ShowLanguage() => Present(ui => ui.Open(ui.language, ui.languageButton, null));

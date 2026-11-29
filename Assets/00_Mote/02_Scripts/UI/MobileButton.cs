@@ -9,6 +9,47 @@ namespace DoHwa.UI
         private const string Hold = "Hold";
         private const int PressedFrame = 4;
         private bool wasPressed;
+        [SerializeField] private GameObject progress;
+        [SerializeField] private Graphic[] progressContent;
+        private bool[] visibleBeforeProgress;
+        private float previousAlpha;
+        private ColorBlock previousColors;
+        internal bool IsWorking => progress && progress.activeSelf;
+
+        internal static void SetWorking(Button button, bool working)
+        {
+            if (button && button is MobileButton mobile && mobile.progress) mobile.ShowProgress(working);
+        }
+
+        private void ShowProgress(bool working)
+        {
+            if (working == progress.activeSelf) return;
+            var group = GetComponent<CanvasGroup>();
+            if (working)
+            {
+                previousColors = colors;
+                var workingColors = colors;
+                workingColors.disabledColor = workingColors.normalColor;
+                colors = workingColors;
+                if (group) { previousAlpha = group.alpha; group.alpha = 1f; }
+                visibleBeforeProgress = new bool[progressContent.Length];
+                for (int i = 0; i < progressContent.Length; i++)
+                {
+                    var item = progressContent[i].gameObject;
+                    visibleBeforeProgress[i] = item.activeSelf;
+                    item.SetActive(false);
+                }
+            }
+            else if (visibleBeforeProgress != null)
+            {
+                for (int i = 0; i < progressContent.Length; i++)
+                    progressContent[i].gameObject.SetActive(visibleBeforeProgress[i]);
+                visibleBeforeProgress = null;
+                colors = previousColors;
+                if (group) group.alpha = previousAlpha;
+            }
+            progress.SetActive(working);
+        }
 
         protected override void Awake()
         {

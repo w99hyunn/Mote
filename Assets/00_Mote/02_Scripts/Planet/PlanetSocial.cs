@@ -240,6 +240,7 @@ namespace DoHwa.Planet
             {
                 owner = PlanetApi.Player;
                 profiles.Clear();
+                requestChanges.Clear();
                 notifiedRequests.Clear();
                 entryRequestsChecked = false;
                 recent.Clear();
@@ -267,13 +268,19 @@ namespace DoHwa.Planet
             await Friends.InitializeAsync();
             if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
             Listen();
-            if (!entryRequestsChecked || reconcile && friendsReady) await Friends.ForceRelationshipsRefreshAsync();
+            var confirmed = requestChanges.Where(pair => pair.Value.confirmed).ToArray();
+            if (!entryRequestsChecked || reconcile && friendsReady || confirmed.Length > 0)
+                await Friends.ForceRelationshipsRefreshAsync();
             if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+            foreach (var pair in confirmed)
+                if (requestChanges.TryGetValue(pair.Key, out var change) && change == pair.Value)
+                    requestChanges.Remove(pair.Key);
+            if (confirmed.Length > 0) DrawRequestChanges();
             if (!entryRequestsChecked)
             {
                 entryRequestsChecked = true;
                 int pendingCount = Friends.IncomingFriendRequests.Count(request => notifiedRequests.Add(request.Id));
-                if (pendingCount > 0) ShowRequestToast($"받은 친구 요청이 {pendingCount}건 있어요.");
+                if (pendingCount > 0) ShowToast($"받은 친구 요청이 {pendingCount}건 있어요.");
             }
             var ids = Friends.Friends.Concat(Friends.IncomingFriendRequests).Concat(Friends.OutgoingFriendRequests)
                 .Select(r => r.Member.Id).Distinct().ToArray();
@@ -286,6 +293,8 @@ namespace DoHwa.Planet
                 foreach (var profile in JsonUtility.FromJson<ProfilesPage>(response).items)
                     next[profile.playerId] = profile;
             }
+            foreach (var change in requestChanges.Values)
+                next[change.profile.playerId] = change.profile;
             profiles = next;
             friendsReady = true;
             rosterUpdated = Time.unscaledTime;
@@ -302,11 +311,11 @@ namespace DoHwa.Planet
             var relationship = notice.Relationship;
             if (owner != PlanetApi.Player || owner == null || relationship.Type != RelationshipType.FriendRequest ||
                 relationship.Member.Role != MemberRole.Source || !notifiedRequests.Add(relationship.Id)) return;
-            ShowRequestToast(profiles.TryGetValue(relationship.Member.Id, out var profile)
+            ShowToast(profiles.TryGetValue(relationship.Member.Id, out var profile)
                 ? "@" + profile.handle + "님의 친구 요청이 왔어요." : "새 친구 요청이 왔어요.");
         }
 
-        private void ShowRequestToast(string text)
+        internal void ShowToast(string text)
         {
             requestToastText.text = text;
             requestToast.Stop();
@@ -420,7 +429,8 @@ namespace DoHwa.Planet
             float now = Time.unscaledTime;
             if (view == "chat" && before == 0 && (chatDirty || now >= refreshAt))
                 RefreshChat(version);
-            bool socialView = view == "list" || view == "profile" || view == "person";
+            bool socialView = view == "list" || view == "profile" || view == "person" ||
+                view == "search" && requestChanges.Values.Any(change => change.confirmed);
             if (socialView && syncingView != version && (listChanged || view == "list" && inbox && inboxDirty || now >= nextSync))
                 SyncView(version);
         }
@@ -450,6 +460,8 @@ namespace DoHwa.Planet
             input.SetTextWithoutNotify("");
             input.characterLimit=page=="chat"?1000:25;
             ((TMP_Text)input.placeholder).text=hint??"";
+            DoHwa.UI.MobileButton.SetWorking(primary, false);
+            primary.interactable = true;
             primary.gameObject.SetActive(action!=null && page != "chat");
             sendMessage.gameObject.SetActive(page == "chat");
             sendMessage.interactable = false;
@@ -566,9 +578,9 @@ namespace DoHwa.Planet
         private void DrawList(bool chats)
         {
                 var rows = new List<(string id,string label)>();
-                var incoming=Friends.IncomingFriendRequests.Select(x=>x.Member.Id).ToArray();
-                var outgoing=Friends.OutgoingFriendRequests.Select(x=>x.Member.Id).ToArray();
-                var friends=AvailableFriends().ToArray();
+                var incoming=DisplayMembers(Friends.IncomingFriendRequests.Select(x=>x.Member.Id), Relation.Incoming).ToArray();
+                var outgoing=DisplayMembers(Friends.OutgoingFriendRequests.Select(x=>x.Member.Id), Relation.Outgoing).ToArray();
+                var friends=(chats ? AvailableFriends() : DisplayMembers(AvailableFriends(), Relation.Friend)).ToArray();
                 var ids=(chats?friends:incoming.Concat(friends).Concat(outgoing)).Distinct().ToArray();
                 if(chats) ids=ids.OrderByDescending(id=>recent.TryGetValue(id,out var item)?item.seq:0).ToArray();
                 foreach(var id in ids)
@@ -653,7 +665,7 @@ namespace DoHwa.Planet
             profileSky.text=sky.displayName;
             skyPreview.sprite=sky.preview;
             skyPreview.enabled=sky.preview!=null;
-            profileStats.text=(friendsReady?"친구 "+AvailableFriends().Count()+"명      ":"")+"장식 "+ownPlanet.items.Length+"개";
+            profileStats.text=(friendsReady?"친구 "+DisplayMembers(AvailableFriends(), Relation.Friend).Count()+"명      ":"")+"장식 "+ownPlanet.items.Length+"개";
         }
 
         private void EditHandle()
@@ -728,9 +740,23 @@ namespace DoHwa.Planet
         private void Search(string text)
         {
             Run(async token => {
-                if (!friendsReady) await Roster();
-                if (!Current(token)) return;
-                var results = await PlanetApi.Search(text);
+                DoHwa.UI.MobileButton.SetWorking(primary, true);
+                primary.interactable = false;
+                SocialProfile[] results;
+                try
+                {
+                    if (!friendsReady) await Roster();
+                    if (!Current(token)) return;
+                    results = await PlanetApi.Search(text);
+                }
+                finally
+                {
+                    if (Current(token))
+                    {
+                        DoHwa.UI.MobileButton.SetWorking(primary, false);
+                        primary.interactable = true;
+                    }
+                }
                 if (!Current(token)) return;
                 lastQuery = text;
                 searchResults = results;
@@ -760,9 +786,21 @@ namespace DoHwa.Planet
 
         private enum Relation { None, Incoming, Outgoing, Friend }
         private Relation shownRelationship;
+        private sealed class RequestChange
+        {
+            internal SocialProfile profile;
+            internal Relation target;
+            internal bool confirmed;
+        }
+        private readonly Dictionary<string, RequestChange> requestChanges = new();
+
+        private IEnumerable<string> DisplayMembers(IEnumerable<string> members, Relation relation) =>
+            members.Where(id => !requestChanges.ContainsKey(id))
+                .Concat(requestChanges.Values.Where(change => change.target == relation).Select(change => change.profile.playerId));
 
         private Relation Relationship(SocialProfile person)
         {
+            if (requestChanges.TryGetValue(person.playerId, out var change)) return change.target;
             if(AvailableFriends().Contains(person.playerId))return Relation.Friend;
             if(Friends.IncomingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Incoming;
             if(Friends.OutgoingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Outgoing;
@@ -776,34 +814,77 @@ namespace DoHwa.Planet
             shownRelationship=Relationship(p);
             Screen("person","친구 프로필",null,null);
             var card = ShowFriendCard(p, shownRelationship, null);
-            Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle);
+            Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle, card.VisitButton);
             if (shownRelationship == Relation.Friend)
                 card.SetActions("대화하기", () => Navigate(() => Chat(p)), "", null, visitPlanet);
             else if (shownRelationship == Relation.Outgoing)
-                card.SetActions("", null, "요청 취소", () => ChangeRequest(p, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
+                card.SetActions("", null, "요청 취소", () => ChangeRequest(p, Relation.None, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
             else
             {
                 bool incoming = shownRelationship == Relation.Incoming;
-                card.SetActions(incoming ? "수락" : "친구 요청", () => ChangeRequest(p, async () =>
+                card.SetActions(incoming ? "수락" : "친구 요청", () => ChangeRequest(p, incoming ? Relation.Friend : Relation.Outgoing, async () =>
                 {
                     if (incoming) await Friends.AddFriendAsync(p.playerId);
                     else
                     {
                         await PlanetApi.Send("social/request/" + Uri.EscapeDataString(p.playerId), "POST");
-                        await Friends.ForceRelationshipsRefreshAsync();
                     }
                 }),
-                    "거절", incoming ? () => ChangeRequest(p, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
+                    "거절", incoming ? () => ChangeRequest(p, Relation.None, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
             }
+            card.SetRelationshipActionsEnabled(!requestChanges.ContainsKey(p.playerId));
         }
 
-        private void ChangeRequest(SocialProfile profile, Func<Task> change)
+        private void DrawRequestChanges()
         {
-            Run(async token => {
-                await change();
+            if (!isActiveAndEnabled) return;
+            if (view == "person") Person(peer);
+            else if (view == "list" && friendsReady) DrawList(inbox);
+            else if (view == "search")
+            {
+                string draft = input.text;
+                ShowSearchResults();
+                input.SetTextWithoutNotify(draft);
+            }
+            else if (view == "profile" && ownPlanet != null && ownPlanet.owner == owner) DrawProfile();
+        }
+
+        private async void ChangeRequest(SocialProfile profile, Relation target, Func<Task> write)
+        {
+            string id = profile.playerId;
+            string player = PlanetApi.Player;
+            if (player == null || owner != player || requestChanges.ContainsKey(id)) return;
+            var change = new RequestChange { profile = profile, target = target };
+            requestChanges.Add(id, change);
+            profiles[id] = profile;
+            DrawRequestChanges();
+            bool current() => this && player == PlanetApi.Player && requestChanges.TryGetValue(id, out var active) && active == change;
+            try { await write(); }
+            catch (Exception)
+            {
+                if (!current()) return;
+                requestChanges.Remove(id);
+                DrawRequestChanges();
+                ShowToast("친구 요청을 변경하지 못했어요. 다시 시도해 주세요.");
+                rosterUpdated = float.NegativeInfinity;
                 listChanged = true;
-                if (Current(token)) Person(profile);
-            });
+                return;
+            }
+            if (!current()) return;
+            change.confirmed = true;
+            listChanged = true;
+            try
+            {
+                // A roster read already in flight may have started before this write.
+                if (loadingRoster is { IsCompleted: false }) await loadingRoster;
+                if (current()) await Roster(true);
+            }
+            catch (Exception)
+            {
+                if (!current()) return;
+                rosterUpdated = float.NegativeInfinity;
+                nextSync = Time.unscaledTime + RetryInterval;
+            }
         }
 
         private void Chat(SocialProfile p)
