@@ -13,6 +13,9 @@ namespace DoHwa.UI
         [SerializeField] private TMP_Text hint;
         [SerializeField] private Button confirm;
         [SerializeField] private CanvasGroup buttonVisual;
+        [SerializeField] private GameObject form;
+        [SerializeField] private GameObject arrival;
+        [SerializeField] private TMP_Text arrivalTitle;
         private Action<string> completed;
         private string player;
         private bool saving;
@@ -30,6 +33,8 @@ namespace DoHwa.UI
         {
             player = playerId;
             completed = onComplete;
+            arrival.SetActive(false);
+            form.SetActive(true);
             gameObject.SetActive(true);
             saving = false;
             input.SetTextWithoutNotify("");
@@ -41,10 +46,18 @@ namespace DoHwa.UI
 
         private void Refresh()
         {
-            hint.text = saving ? "저장 중…" : Handle.StartsWith("mote_", StringComparison.Ordinal) ? "mote_로 시작하는 아이디는 사용할 수 없어요." : Guide;
+            hint.text = Handle.StartsWith("mote_", StringComparison.Ordinal) ? "mote_로 시작하는 아이디는 사용할 수 없어요." : Guide;
             input.interactable = !saving;
             confirm.interactable = !saving && Valid;
             buttonVisual.alpha = confirm.interactable ? 1f : .55f;
+        }
+
+        private void ShowArrival(string handle)
+        {
+            input.DeactivateInputField();
+            arrivalTitle.text = "@" + handle;
+            form.SetActive(false);
+            arrival.SetActive(true);
         }
 
         private async void Submit()
@@ -52,25 +65,42 @@ namespace DoHwa.UI
             if (saving || !Valid || completed == null || player != PlanetApi.Player) return;
             saving = true;
             string handle = Handle;
-            Refresh();
+            ShowArrival(handle);
+            float shownAt = Time.realtimeSinceStartup;
+            string savedHandle = null;
+            string error = null;
             try
             {
                 string result = await PlanetApi.Send("social/me", "PUT", JsonUtility.ToJson(new Request { value = handle }));
-                if (!this || player != PlanetApi.Player) return;
                 var profile = JsonUtility.FromJson<SocialProfile>(result);
                 if (profile?.playerId != player || string.IsNullOrEmpty(profile.handle))
                     throw new InvalidOperationException("저장 결과를 확인하지 못했어요. 다시 시도해 주세요.");
-                var next = completed;
-                completed = null;
-                next(profile.handle);
+                savedHandle = profile.handle;
             }
             catch (Exception ex)
             {
+                error = ex.Message;
+            }
+
+            if (!this) return;
+            while (Time.realtimeSinceStartup - shownAt < 2f)
+            {
+                await Awaitable.NextFrameAsync();
                 if (!this) return;
+            }
+            if (player != PlanetApi.Player) return;
+            if (error != null)
+            {
+                arrival.SetActive(false);
+                form.SetActive(true);
                 saving = false;
                 Refresh();
-                hint.text = ex.Message;
+                hint.text = error;
+                return;
             }
+            var next = completed;
+            completed = null;
+            next(savedHandle);
         }
     }
 }
