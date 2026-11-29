@@ -45,6 +45,8 @@ namespace DoHwa.Planet
         private Color skyCardColor;
         private int lastPlaced = -1;
         [SerializeField] private Camera planetCamera;
+        [SerializeField] private Material travelBlurMaterial;
+        [SerializeField] private PlanetTravelMotion travelMotion;
         [SerializeField] private RectTransform selectionFrame, selectionTools;
         private readonly List<Renderer> selectionMeshes = new();
         private Transform framedModel;
@@ -172,7 +174,7 @@ namespace DoHwa.Planet
                     if (Time.realtimeSinceStartup - PlanetApi.HomeReadTime < 60f) return;
                 }
                 var latest = await PlanetApi.Read(player);
-                if (this && player == PlanetApi.Player) Apply(latest);
+                if (this && player == PlanetApi.Player && !globe.TravelProgress.HasValue && !Visiting) Apply(latest);
             }
             catch (Exception error)
             {
@@ -222,6 +224,7 @@ namespace DoHwa.Planet
                 hudFocus.Play(FocusMotion, 0, progress);
             }
             UpdateSelectionFrame();
+            if (globe.TravelProgress.HasValue) SyncTravelHandle();
             var min = bottomArea.anchorMin;
             min.y = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
             if (bottomArea.anchorMin != min) bottomArea.anchorMin = min;
@@ -239,6 +242,49 @@ namespace DoHwa.Planet
             finally { if (this) { busy = false; Buttons(); } }
         }
         [SerializeField] private TMP_Text visitedHandle;
+        [SerializeField] private RectTransform travelHandleAnchor;
+        [SerializeField] private Canvas travelHandleCanvas;
+        private readonly Vector3[] handleCorners = new Vector3[4];
+
+        private void BeginHandleTravel()
+        {
+            travelHandleCanvas.gameObject.SetActive(true);
+            var rect = visitedHandle.rectTransform;
+            rect.SetParent(travelHandleCanvas.transform, false);
+            rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+            rect.pivot = travelHandleAnchor.pivot;
+            SyncTravelHandle();
+        }
+
+        private void SyncTravelHandle()
+        {
+            var target = (RectTransform)travelHandleCanvas.transform;
+            travelHandleAnchor.GetWorldCorners(handleCorners);
+            // The HUD is a screen-space overlay. Its world corners are screen pixels.
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(target, handleCorners[0], planetCamera, out var lower);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(target, handleCorners[2], planetCamera, out var upper);
+            var rect = visitedHandle.rectTransform;
+            var size = travelHandleAnchor.rect.size;
+            if (size.x <= 0 || size.y <= 0) return;
+            rect.sizeDelta = size;
+            rect.localScale = new Vector3((upper.x - lower.x) / size.x, (upper.y - lower.y) / size.y, 1);
+            rect.anchoredPosition = lower + Vector2.Scale(upper - lower, rect.pivot);
+        }
+
+        private void EndHandleTravel()
+        {
+            var rect = visitedHandle.rectTransform;
+            rect.SetParent(travelHandleAnchor.parent, false);
+            rect.SetSiblingIndex(travelHandleAnchor.GetSiblingIndex() + 1);
+            rect.anchorMin = travelHandleAnchor.anchorMin;
+            rect.anchorMax = travelHandleAnchor.anchorMax;
+            rect.pivot = travelHandleAnchor.pivot;
+            rect.sizeDelta = travelHandleAnchor.sizeDelta;
+            rect.anchoredPosition3D = travelHandleAnchor.anchoredPosition3D;
+            rect.localScale = travelHandleAnchor.localScale;
+            travelHandleCanvas.gameObject.SetActive(false);
+        }
+
 
         private void Apply(PlanetData value)
         {
@@ -306,8 +352,8 @@ namespace DoHwa.Planet
             Availability(send, PlanetApi.Player != null && !string.IsNullOrWhiteSpace(message.text));
         }
         [SerializeField] private PlanetSocial social;
-        public void OpenFriends() { Show(social.gameObject); social.Open(false); }
-        public void OpenChats() { Show(social.gameObject); social.Open(true); }
+        public void OpenFriends() { if (globe.TravelProgress.HasValue) return; Show(social.gameObject); social.Open(false); }
+        public void OpenChats() { if (globe.TravelProgress.HasValue) return; Show(social.gameObject); social.Open(true); }
         public void VisitPlayer(string id, string handle, Button source) => Load(id, handle, source);
 
         private void Show(GameObject panel)
@@ -355,6 +401,7 @@ namespace DoHwa.Planet
 
         public void ToggleUtilities()
         {
+            if (globe.TravelProgress.HasValue) return;
             utilitiesOpen = !utilitiesOpen;
             SetShown(utilities, utilitiesOpen);
         }
@@ -671,6 +718,7 @@ namespace DoHwa.Planet
         private string myHandle;
         public async void Visit()
         {
+            if (globe.TravelProgress.HasValue) return;
             var events = UnityEngine.EventSystems.EventSystem.current;
             if (events && events.currentSelectedGameObject == destination.gameObject) events.SetSelectedGameObject(null);
             destination.readOnly = true;
@@ -708,13 +756,65 @@ namespace DoHwa.Planet
 
         private void Load(string id, string handle, Button source = null) => Run(async () =>
         {
-            if (!source) social.ShowToast("행성으로 이동 중");
+            Show(null);
             MobileButton.SetWorking(source, true);
             try { await LoadPlanet(id, handle); }
             finally { if (source) MobileButton.SetWorking(source, false); }
         });
 
         private async Task LoadPlanet(string id, string handle)
+        {
+            var ct = destroyCancellationToken;
+            using var blur = new PlanetTravelBlur(planetCamera, travelBlurMaterial);
+            globe.BeginTravel();
+            BeginHandleTravel();
+            bool switched = false;
+            try
+            {
+                var read = ReadDestination(id, handle);
+                await Task.WhenAll(read, AnimateTravel(blur, 0f, travelMotion.SwapTime, ct));
+                ct.ThrowIfCancellationRequested();
+                var (planet, resolvedHandle) = await read;
+                blur.RequestCapture();
+                await Awaitable.EndOfFrameAsync(ct);
+                ct.ThrowIfCancellationRequested();
+                Apply(planet);
+                switched = true;
+                if (Visiting && !string.IsNullOrEmpty(resolvedHandle)) ShowVisitedHandle(resolvedHandle);
+                destination.text = message.text = "";
+                await AnimateTravel(blur, travelMotion.SwapTime, travelMotion.Duration, ct);
+            }
+            finally
+            {
+                try
+                {
+                    if (!switched && !ct.IsCancellationRequested)
+                        await AnimateTravel(blur, travelMotion.ReturnTime, travelMotion.Duration, ct, true);
+                }
+                finally
+                {
+                    if (this) EndHandleTravel();
+                    if (globe) globe.SetTravelProgress(null);
+                }
+            }
+        }
+
+        private async Task AnimateTravel(PlanetTravelBlur blur, float start, float end, System.Threading.CancellationToken ct, bool recovering = false)
+        {
+            float time = start;
+            float blurScale = recovering ? blur.Amount / Mathf.Max(.001f, travelMotion.BlurAt(start)) : 1f;
+            do
+            {
+                globe.SetTravelProgress(travelMotion.ZoomAt(time));
+                blur.Amount = travelMotion.BlurAt(time) * blurScale;
+                blur.DepartureOpacity = recovering ? 0f : travelMotion.OldWorldAt(time);
+                if (time >= end) return;
+                await Awaitable.NextFrameAsync(ct);
+                time = Mathf.Min(end, time + Mathf.Min(Time.unscaledDeltaTime, .08f));
+            } while (true);
+        }
+
+        private async Task<(PlanetData planet, string handle)> ReadDestination(string id, string handle)
         {
             if(id.StartsWith("@"))
             {
@@ -724,25 +824,16 @@ namespace DoHwa.Planet
                 id=target.playerId;
                 handle=target.handle;
             }
-            var planet = await PlanetApi.Read(id);
-            if (!this) return;
-            Apply(planet);
-            if (Visiting && !string.IsNullOrEmpty(handle)) ShowVisitedHandle(handle);
-            destination.text = message.text = "";
-            Show(null);
-            if (Visiting && string.IsNullOrEmpty(handle)) ResolveVisitedHandle(id);
-        }
+            var planet = PlanetApi.Read(id);
+            if (id != PlanetApi.Player && string.IsNullOrEmpty(handle))
+                await Task.WhenAll(planet, Resolve());
 
-        private async void ResolveVisitedHandle(string id)
-        {
-            try
+            return (await planet, handle);
+
+            async Task Resolve()
             {
-                string resolved = await social.ResolveHandle(id);
-                if (this && data.owner == id && Visiting && !string.IsNullOrEmpty(resolved)) ShowVisitedHandle(resolved);
-            }
-            catch (Exception e)
-            {
-                if (this && data.owner == id) Debug.LogWarning("Planet handle lookup: " + e.GetType().Name);
+                try { handle = await social.ResolveHandle(id); }
+                catch (Exception e) { Debug.LogWarning("Planet handle lookup: " + e.GetType().Name); }
             }
         }
 
@@ -754,6 +845,7 @@ namespace DoHwa.Planet
 
         public void Journal()
         {
+            if (globe.TravelProgress.HasValue) return;
             DisplayNotes();
             noteScroll.verticalNormalizedPosition = 1;
             Show(journal);

@@ -31,6 +31,17 @@ namespace DoHwa.Planet
         private Vector3 pressDirection;
         private float holdAt = float.PositiveInfinity;
         private float lastDrag, zoom, targetZoom;
+        internal float? TravelProgress { get; private set; }
+
+        internal void BeginTravel()
+        {
+            ResetGesture();
+            targetZoom = zoom;
+            TravelProgress = 0f;
+        }
+
+        internal void SetTravelProgress(float? progress) => TravelProgress = progress;
+
         private float overviewRatio = .5f;
         [SerializeField, Range(1f, 2f)] private float maximumDetailScale = 1.3f;
         private Vector3 origin;
@@ -76,9 +87,10 @@ namespace DoHwa.Planet
             float width = halfHeight * viewCamera.aspect;
             float detailRadius = Mathf.Min(halfHeight * .88f, width * 1.63f);
             overviewRatio = Mathf.Min(halfHeight * .56f, width * .81f) / detailRadius;
-            float radius = detailRadius * Mathf.Pow(overviewRatio, zoom);
+            float visibleZoom = Mathf.Lerp(zoom, 1f, TravelProgress.GetValueOrDefault());
+            float radius = detailRadius * Mathf.Pow(overviewRatio, visibleZoom);
             transform.localScale = Vector3.one * radius;
-            transform.localPosition = origin + Vector3.down * (1f - Mathf.Clamp01(zoom)) * halfHeight * .23f;
+            transform.localPosition = origin + Vector3.down * (1f - Mathf.Clamp01(visibleZoom)) * halfHeight * .23f;
         }
 
         private bool TrySurface(PointerEventData e, out Vector3 direction)
@@ -90,7 +102,7 @@ namespace DoHwa.Planet
 
         public void OnPointerDown(PointerEventData e)
         {
-            if (e.button != PointerEventData.InputButton.Left || SystemUI.PopupCapturesInput) return;
+            if (TravelProgress.HasValue || e.button != PointerEventData.InputButton.Left || SystemUI.PopupCapturesInput) return;
             if (pointer.HasValue)
             {
                 if (pointer == e.pointerId || secondPointer.HasValue) return;
@@ -180,7 +192,7 @@ namespace DoHwa.Planet
 
         public void OnPointerClick(PointerEventData e)
         {
-            if (e.button != PointerEventData.InputButton.Left || !e.eligibleForClick || e.dragging || !TrySurface(e, out var direction)) return;
+            if (TravelProgress.HasValue || e.button != PointerEventData.InputButton.Left || !e.eligibleForClick || e.dragging || !TrySurface(e, out var direction)) return;
             SurfaceTapped?.Invoke(direction);
         }
 
@@ -193,14 +205,19 @@ namespace DoHwa.Planet
 
         public void OnScroll(PointerEventData e)
         {
-            if (pointer.HasValue || SystemUI.PopupCapturesInput || Mathf.Approximately(e.scrollDelta.y, 0f)) return;
+            if (TravelProgress.HasValue || pointer.HasValue || SystemUI.PopupCapturesInput || Mathf.Approximately(e.scrollDelta.y, 0f)) return;
             ScaleBy(Mathf.Exp(Mathf.Clamp(e.scrollDelta.y, -12f, 12f) * .025f));
             wheelFocusUntil = Time.unscaledTime + .22f;
         }
 
-        public void ToggleDistance() => targetZoom = targetZoom < .5f ? 1f : 0f;
+        public void ToggleDistance()
+        {
+            if (!TravelProgress.HasValue) targetZoom = targetZoom < .5f ? 1f : 0f;
+        }
 
-        private void OnDisable()
+        private void OnDisable() => ResetGesture();
+
+        private void ResetGesture()
         {
             holdAt = float.PositiveInfinity;
             if (grabbing) EndGrab?.Invoke(false);
