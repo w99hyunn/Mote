@@ -32,6 +32,8 @@ internal static class Social
                 body text NOT NULL,
                 UNIQUE(sender, message_id)
             );
+            ALTER TABLE mote.messages ADD COLUMN IF NOT EXISTS sent_at timestamptz;
+            ALTER TABLE mote.messages ALTER COLUMN sent_at SET DEFAULT CURRENT_TIMESTAMP;
             CREATE INDEX IF NOT EXISTS messages_pair_seq ON mote.messages
               (least(sender,recipient), greatest(sender,recipient), seq DESC);
             """);
@@ -91,7 +93,7 @@ internal static class Social
             var me = ctx.User.FindFirstValue("sub")!;
             if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                SELECT seq,sender,body,message_id FROM mote.messages
+                SELECT seq,sender,body,message_id, (extract(epoch FROM sent_at)*1000)::bigint FROM mote.messages
                 WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
                   AND seq<$3 ORDER BY seq DESC LIMIT 50
                 """);
@@ -99,7 +101,7 @@ internal static class Social
             cmd.Parameters.AddWithValue(before ?? long.MaxValue);
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2), id = reader.GetGuid(3) });
+            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2), id = reader.GetGuid(3), sentAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4) });
             items.Reverse();
             return Results.Ok(new { items });
         });

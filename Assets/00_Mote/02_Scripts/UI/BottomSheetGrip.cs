@@ -29,9 +29,12 @@ namespace DoHwa.UI
             rest = motionLayer.anchoredPosition;
         }
 
+        [SerializeField] private UnityEngine.Events.UnityEvent sizeChanged = new();
+
         private void Collapse()
         {
             expanded = false;
+            sizeChanged.Invoke();
             progressVelocity = 0;
         }
 
@@ -82,7 +85,11 @@ namespace DoHwa.UI
 
         private void Release(bool commit)
         {
-            if (commit && resizing && Mathf.Abs(travel) >= 68f) expanded = travel > 0;
+            if (commit && resizing && Mathf.Abs(travel) >= 68f)
+            {
+                expanded = travel > 0;
+                sizeChanged.Invoke();
+            }
             pointer = null;
             dragging = resizing = false;
             panelAnimator.SetBool(Held,false);

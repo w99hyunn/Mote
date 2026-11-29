@@ -29,6 +29,26 @@ namespace DoHwa.Planet
             gameObject.SetActive(true);
         }
 
+        [SerializeField] private RectTransform header;
+        [SerializeField] private TMP_Text conversationPreview;
+        [SerializeField] private Sprite chatIcon;
+
+        internal void ShowConversation(string username, string preview, Action inspect)
+        {
+            Show(username, "", false, inspect);
+            layout.preferredHeight = 144;
+            header.anchorMin = new Vector2(0, .5f);
+            header.anchorMax = new Vector2(1, .5f);
+            header.anchoredPosition = Vector2.zero;
+            symbol.sprite = chatIcon;
+            if (string.IsNullOrWhiteSpace(preview)) return;
+            conversationPreview.text = preview;
+            conversationPreview.gameObject.SetActive(true);
+            var rect = handle.rectTransform;
+            rect.anchoredPosition = new Vector2(conversationPreview.rectTransform.anchoredPosition.x, -36f);
+            rect.sizeDelta = new Vector2(conversationPreview.rectTransform.sizeDelta.x, 44f);
+        }
+
         internal void SetActions(string label, Action act, string alternate, Action other, Action travel)
         {
             primary.gameObject.SetActive(act != null);
