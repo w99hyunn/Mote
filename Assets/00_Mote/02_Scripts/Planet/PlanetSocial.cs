@@ -15,7 +15,7 @@ namespace DoHwa.Planet
     [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
     [Serializable] internal class ProfileIds { public string[] playerIds; }
     [Serializable] internal class HandleChange { public string value; }
-    [Serializable] internal class ChatEntry { public long seq; public string id, sender, text; }
+    [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, text; }
     [Serializable] internal class ChatPage { public ChatEntry[] items; }
     [Serializable] internal class Conversation { public string peer,text; public long seq; }
     [Serializable] internal class InboxPage { public Conversation[] items; }
@@ -26,7 +26,7 @@ namespace DoHwa.Planet
         [SerializeField] private PlanetMenu menu;
         [SerializeField] private TMP_Text title, status;
         [SerializeField] private TMP_InputField input;
-        [SerializeField] private Button primary, back, rowTemplate;
+        [SerializeField] private Button primary, sendMessage, back, rowTemplate;
         [SerializeField] private RectTransform content;
         [SerializeField] private ScrollRect scroll;
         [SerializeField] private Button myProfile, editProfile, copyHandle;
@@ -42,6 +42,8 @@ namespace DoHwa.Planet
         [SerializeField] private TMP_Text requestToastText;
         private readonly HashSet<string> notifiedRequests = new();
         private SocialProfile[] searchResults;
+        [SerializeField] private PlanetChatBubble messageBubble;
+        [SerializeField] private TMP_Text chatDateDivider;
         private string lastQuery;
 
         private void Navigate(Action change, bool back = false)
@@ -208,6 +210,22 @@ namespace DoHwa.Planet
         private void Awake()
         {
             primary.onClick.AddListener(Submit);
+            sendMessage.onClick.AddListener(Submit);
+            input.onSubmit.AddListener(_ =>
+            {
+                if (view != "chat" || !input.isFocused) return;
+                var events = UnityEngine.EventSystems.EventSystem.current;
+                var module = events?.currentInputModule;
+                // TMP commits the active IME composition on deselect.
+                if (module != null && events.currentSelectedGameObject == input.gameObject &&
+                    !string.IsNullOrEmpty(module.input.compositionString))
+                    events.SetSelectedGameObject(null);
+                Submit();
+                if (!TouchScreenKeyboard.isSupported) input.ActivateInputField();
+            });
+            input.onValueChanged.AddListener(text => {
+                if (view == "chat") sendMessage.interactable = !string.IsNullOrWhiteSpace(text);
+            });
             back.onClick.AddListener(() => Navigate(() => {
                 if ((view == "person" || view == "profile") && searchResults != null) ShowSearchResults();
                 else Open(inbox);
@@ -275,12 +293,17 @@ namespace DoHwa.Planet
             visibleRows.Clear();
             nextSync=0;
             view=page;
+            float anchorY = page == "chat" ? 0f : 1f;
+            content.anchorMin = new Vector2(0f, anchorY);
+            content.anchorMax = new Vector2(1f, anchorY);
+            content.pivot = new Vector2(.5f, anchorY);
+            content.anchoredPosition = Vector2.zero;
             bool list = page=="list";
             myProfile.gameObject.SetActive(list && !inbox && PlanetApi.Player!=null);
             entryHandle.text=me==null ? string.Empty : "@"+me.handle;
             profileCard.SetActive(page=="profile");
             scroll.gameObject.SetActive(page!="profile");
-            title.richText=list && !inbox;
+            title.richText=list;
             title.text=heading;
             SetStatus("");
             ClearRows();
@@ -288,7 +311,9 @@ namespace DoHwa.Planet
             input.SetTextWithoutNotify("");
             input.characterLimit=page=="chat"?1000:25;
             ((TMP_Text)input.placeholder).text=hint??"";
-            primary.gameObject.SetActive(action!=null);
+            primary.gameObject.SetActive(action!=null && page != "chat");
+            sendMessage.gameObject.SetActive(page == "chat");
+            sendMessage.interactable = false;
             primary.GetComponentInChildren<TMP_Text>(true).text=action??"";
             back.gameObject.SetActive(page!="list");
             scroll.verticalNormalizedPosition=1;
@@ -422,7 +447,7 @@ namespace DoHwa.Planet
                     if(chats && recent.TryGetValue(id,out var item))
                     {
                         var preview=item.text.Replace('\n',' ');
-                        badge="\n"+(preview.Length>48?preview.Substring(0,48)+"…":preview);
+                        badge="\n"+preview;
                     }
                     rows.Add((id,"@"+p.handle+badge));
                 }
@@ -435,14 +460,21 @@ namespace DoHwa.Planet
                     foreach (var row in rows)
                     {
                         var profile = profiles[row.id];
-                        if (chats) Row(row.label, () => Navigate(() => Chat(profile)));
+                        if (chats)
+                        {
+                            recent.TryGetValue(row.id, out var conversation);
+                            var card = Instantiate(friendCard, content, false);
+                            card.ShowConversation(profile.handle, conversation?.text?.Replace('\n', ' ').Replace('\r', ' '),
+                                () => Navigate(() => Chat(profile)));
+                        }
                         else ShowFriendCard(profile, Relationship(profile), () => Navigate(() => Person(profile)));
                     }
                     Canvas.ForceUpdateCanvases();
                     scroll.verticalNormalizedPosition=position;
                 }
-                if(!chats) title.text=$"친구  <size={status.fontSize:0}><voffset=4.6>{friends.Length}명</voffset></size>";
-                SetStatus(chats?(friends.Length==0?"친구를 추가하면 대화를 시작할 수 있어요.":"대화할 친구를 선택하세요."):string.Empty);
+                string count = chats ? $"{rows.Count}개" : $"{friends.Length}명";
+                title.text=$"{(chats ? "대화" : "친구")}  <size={status.fontSize:0}><voffset=4.6>{count}</voffset></size>";
+                SetStatus(chats && friends.Length == 0 ? "친구를 추가하면 대화를 시작할 수 있어요." : string.Empty);
         }
 
         private void ShowProfile()
@@ -507,9 +539,15 @@ namespace DoHwa.Planet
             });
         }
 
+        public void ResumeChatDraft()
+        {
+            if (view == "chat" && !TouchScreenKeyboard.isSupported && input.text.Length > 0 && !input.isFocused)
+                input.ActivateInputField();
+        }
+
         private void Submit()
         {
-            if(pending)return;
+            if(pending && view != "chat")return;
 
             string text=input.text.Trim();
             if(text.Length==0)return;
@@ -519,6 +557,7 @@ namespace DoHwa.Planet
                 if(sender==null)return;
                 var post=chatOutbox.Add(sender,peer.playerId,text);
                 input.SetTextWithoutNotify("");
+                sendMessage.interactable = false;
                 before=0;
                 SendLocalChat(post);
             }
@@ -544,7 +583,7 @@ namespace DoHwa.Planet
                 inboxDirty=true;
             }
             if(!isActiveAndEnabled || view!="chat" || peer.playerId!=post.target || before!=0)return;
-            if(post.failed)DrawLatest(false);
+            if(post.failed)DrawLatest(true);
             else chatDirty=true;
         }
 
@@ -581,7 +620,7 @@ namespace DoHwa.Planet
             var card = Instantiate(friendCard, content, false);
             string state = profile.playerId == PlanetApi.Player ? "나" : relation switch {
                 Relation.Incoming => "받은 요청", Relation.Outgoing => "보낸 요청",
-                Relation.Friend => "친구", _ => ""
+                Relation.Friend when view == "search" => "친구", _ => ""
             };
             card.Show(profile.handle, state, relation == Relation.Incoming || relation == Relation.Outgoing, inspect);
             return card;
@@ -682,10 +721,28 @@ namespace DoHwa.Planet
             var local=before==0 ? chatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
             SetStatus(list.Length==0 && local.Length==0?"첫 메시지를 보내 보세요.":"");
             if(list.Length==50)Row("이전 메시지",()=>{before=list[0].seq;Run(t=>Messages(t,false));});
-            foreach(var entry in list)Row((entry.sender==PlanetApi.Player?"나":"@"+peer.handle)+"\n"+entry.text);
-            foreach(var post in local)
-                Row((post.failed?"나    전송 실패, 다시 보내기":"나")+"\n"+post.text,
-                    post.failed ? () => SendLocalChat(post) : null);
+            DateTime? lastDate = null;
+            void AddMessage(string body, bool mine, long sentAt, Action retry)
+            {
+                string time = string.Empty;
+                if (sentAt > 0)
+                {
+                    var localTime = DateTimeOffset.FromUnixTimeMilliseconds(sentAt).LocalDateTime;
+                    if (lastDate != localTime.Date)
+                    {
+                        var divider = Instantiate(chatDateDivider, content, false);
+                        divider.text = localTime.ToString(localTime.Year == DateTime.Today.Year
+                            ? "M월 d일" : "yyyy년 M월 d일");
+                        lastDate = localTime.Date;
+                    }
+                    time = localTime.ToString("HH:mm");
+                }
+                Instantiate(messageBubble, content, false).Bind(body, mine, time, retry);
+            }
+            foreach (var entry in list)
+                AddMessage(entry.text, entry.sender == PlanetApi.Player, entry.sentAt, null);
+            foreach (var post in local.OrderBy(post => post.failed))
+                AddMessage(post.text, true, post.sentAt, post.failed ? () => SendLocalChat(post) : (Action)null);
             if(before!=0)Row("최근 메시지",()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();
             scroll.verticalNormalizedPosition=bottom?0:position;

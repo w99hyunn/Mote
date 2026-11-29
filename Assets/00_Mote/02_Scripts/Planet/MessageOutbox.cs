@@ -9,6 +9,7 @@ namespace DoHwa.Planet
     {
         internal readonly string id = Guid.NewGuid().ToString();
         internal readonly string sender, target, text;
+        internal readonly long sentAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         internal bool failed, accepted;
 
         internal LocalPost(string sender, string target, string text)
