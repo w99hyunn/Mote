@@ -43,10 +43,28 @@ namespace Mote.EditorTools
             var signing = new Foldout { text = "Android 서명", value = false };
             var keyInfo = new Label();
             signing.Add(keyInfo);
-            var keyPass = new TextField("키스토어 비밀번호") { isPasswordField = true, isDelayed = true };
-            var aliasPass = new TextField("키 비밀번호") { isPasswordField = true, isDelayed = true };
-            signing.Add(keyPass);
-            signing.Add(aliasPass);
+            var inputWarning = new HelpBox("비밀번호에는 영문, 숫자, 공백과 영문 키보드 기호만 입력할 수 있습니다.", HelpBoxMessageType.Warning);
+            inputWarning.style.display = DisplayStyle.None;
+            TextField AddSigningField(string label, Action<string> apply)
+            {
+                var field = new TextField(label);
+                field.RegisterValueChangedCallback(e =>
+                {
+                    if (e.newValue.Any(c => c < ' ' || c > '~'))
+                    {
+                        field.SetValueWithoutNotify(e.previousValue);
+                        inputWarning.style.display = DisplayStyle.Flex;
+                        return;
+                    }
+                    inputWarning.style.display = DisplayStyle.None;
+                    apply(e.newValue);
+                });
+                signing.Add(field);
+                return field;
+            }
+            var keyPass = AddSigningField("키스토어 비밀번호", value => PlayerSettings.Android.keystorePass = value);
+            var aliasPass = AddSigningField("키 비밀번호", value => PlayerSettings.Android.keyaliasPass = value);
+            signing.Add(inputWarning);
             signing.Add(new Button(() => SettingsService.OpenProjectSettings("Project/Player")) { text = "Player Settings 열기" });
             var options = ToolSection.Add(view, "빌드 구성");
             options.Add(signing);
@@ -96,8 +114,8 @@ namespace Mote.EditorTools
                 keyInfo.text = PlayerSettings.Android.useCustomKeystore ? $"{Path.GetFileName(key)}  /  {PlayerSettings.Android.keyaliasName}" : "디버그 키스토어";
                 keyPass.SetEnabled(PlayerSettings.Android.useCustomKeystore);
                 aliasPass.SetEnabled(PlayerSettings.Android.useCustomKeystore);
-                keyPass.textEdition.placeholder = string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) ? "입력 필요" : "현재 세션에 설정됨";
-                aliasPass.textEdition.placeholder = string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass) ? "입력 필요" : "현재 세션에 설정됨";
+                keyPass.SetValueWithoutNotify(PlayerSettings.Android.keystorePass ?? "");
+                aliasPass.SetValueWithoutNotify(PlayerSettings.Android.keyaliasPass ?? "");
                 string id = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(MobileBuild.Group(format)));
                 info.text = $"{id}\n{FileUtil.GetProjectRelativePath(MobileBuild.OutputFolder(format).Replace('\\','/'))}/{name.value}-<날짜·시각>{MobileBuild.Extension(format)}";
                 string problem = MobileBuild.Problem(format, name.value, scenes);
@@ -142,8 +160,6 @@ namespace Mote.EditorTools
             number.RegisterValueChangedCallback(e => { PlayerSettings.iOS.buildNumber = e.newValue; Refresh(); });
             name.RegisterValueChangedCallback(e => { EditorPrefs.SetString(Pref + "Name", e.newValue); Refresh(); });
             dev.RegisterValueChangedCallback(e => EditorPrefs.SetBool(Pref + "Development", e.newValue));
-            keyPass.RegisterValueChangedCallback(e => { PlayerSettings.Android.keystorePass = e.newValue; keyPass.SetValueWithoutNotify(""); Refresh(); });
-            aliasPass.RegisterValueChangedCallback(e => { PlayerSettings.Android.keyaliasPass = e.newValue; aliasPass.SetValueWithoutNotify(""); Refresh(); });
             change.clicked += () =>
             {
                 if (!EditorUserBuildSettings.SwitchActiveBuildTargetAsync(MobileBuild.Group(Format()), MobileBuild.Target(Format())))
