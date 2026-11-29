@@ -67,7 +67,7 @@ public final class MotePush extends FirebaseMessagingService {
         PendingIntent tap = PendingIntent.getActivity(this, 0, launch,
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notice = new Notification.Builder(this, kind)
-            .setSmallIcon(getResources().getIdentifier("mote_notification_bell", "drawable", getPackageName())).setContentTitle(title)
+            .setSmallIcon(getResources().getIdentifier("mote_notification_symbol", "drawable", getPackageName())).setContentTitle(title)
             .setContentText(body)
             .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true).build();
         getSystemService(NotificationManager.class).notify(msg.getData().get("event"), 1, notice);
