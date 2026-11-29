@@ -91,6 +91,7 @@ namespace DoHwa.Planet
             inboxRevision++;
             inboxDirty = true;
             if (view == "chat" && peer?.playerId == notice.UserId) chatDirty = true;
+            if (friendsReady) RefreshInboxOnNotice();
         }
 
         private async Task NotifyRecipient(string recipient)
@@ -103,10 +104,133 @@ namespace DoHwa.Planet
             if (planet.owner == PlanetApi.Player) ownPlanet = planet;
         }
 
-        internal async void Warm()
+        private Task loadingInbox, restoringChats;
+        private ChatHistoryCache historyCache;
+        private HashSet<string> cachedFriends;
+        internal async Task Warm()
         {
-            try { await Roster(); }
-            catch (Exception) { /* Opening the panel retries a failed prefetch. */ }
+            try
+            {
+                await Roster();
+                if (!this || owner != PlanetApi.Player) return;
+                var friends = AvailableFriends().ToHashSet();
+                if (cachedFriends == null || !cachedFriends.SetEquals(friends))
+                {
+                    cachedFriends = friends;
+                    restoringChats = RestoreChatCache(friends);
+                }
+                await restoringChats;
+                if (!this || owner != PlanetApi.Player) return;
+                if (friends.Count > 0 && friends.All(messages.ContainsKey))
+                {
+                    hasInbox = true;
+                    RefreshInboxOnNotice();
+                }
+                else if (friends.Count > 0) await PrepareInbox();
+                else hasInbox = true;
+            }
+            catch (Exception error)
+            {
+                if (this) Debug.LogWarning($"소셜 데이터 준비 실패: {error.GetType().Name}", this);
+            }
+        }
+
+        private async Task RestoreChatCache(HashSet<string> friends)
+        {
+            var cache = historyCache;
+            foreach (var id in messages.Keys.Where(id => !friends.Contains(id)).ToArray())
+            {
+                messages.Remove(id);
+                recent.Remove(id);
+            }
+            try
+            {
+                if (cache == null) return;
+                var saved = await cache.ReadFriends(friends.ToArray());
+                if (!this || cache != historyCache || friends != cachedFriends || owner != PlanetApi.Player) return;
+                foreach (var pair in saved)
+                {
+                    if (messages.ContainsKey(pair.Key)) continue;
+                    messages[pair.Key] = pair.Value;
+                    var last = pair.Value.LastOrDefault();
+                    if (last != null && !recent.ContainsKey(pair.Key))
+                        recent[pair.Key] = new Conversation { peer = pair.Key, seq = last.seq, text = last.text };
+                }
+            }
+            catch (Exception error)
+            {
+                if (this) Debug.LogWarning("대화 캐시를 읽지 못했어요. " + error.GetType().Name);
+            }
+        }
+
+        private void CacheMessages(string id, ChatEntry[] entries)
+        {
+            if (!messages.TryGetValue(id, out var previous) || previous.Length != entries.Length ||
+                previous.LastOrDefault()?.seq != entries.LastOrDefault()?.seq ||
+                (previous.Length > 0 && previous[0].sentAt != entries[0].sentAt))
+                historyCache?.Store(id, entries);
+            messages[id] = entries;
+        }
+
+        private Task PrepareInbox()
+        {
+            if (loadingInbox == null || loadingInbox.IsCompleted)
+                loadingInbox = LoadInbox(owner, refreshVersion);
+            return loadingInbox;
+        }
+
+        private async Task LoadInbox(string player, int generation)
+        {
+            bool current() => this && player != null && PlanetApi.Player == player && refreshVersion == generation;
+            while (current())
+            {
+                int revision = inboxRevision;
+                var response = await PlanetApi.Send("social/inbox", "GET");
+                if (!current()) return;
+                var conversations = JsonUtility.FromJson<InboxPage>(response).items;
+                recent = conversations.ToDictionary(item => item.peer);
+                var friends = AvailableFriends().ToHashSet();
+                var changed = conversations.Where(item => friends.Contains(item.peer) &&
+                    (!messages.TryGetValue(item.peer, out var cached) || cached.LastOrDefault()?.seq != item.seq))
+                    .OrderByDescending(item => item.seq).ToArray();
+                for (int i = 0; i < changed.Length && current(); i += 4)
+                    await Task.WhenAll(changed.Skip(i).Take(4).Select(async item =>
+                    {
+                        var accepted = chatOutbox.Accepted(player, item.peer);
+                        var page = await ReadChatPage(item.peer, long.MaxValue);
+                        if (!current()) return;
+                        if (messages.TryGetValue(item.peer, out var newer) &&
+                            (newer.LastOrDefault()?.seq ?? 0) > (page.LastOrDefault()?.seq ?? 0)) return;
+                        chatOutbox.Reconcile(player, item.peer, page.Where(entry => entry.sender == player).Select(entry => entry.id), accepted);
+                        if (AvailableFriends().Contains(item.peer)) CacheMessages(item.peer, page);
+                    }));
+                if (!current()) return;
+                foreach (var id in friends)
+                    if (!recent.ContainsKey(id)) CacheMessages(id, Array.Empty<ChatEntry>());
+                hasInbox = true;
+                inboxUpdated = Time.unscaledTime;
+                inboxDirty = revision != inboxRevision;
+                if (!inboxDirty) return;
+            }
+        }
+
+        private static async Task<ChatEntry[]> ReadChatPage(string id, long beforeSequence)
+        {
+            var response = await PlanetApi.Send("social/chat/" + Uri.EscapeDataString(id) + "?before=" + beforeSequence, "GET");
+            return JsonUtility.FromJson<ChatPage>(response).items;
+        }
+
+        private async void RefreshInboxOnNotice()
+        {
+            try
+            {
+                await PrepareInbox();
+                if (!this || owner != PlanetApi.Player) return;
+                if (view == "list" && inbox && lastQuery == null) DrawList(true);
+                if (view == "chat" && before == 0 && messages.TryGetValue(peer.playerId, out var page))
+                    DrawMessages(page, false);
+            }
+            catch (Exception) { if (this) inboxDirty = true; }
         }
 
         private Task Roster(bool reconcile = false)
@@ -121,7 +245,9 @@ namespace DoHwa.Planet
                 recent.Clear();
                 messages.Clear();
                 friendsReady = hasInbox = false;
-                loadingRoster = null;
+                loadingRoster = loadingInbox = restoringChats = null;
+                cachedFriends = null;
+                historyCache = PlanetApi.CreateHistoryCache(owner);
                 refreshVersion++;
             }
             if (loadingRoster != null && !loadingRoster.IsCompleted) return loadingRoster;
@@ -172,6 +298,7 @@ namespace DoHwa.Planet
         private void RequestAdded(IRelationshipAddedEvent notice)
         {
             listChanged = true;
+            if (friendsReady) RefreshRelationshipsOnNotice();
             var relationship = notice.Relationship;
             if (owner != PlanetApi.Player || owner == null || relationship.Type != RelationshipType.FriendRequest ||
                 relationship.Member.Role != MemberRole.Source || !notifiedRequests.Add(relationship.Id)) return;
@@ -190,6 +317,15 @@ namespace DoHwa.Planet
         {
             listChanged = true;
             notifiedRequests.Remove(notice.Relationship.Id);
+            if (friendsReady) RefreshRelationshipsOnNotice();
+        }
+        private async void RefreshRelationshipsOnNotice()
+        {
+            await Task.Yield();
+            if (!this || owner == null || owner != PlanetApi.Player) return;
+            if (view == "chat" && !AvailableFriends().Contains(peer.playerId)) Open(true);
+            await Warm();
+            if (this && view == "list" && lastQuery == null && owner == PlanetApi.Player) DrawList(inbox);
         }
         private void Listen()
         {
@@ -206,6 +342,9 @@ namespace DoHwa.Planet
         private readonly MessageOutbox chatOutbox=new();
         private int chatRead;
         private IFriendsService Friends => FriendsService.Instance;
+        private IEnumerable<string> AvailableFriends() =>
+            Friends.Friends.Select(relation => relation.Member.Id)
+                .Except(Friends.Blocks.Select(relation => relation.Member.Id));
 
         private void Awake()
         {
@@ -409,16 +548,8 @@ namespace DoHwa.Planet
                 if (lastQuery != null) return;
                 DrawList(inbox);
                 if (!inbox || hasInbox && !inboxDirty && Time.unscaledTime - inboxUpdated < ReconcileInterval) return;
-                var revision = inboxRevision;
-                inboxDirty = false;
-                hasInbox = false;
-                var response = await PlanetApi.Send("social/inbox","GET");
-                if (!Current(token) || lastQuery != null) return;
-                recent = JsonUtility.FromJson<InboxPage>(response).items.ToDictionary(item=>item.peer);
-                hasInbox = true;
-                inboxDirty = revision != inboxRevision;
-                inboxUpdated = Time.unscaledTime;
-                DrawList(true);
+                await PrepareInbox();
+                if (Current(token) && lastQuery == null) DrawList(true);
             }
             catch (Exception e)
             {
@@ -437,7 +568,7 @@ namespace DoHwa.Planet
                 var rows = new List<(string id,string label)>();
                 var incoming=Friends.IncomingFriendRequests.Select(x=>x.Member.Id).ToArray();
                 var outgoing=Friends.OutgoingFriendRequests.Select(x=>x.Member.Id).ToArray();
-                var friends=Friends.Friends.Select(x=>x.Member.Id).ToArray();
+                var friends=AvailableFriends().ToArray();
                 var ids=(chats?friends:incoming.Concat(friends).Concat(outgoing)).Distinct().ToArray();
                 if(chats) ids=ids.OrderByDescending(id=>recent.TryGetValue(id,out var item)?item.seq:0).ToArray();
                 foreach(var id in ids)
@@ -522,7 +653,7 @@ namespace DoHwa.Planet
             profileSky.text=sky.displayName;
             skyPreview.sprite=sky.preview;
             skyPreview.enabled=sky.preview!=null;
-            profileStats.text=(friendsReady?"친구 "+Friends.Friends.Count+"명      ":"")+"장식 "+ownPlanet.items.Length+"개";
+            profileStats.text=(friendsReady?"친구 "+AvailableFriends().Count()+"명      ":"")+"장식 "+ownPlanet.items.Length+"개";
         }
 
         private void EditHandle()
@@ -581,6 +712,7 @@ namespace DoHwa.Planet
                 hasInbox=false;
                 inboxRevision++;
                 inboxDirty=true;
+                RefreshInboxOnNotice();
             }
             if(!isActiveAndEnabled || view!="chat" || peer.playerId!=post.target || before!=0)return;
             if(post.failed)DrawLatest(true);
@@ -631,7 +763,7 @@ namespace DoHwa.Planet
 
         private Relation Relationship(SocialProfile person)
         {
-            if(Friends.Friends.Any(r=>r.Member.Id==person.playerId))return Relation.Friend;
+            if(AvailableFriends().Contains(person.playerId))return Relation.Friend;
             if(Friends.IncomingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Incoming;
             if(Friends.OutgoingFriendRequests.Any(r=>r.Member.Id==person.playerId))return Relation.Outgoing;
             return Relation.None;
@@ -670,7 +802,17 @@ namespace DoHwa.Planet
         {
             peer=p;before=0;newest=-1;
             Screen("chat","@"+p.handle,"메시지","보내기");
-            if(messages.ContainsKey(p.playerId) || chatOutbox.For(PlanetApi.Player,p.playerId).Any())DrawLatest(true);
+            if (messages.ContainsKey(p.playerId))
+            {
+                DrawLatest(true);
+                if (!chatDirty && !inboxDirty && hasInbox &&
+                    (loadingInbox is { IsCompleted: false } || Time.unscaledTime - inboxUpdated < ReconcileInterval))
+                {
+                    refreshAt = Time.unscaledTime + ReconcileInterval;
+                    return;
+                }
+            }
+            else if (chatOutbox.For(PlanetApi.Player,p.playerId).Any()) DrawLatest(true);
             RefreshChat(version);
         }
 
@@ -695,10 +837,9 @@ namespace DoHwa.Planet
             long page=before;
             string player=PlanetApi.Player;
             var accepted=chatOutbox.Accepted(player,peer.playerId);
-            var response=await PlanetApi.Send("social/chat/"+Uri.EscapeDataString(peer.playerId)+"?before="+(before==0?long.MaxValue:before),"GET");
+            var list=await ReadChatPage(peer.playerId, page == 0 ? long.MaxValue : page);
             if(!Current(token))return;
-            if(before!=page || read!=chatRead || player!=PlanetApi.Player)return;
-            var list=JsonUtility.FromJson<ChatPage>(response).items;
+            if(before!=page || read!=chatRead || player!=PlanetApi.Player || !AvailableFriends().Contains(peer.playerId))return;
             if(page==0)
             {
                 long seq=list.Length==0?0:list[list.Length-1].seq;
@@ -706,7 +847,7 @@ namespace DoHwa.Planet
                 int count=chatOutbox.For(player,peer.playerId).Count();
                 chatOutbox.Reconcile(player,peer.playerId,list.Where(e=>e.sender==player).Select(e=>e.id),accepted);
                 if(count!=chatOutbox.For(player,peer.playerId).Count())newest=-1;
-                messages[peer.playerId]=list;
+                CacheMessages(peer.playerId, list);
             }
             DrawMessages(list,bottom);
         }

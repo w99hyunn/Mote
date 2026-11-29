@@ -29,11 +29,28 @@ namespace DoHwa.Planet
     {
         internal static SocialProfile Identity { private get; set; }
         internal static SocialProfile MyProfile => Player != null && Identity?.playerId == Player ? Identity : null;
+        internal static PlanetData OwnPlanet { get; private set; }
+        internal static float HomeReadTime { get; private set; }
+        [Serializable] internal sealed class LoginProfile : SocialProfile { public string cacheKey; }
+        private static string cachePlayer, cacheKey;
+
+        internal static void SetLogin(LoginProfile profile)
+        {
+            Identity = profile;
+            cachePlayer = profile?.playerId;
+            cacheKey = profile?.cacheKey;
+            if (profile != null) profile.cacheKey = null;
+        }
+
+        internal static ChatHistoryCache CreateHistoryCache(string player) =>
+            player == cachePlayer && Endpoint != null && !string.IsNullOrEmpty(cacheKey)
+                ? new ChatHistoryCache(player, Endpoint, cacheKey) : null;
+
         internal static Uri Endpoint { get; set; }
         internal static string Player => UnityServices.State == ServicesInitializationState.Initialized &&
             AuthenticationService.Instance.IsAuthorized ? AuthenticationService.Instance.PlayerId : null;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Endpoint = null; Identity = null; }
+        private static void Reset() { Endpoint = null; SetLogin(null); OwnPlanet = null; }
         [Serializable] private class Gift { public int revision, slot; }
         [Serializable] private class Layout { public int revision, sky; public PlanetItem[] items; }
         [Serializable] private class Note { public string id, text; }
@@ -67,8 +84,19 @@ namespace DoHwa.Planet
         }
         internal static async Task<SocialProfile[]> Search(string query) =>
             JsonUtility.FromJson<ProfilesPage>(await Send("social/search?q="+Uri.EscapeDataString(query),"GET")).items;
-        internal static async Task<PlanetData> Read(string owner) =>
-            JsonUtility.FromJson<PlanetData>(await Send(Uri.EscapeDataString(owner), "GET"));
+        internal static async Task<PlanetData> Read(string owner)
+        {
+            var player = Player;
+            var planet = JsonUtility.FromJson<PlanetData>(await Send(Uri.EscapeDataString(owner), "GET"));
+            if (planet == null || planet.owner != owner || Player != player)
+                throw new InvalidOperationException("행성을 불러오지 못했어요.");
+            if (owner == player)
+            {
+                OwnPlanet = planet;
+                HomeReadTime = Time.realtimeSinceStartup;
+            }
+            return planet;
+        }
         internal static Task Save(int revision, PlanetItem[] items, int sky) =>
             Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky }));
         internal static Task LeaveGift(string owner, int revision, int slot) =>

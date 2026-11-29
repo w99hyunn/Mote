@@ -46,7 +46,7 @@ internal static class Planets
         routes.MapPost("/{id}/gifts", LeaveGift);
     }
 
-    private static async Task<IResult> Read(string id, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
+    private static async Task<IResult> Read(string id, ClaimsPrincipal user, NpgsqlDataSource data, SocialEncryption encryption, CancellationToken ct)
     {
         await using var db = await data.OpenConnectionAsync(ct);
         if (id == user.FindFirstValue("sub"))
@@ -67,7 +67,7 @@ internal static class Planets
         await using var cmd = new NpgsqlCommand("""
             SELECT revision, items, (
                 SELECT COALESCE(jsonb_agg(to_jsonb(n) ORDER BY n.seq DESC), '[]'::jsonb)
-                FROM (SELECT seq, id, author, body AS text FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
+                FROM (SELECT seq, id, author, encode(protected_body,'base64') AS cipher FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
             ) AS notes, sky FROM mote.planets WHERE owner=$1
             """, db);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
@@ -75,7 +75,9 @@ internal static class Planets
         if (!await row.ReadAsync(ct)) return Results.NotFound();
         return Results.Ok(new { owner = id, revision = row.GetInt32(0), sky = row.GetInt32(3),
             items = JsonSerializer.Deserialize<Item[]>(row.GetString(1)),
-            notes = JsonSerializer.Deserialize<JsonElement>(row.GetString(2)) });
+            notes = JsonSerializer.Deserialize<JsonElement>(row.GetString(2)).EnumerateArray().Select(note => new {
+                seq = note.GetProperty("seq").GetInt64(), id = note.GetProperty("id").GetGuid(), author = note.GetProperty("author").GetString(),
+                text = encryption.Open("notes", note.GetProperty("author").GetString()!, id, note.GetProperty("id").GetGuid(), Convert.FromBase64String(note.GetProperty("cipher").GetString()!)) }).ToArray() });
     }
 
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
@@ -126,18 +128,18 @@ internal static class Planets
         return Results.NoContent();
     }
 
-    private static async Task<IResult> Write(string id, Note note, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
+    private static async Task<IResult> Write(string id, Note note, ClaimsPrincipal user, NpgsqlDataSource data, SocialEncryption encryption, CancellationToken ct)
     {
         if (!Guid.TryParse(note.Id, out var key) || string.IsNullOrWhiteSpace(note.Text) || note.Text.Trim().Length > 80)
             return Results.BadRequest();
         await using var cmd = data.CreateCommand("""
-            INSERT INTO mote.notes(owner, author, id, body) VALUES ($1,$2,$3,$4)
+            INSERT INTO mote.notes(owner, author, id, protected_body) VALUES ($1,$2,$3,$4)
             ON CONFLICT (owner, author, id) DO NOTHING
             """);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = user.FindFirstValue("sub")! });
         cmd.Parameters.Add(new NpgsqlParameter<Guid> { TypedValue = key });
-        cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = note.Text.Trim() });
+        cmd.Parameters.Add(new NpgsqlParameter<byte[]> { TypedValue = encryption.Seal("notes", user.FindFirstValue("sub")!, id, key, note.Text.Trim()) });
         try { await cmd.ExecuteNonQueryAsync(ct); }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation) { return Results.NotFound(); }
         return Results.NoContent();

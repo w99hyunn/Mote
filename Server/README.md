@@ -1,6 +1,6 @@
 # Mote 서버
 
-.NET 10 SDK가 설치된 개발 PC에서 프로젝트 루트 기준으로 실행합니다.
+.NET 10 SDK가 설치된 개발 PC에서 프로젝트 루트 기준으로 실행합니다. Git에 남기는 `appsettings.Development.json`은 빈 값으로 된 설정 목록입니다. 실행 시 이 파일을 읽지 않습니다. 개발용 값은 .NET 사용자 비밀이나 환경 변수에 저장합니다. 로컬 Google 콜백은 `https://localhost:7248/api/auth/google/callback`을 사용합니다.
 
 ```powershell
 dotnet dev-certs https --trust
@@ -21,16 +21,41 @@ Google 버튼을 누르면 기본 브라우저에서 계정을 선택합니다. 
 
 ## 운영 서버
 
-`Production` 환경에서는 `appsettings.Production.json`이 수신 주소와 Google 콜백을 지정합니다. Caddy가 `https://server-mote.openfr.kr`에서 HTTPS를 처리하고 Kestrel의 `http://127.0.0.1:5248`로 요청을 전달합니다. Unity 설정 에셋의 **Server Url**은 `https://server-mote.openfr.kr`입니다.
+`Production` 설정은 서비스 프로세스의 환경 변수에서만 읽습니다. 게시물에는 appsettings 파일이 포함되지 않습니다. Caddy가 HTTPS를 처리하고 Kestrel의 루프백 주소로 요청을 전달합니다. 운영 설정 파일은 배포 디렉터리 밖의 `/etc/openframe-deploy/mote.env`에 root 소유 및 권한 0600으로 보관합니다.
 
-운영 서비스의 환경에 `ConnectionStrings__Planets`(Neon 연결 문자열)와 `Google__ClientSecret`(기존 Google 웹 OAuth 클라이언트의 비밀값)을 설정합니다. 게시 디렉터리를 작업 디렉터리로 사용해 `dotnet Mote.Server.dll`을 실행합니다. 배포 후 공개 주소의 `POST /api/auth/login`에 토큰 없이 요청했을 때 `401`이면 Caddy를 통해 인증 API에 도달한 것입니다.
+| 운영 변수 | 채울 값 |
+| --- | --- |
+| `Urls` | `http://127.0.0.1:5248` |
+| `AllowedHosts` | `server-mote.openfr.kr` |
+| `Unity__ProjectId` | 기존 Unity 프로젝트 ID |
+| `ConnectionStrings__Planets` | 기존 Neon 연결 문자열 |
+| `Google__ClientId`, `Google__ClientSecret` | 기존 Google 웹 OAuth 클라이언트 ID와 비밀키 |
+| `Google__RedirectUri` | `https://server-mote.openfr.kr/api/auth/google/callback` |
+| `SocialEncryption__ActiveKey`, `SocialEncryption__Keys__1` | 사용 중인 키 번호와 실제 키. 과거 키가 있으면 해당 번호도 모두 유지 |
+| `Logging__LogLevel__Default` | 기본 로그 수준. 예: `Information` |
+
+첫 전환에서는 기존 서비스와 같은 값을 환경 파일에 옮긴 뒤 새 버전을 배포합니다. 서비스 재시작 후 공개 주소의 `POST /api/auth/login`이 인증 없이 `401`을 반환하는지 확인하고, 실제 로그인과 기존 메시지 조회까지 확인합니다. 기존 JSON에 담긴 비밀과 환경 파일의 복구 사본은 권한이 제한된 비밀 저장소에 보관합니다. 빈 Git 템플릿으로는 실제 비밀값을 복원할 수 없습니다.
+
+## 소셜 데이터 암호화
+
+서버 비밀 저장소에 `SocialEncryption__ActiveKey=1`과 `SocialEncryption__Keys__1`을 설정합니다. 키 값은 암호학적 난수 32바이트를 Base64로 인코딩한 문자열입니다. 같은 DB를 사용하는 모든 인스턴스는 같은 키 목록을 사용합니다. 키는 배포 파일, Unity 에셋, DB와 분리해 보관하고 복구용 사본을 비밀 저장소에 백업합니다. 로컬 사용자 비밀에서는 구분자로 `:`를 사용합니다.
+
+기존 데이터가 있다면 먼저 DB 백업과 키 복구 가능 여부를 확인하고 구버전 서비스를 중지합니다. 새 릴리스 디렉터리에서 서비스 계정과 같은 환경으로 아래 명령을 한 번 실행합니다.
+
+```sh
+dotnet Mote.Server.dll --migrate-social-storage
+```
+
+명령이 성공하면 새 서버를 시작합니다. DM과 방명록 본문은 인증된 암호문으로 이관되며 기존 평문 열은 비웁니다. 구버전으로 복귀하려면 이관 전 DB 백업도 필요합니다. 과거 백업 및 Neon 복구 이력은 보존 기간 동안 별도로 보호합니다. 키를 교체할 때는 새 번호에 새 키를 추가하고 ActiveKey를 전환합니다. 과거 기록 복호화를 위해 이전 번호와 키도 보관합니다.
+
+업데이트된 클라이언트는 인증된 HTTPS 로그인에서 계정별 캐시 키를 받아 메모리에 보관합니다. 구버전 서버에서 키를 받지 못하면 세션 메모리 캐시만 사용합니다. 친구 관계는 UGS Friends에서 조회하며, 서버는 친구가 아닌 상대와 차단된 상대의 DM 미리보기를 제외합니다. 참여자 ID, 시각, 검색 가능한 공개 프로필과 행성 배치는 본문 암호화 범위 밖입니다.
 
 ## Windows 배포 앱
 
 바탕화면의 **OpenFrame Deploy** 바로가기로 실행합니다. 앱 소스는 바탕화면의 `Tools/ServerDeploy`에 있으며, 해당 폴더에서 `.\package.ps1`을 실행하면 `dist/OpenFrame Deploy`에 다시 빌드됩니다.
 
 1. **Mote → 연결 확인**으로 SSH 접속을 확인합니다. **자동 시작 설정**은 Ubuntu 계정당 최초 한 번 실행합니다. 별도 SSH 창에서 sudo 인증을 마치면 로그아웃 후에도 서비스가 유지됩니다.
-2. **환경 변수**에 운영용 `ConnectionStrings__Planets`와 `Google__ClientSecret`을 각각 한 줄씩 `이름=값`으로 입력하고 저장합니다. 값은 SSH로 전송되어 Ubuntu의 `~/.config/openframe-deploy/mote.env`에 보관됩니다.
+2. **환경 변수** 창은 저장할 때 파일 전체를 교체합니다. 위 표의 설정을 한 줄에 하나씩 입력합니다. 기존 키를 교체할 때도 사용 중인 나머지 설정을 함께 보존합니다.
 3. **빌드 및 배포**를 누르면 Linux 빌드, 업로드, 서비스 재시작, 인증 API의 401 응답 확인 순으로 진행합니다. 재시작하는 동안 잠시 접속이 끊길 수 있습니다. 새 버전이 정상 응답을 주지 않으면 기존 릴리스가 있는 경우 직전 버전으로 복귀합니다. 데이터베이스 변경은 이 복귀 범위에 포함되지 않습니다.
 
 **서버 추가**로 SSH 대상과 서비스 이름을 지정할 수 있습니다. .NET은 csproj를 선택하고, 다른 런타임은 실행 파일 또는 실행 스크립트가 들어 있는 Linux 게시 폴더를 선택합니다. 스크립트에 필요한 런타임은 대상 Ubuntu에 설치되어 있어야 합니다. 상태 확인 요청은 서버 내부 127.0.0.1로 보냅니다. 기존 서비스가 포트를 사용 중이면 첫 배포는 중단되므로, 기존 서비스를 이전할 때에는 최초 전환 시간을 지정하세요.

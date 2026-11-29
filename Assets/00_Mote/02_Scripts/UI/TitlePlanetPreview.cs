@@ -28,30 +28,20 @@ namespace DoHwa.UI
         private float zoom = 1f, targetZoom = 1f;
 
         private void Awake() => defaultScale = transform.localScale;
-        private int generation;
         private float lastDrag;
         private Vector2 velocity;
         private Vector2 spinDirection = Vector2.up;
 
-        private async void OnEnable()
+        private void OnEnable()
         {
-            int request = ++generation;
             stage.SetActive(true);
             string owner = PlanetApi.Player;
             if (string.IsNullOrEmpty(owner)) return;
-            try
-            {
-                PlanetData data = await PlanetApi.Read(owner);
-                if (!this || request != generation || PlanetApi.Player != owner || data.owner != owner) return;
-                Physics.SyncTransforms();
-                foreach (PlanetItem item in data.items)
-                    catalog.Draw(item, surface, ornaments);
-            }
-            catch (Exception error)
-            {
-                if (this && request == generation)
-                    Debug.LogWarning($"행성 미리보기를 불러오지 못했습니다. {error.Message}", this);
-            }
+            var data = PlanetApi.OwnPlanet;
+            if (data == null || data.owner != owner) return;
+            Physics.SyncTransforms();
+            foreach (PlanetItem item in data.items)
+                catalog.Draw(item, surface, ornaments);
         }
 
         private void LateUpdate()
@@ -161,7 +151,6 @@ namespace DoHwa.UI
 
         private void OnDisable()
         {
-            ++generation;
             secondPointer = null;
             resumeDrag = false;
             if (pointer.HasValue && background) background.EndDrag(pointer.Value);

@@ -56,10 +56,9 @@ namespace DoHwa.UI
                 operation.allowSceneActivation=false;
                 while(operation.progress<.9f)
                 {
-                    SetProgress(operation.progress/.9f);
+                    SetProgress(operation.progress);
                     await Awaitable.NextFrameAsync(destroyCancellationToken);
                 }
-                SetProgress(1);
                 // Additive activation overlaps both screens for a frame; hand input/audio over first.
                 if (outgoing)
                 {
@@ -81,6 +80,7 @@ namespace DoHwa.UI
                 if (incoming && incoming.gameObject.scene == SceneManager.GetActiveScene())
                     await incoming.PrepareForRevealAsync();
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
+                SetProgress(1);
                 await PlayAsync("Reveal");
             }
             finally {

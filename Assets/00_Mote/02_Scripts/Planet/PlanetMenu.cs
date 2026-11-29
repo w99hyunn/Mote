@@ -142,9 +142,10 @@ namespace DoHwa.Planet
             else MoveGrab(draft[index].Direction.normalized);
             grabbed = -1;
         }
+        [SerializeField] private SceneScreen screen;
+
         private void Start()
         {
-            if (PlanetApi.Player != null) social.Warm();
             PopulateShelves();
             destination.onSelect.AddListener(_ => destination.readOnly = false);
             destination.onDeselect.AddListener(_ => { destination.readOnly = true; destination.ForceLabelUpdate(); });
@@ -154,8 +155,30 @@ namespace DoHwa.Planet
             SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             Shelf(0);
             Buttons();
-            if (PlanetApi.Player != null) Run(async () => Apply(await PlanetApi.Read(PlanetApi.Player)));
+            if (PlanetApi.Player != null)
+                screen.Preparation = Task.WhenAll(PrepareHome(), social.Warm());
         }
+
+        private async Task PrepareHome()
+        {
+            var player = PlanetApi.Player;
+            try
+            {
+                var home = PlanetApi.OwnPlanet;
+                if (home != null && home.owner == player)
+                {
+                    Apply(home);
+                    if (Time.realtimeSinceStartup - PlanetApi.HomeReadTime < 60f) return;
+                }
+                var latest = await PlanetApi.Read(player);
+                if (this && player == PlanetApi.Player) Apply(latest);
+            }
+            catch (Exception error)
+            {
+                if (this) SystemUI.ShowNotice("내 행성", error.Message);
+            }
+        }
+
         private void PopulateShelves()
         {
             for (int i = 0; i < catalog.DecorationCount; i++)
@@ -519,7 +542,7 @@ namespace DoHwa.Planet
             if (Visiting) { GiftSheet(); return; }
             editing = true;
             Show(decorate);
-            if (PlanetApi.Player != null) Run(async () => Apply(await PlanetApi.Read(PlanetApi.Player)));
+            if (data.owner == null && PlanetApi.Player != null) Run(async () => Apply(await PlanetApi.Read(PlanetApi.Player)));
         }
         public void SelectTool(int index)
         {

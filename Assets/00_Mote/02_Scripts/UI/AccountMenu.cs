@@ -26,6 +26,7 @@ namespace DoHwa.UI
                 var auth = AuthenticationService.Instance;
                 if (auth.IsSignedIn) auth.SignOut(clearCredentials: auth.Profile != "guest" || PlayerPrefs.GetString(LastProviderKey) != "Guest");
             }
+            DoHwa.Planet.PlanetApi.SetLogin(null);
             PlayerPrefs.SetString(LastProviderKey, SignedOut);
             PlayerPrefs.Save();
             await SystemUI.LoadSceneAsync("Main");
