@@ -784,7 +784,15 @@ namespace DoHwa.Planet
             else
             {
                 bool incoming = shownRelationship == Relation.Incoming;
-                card.SetActions(incoming ? "수락" : "친구 요청", () => ChangeRequest(p, () => Friends.AddFriendAsync(p.playerId)),
+                card.SetActions(incoming ? "수락" : "친구 요청", () => ChangeRequest(p, async () =>
+                {
+                    if (incoming) await Friends.AddFriendAsync(p.playerId);
+                    else
+                    {
+                        await PlanetApi.Send("social/request/" + Uri.EscapeDataString(p.playerId), "POST");
+                        await Friends.ForceRelationshipsRefreshAsync();
+                    }
+                }),
                     "거절", incoming ? () => ChangeRequest(p, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
             }
         }

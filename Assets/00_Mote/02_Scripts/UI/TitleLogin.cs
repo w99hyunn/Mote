@@ -176,6 +176,7 @@ namespace DoHwa.UI
             await DoHwa.Planet.PlanetApi.Read(response.playerId);
             if (!this || DoHwa.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
+            DoHwa.Planet.MobileDevicePush.Login(response.playerId);
             await FadeTo(0f, 0.14f);
             if (!this) return;
             progressLabel.gameObject.SetActive(false);

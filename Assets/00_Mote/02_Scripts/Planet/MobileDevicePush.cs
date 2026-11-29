@@ -1,0 +1,123 @@
+using System;
+using System.Threading.Tasks;
+using UnityEngine;
+#if UNITY_ANDROID
+using UnityEngine.Android;
+using UnityEngine.Scripting;
+#elif UNITY_IOS
+using System.Runtime.InteropServices;
+#endif
+
+namespace DoHwa.Planet
+{
+    internal static class MobileDevicePush
+    {
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+        [Serializable] private class Device { public string token; }
+        private static string owner, token;
+        private static int generation;
+        private static Task writes = Task.CompletedTask;
+
+        internal static void Login(string player)
+        {
+            owner = player;
+            token = null;
+            generation++;
+            Application.focusChanged -= Focus;
+            Application.focusChanged += Focus;
+#if UNITY_ANDROID
+            using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
+            push.CallStatic("account", AndroidApplication.currentActivity, player);
+#endif
+            Focus(true);
+        }
+
+        internal static async Task Logout()
+        {
+            generation++;
+            owner = null;
+            Application.focusChanged -= Focus;
+#if UNITY_ANDROID
+            using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
+            push.CallStatic("account", AndroidApplication.currentActivity, "");
+#else
+            MoteApplePushLogout();
+#endif
+            await writes;
+            string previous = token;
+            token = null;
+            if (previous == null) return;
+            try { await PlanetApi.Send("social/push/device/remove", "POST", JsonUtility.ToJson(new Device { token = previous })); }
+            catch (Exception e) { Debug.LogWarning("알림 기기 해제 실패: " + e.GetType().Name); }
+        }
+
+        private static async Task Save(int version, string next, Task pending)
+        {
+            await pending;
+            if (version != generation || owner == null || owner != PlanetApi.Player ||
+                string.IsNullOrEmpty(next) || token == next) return;
+            try
+            {
+                await PlanetApi.Send("social/push/device", "PUT", JsonUtility.ToJson(new Device { token = next }));
+                token = next;
+            }
+            catch (Exception e) { Debug.LogWarning("알림 기기 등록 실패: " + e.GetType().Name); }
+        }
+
+        private static void Focus(bool focused)
+        {
+            if (!focused || owner == null) return;
+#if UNITY_ANDROID
+            RegisterAndroid(generation);
+#else
+            MoteApplePushRegister(generation, ReceiveAppleToken);
+#endif
+        }
+#if UNITY_ANDROID
+        [Preserve] private sealed class TokenResult : AndroidJavaProxy
+        {
+            internal readonly TaskCompletionSource<string> Result = new();
+            internal TokenResult() : base("com.openframe.mote.MotePush$TokenResult") { }
+            [Preserve] public void complete(string value) => Result.TrySetResult(value);
+        }
+
+        private static async void RegisterAndroid(int version)
+        {
+            try
+            {
+                var callback = new TokenResult();
+                using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
+                push.CallStatic("register", AndroidApplication.currentActivity, callback);
+                var value = await callback.Result.Task;
+                if (string.IsNullOrEmpty(value) || generation != version) return;
+                await (writes = Save(version, value, writes));
+                if (token != value || generation != version) return;
+                const string permission = "android.permission.POST_NOTIFICATIONS";
+                using var build = new AndroidJavaClass("android.os.Build$VERSION");
+                if (build.GetStatic<int>("SDK_INT") >= 33 && !Permission.HasUserAuthorizedPermission(permission)
+                    && !PlayerPrefs.HasKey("Mote.Push.PermissionAsked"))
+                {
+                    PlayerPrefs.SetInt("Mote.Push.PermissionAsked", 1);
+                    PlayerPrefs.Save();
+                    Permission.RequestUserPermission(permission);
+                }
+            }
+            catch (Exception e) { Debug.LogWarning("Android 알림 등록 실패: " + e.GetType().Name); }
+        }
+#else
+        private delegate void AppleToken(int version, string value);
+        [DllImport("__Internal")] private static extern void MoteApplePushRegister(int version, AppleToken callback);
+        [DllImport("__Internal")] private static extern void MoteApplePushLogout();
+
+        [AOT.MonoPInvokeCallback(typeof(AppleToken))]
+        private static void ReceiveAppleToken(int version, string value)
+        {
+            writes = Save(version, value, writes);
+        }
+#endif
+#else
+        internal static void Login(string player) { }
+        internal static Task Logout() => Task.CompletedTask;
+#endif
+    }
+}

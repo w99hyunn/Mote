@@ -3,5 +3,6 @@
     <androidPackage spec="androidx.credentials:credentials:1.5.0" />
     <androidPackage spec="androidx.credentials:credentials-play-services-auth:1.5.0" />
     <androidPackage spec="com.google.android.libraries.identity.googleid:googleid:1.1.1" />
+    <androidPackage spec="com.google.firebase:firebase-messaging:25.1.3" />
   </androidPackages>
 </dependencies>

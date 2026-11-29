@@ -11,6 +11,7 @@ dependencies {
     implementation 'com.google.android.gms:play-services-games-v2:22.1.0' // Assets/GooglePlayGames/com.google.play.games/Editor/GooglePlayGamesPluginDependencies.xml:9
     implementation 'com.google.android.gms:play-services-nearby:18.5.0' // Assets/GooglePlayGames/com.google.play.games/Editor/GooglePlayGamesPluginDependencies.xml:14
     implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1' // Assets/00_Mote/02_Scripts/Editor/MoteAuthDependencies.xml:5
+    implementation 'com.google.firebase:firebase-messaging:25.1.3' // Assets/00_Mote/02_Scripts/Editor/MoteAuthDependencies.xml:6
 // Android Resolver Dependencies End
 **DEPS**}
 
