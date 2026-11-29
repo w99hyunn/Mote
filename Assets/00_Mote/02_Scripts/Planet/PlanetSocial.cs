@@ -365,14 +365,14 @@ namespace DoHwa.Planet
                 var events = UnityEngine.EventSystems.EventSystem.current;
                 var module = events?.currentInputModule;
                 // TMP commits the active IME composition on deselect.
-                if (module != null && events.currentSelectedGameObject == input.gameObject &&
+                if (!TouchScreenKeyboard.isSupported && module != null && events.currentSelectedGameObject == input.gameObject &&
                     !string.IsNullOrEmpty(module.input.compositionString))
                     events.SetSelectedGameObject(null);
                 Submit();
                 if (!TouchScreenKeyboard.isSupported) input.ActivateInputField();
             });
-            input.onValueChanged.AddListener(text => {
-                if (view == "chat") sendMessage.interactable = !string.IsNullOrWhiteSpace(text);
+            input.onValueChanged.AddListener(_ => {
+                if (view == "chat") sendMessage.interactable = !string.IsNullOrWhiteSpace(input.text);
             });
             back.onClick.AddListener(() => Navigate(() => {
                 if ((view == "person" || view == "profile") && searchResults != null) ShowSearchResults();
@@ -435,7 +435,7 @@ namespace DoHwa.Planet
                 SyncView(version);
         }
 
-        private void Screen(string page,string heading,string hint,string action)
+        private void Screen(string page,string heading,string hint)
         {
             version++;
             pending=false;
@@ -458,14 +458,15 @@ namespace DoHwa.Planet
             ClearRows();
             input.gameObject.SetActive(hint!=null);
             input.SetTextWithoutNotify("");
-            input.characterLimit=page=="chat"?1000:25;
+            input.lineType = page == "chat" && TouchScreenKeyboard.isSupported
+                ? TMP_InputField.LineType.MultiLineNewline : TMP_InputField.LineType.SingleLine;
+            input.characterLimit = page == "chat" ? DoHwa.UI.ChatComposerInput.MaxLength + (TouchScreenKeyboard.isSupported ? 1 : 0) : 25;
             ((TMP_Text)input.placeholder).text=hint??"";
             DoHwa.UI.MobileButton.SetWorking(primary, false);
             primary.interactable = true;
-            primary.gameObject.SetActive(action!=null && page != "chat");
+            primary.gameObject.SetActive(hint!=null && page != "chat");
             sendMessage.gameObject.SetActive(page == "chat");
             sendMessage.interactable = false;
-            primary.GetComponentInChildren<TMP_Text>(true).text=action??"";
             back.gameObject.SetActive(page!="list");
             scroll.verticalNormalizedPosition=1;
         }
@@ -520,7 +521,7 @@ namespace DoHwa.Planet
         public void Open(bool chats)
         {
             lastQuery=null; searchResults=null; inbox=chats;
-            Screen("list",chats?"대화":"친구",chats?null:"@아이디",chats?null:"검색");
+            Screen("list",chats?"대화":"친구",chats?null:"@아이디");
             if(owner == PlanetApi.Player && friendsReady)
             {
                 Listen();
@@ -622,7 +623,7 @@ namespace DoHwa.Planet
 
         private void ShowProfile()
         {
-            Screen("profile","내 프로필",null,null);
+            Screen("profile","내 프로필",null);
             var identity = me;
             profileHandle.text=identity==null?"":"@"+identity.handle;
             copyHandle.interactable=editProfile.interactable=identity!=null;
@@ -766,7 +767,7 @@ namespace DoHwa.Planet
 
         private void ShowSearchResults()
         {
-            Screen("search","친구 검색","@아이디","검색");
+            Screen("search","친구 검색","@아이디");
             input.SetTextWithoutNotify(lastQuery);
             SetStatus(searchResults.Length == 0 ? "일치하는 아이디가 없어요." : "검색 결과 " + searchResults.Length + "명");
             foreach (var profile in searchResults)
@@ -812,7 +813,7 @@ namespace DoHwa.Planet
             if(p.playerId==PlanetApi.Player){ShowProfile();return;}
             peer=p;
             shownRelationship=Relationship(p);
-            Screen("person","친구 프로필",null,null);
+            Screen("person","친구 프로필",null);
             var card = ShowFriendCard(p, shownRelationship, null);
             Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle, card.VisitButton);
             if (shownRelationship == Relation.Friend)
@@ -890,7 +891,7 @@ namespace DoHwa.Planet
         private void Chat(SocialProfile p)
         {
             peer=p;before=0;newest=-1;
-            Screen("chat","@"+p.handle,"메시지","보내기");
+            Screen("chat","@"+p.handle,"메시지");
             if (messages.ContainsKey(p.playerId))
             {
                 DrawLatest(true);

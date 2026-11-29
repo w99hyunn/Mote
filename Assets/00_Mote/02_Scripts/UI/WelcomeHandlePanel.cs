@@ -22,6 +22,15 @@ namespace DoHwa.UI
         private const string Guide = "영문 소문자, 숫자, 밑줄로 3~24자";
         [Serializable] private class Request { public string value; public bool initial = true; }
 
+        private void OnEnable()
+        {
+            KeyboardViewport.Changed += ApplyKeyboardInset;
+            ApplyKeyboardInset();
+        }
+        private void OnDisable() => KeyboardViewport.Changed -= ApplyKeyboardInset;
+        private void ApplyKeyboardInset() =>
+            KeyboardViewport.SetBottom((RectTransform)transform, form.activeSelf ? KeyboardViewport.BottomFraction : 0f);
+
         private void Awake()
         {
             input.onValueChanged.AddListener(_ => Refresh());
@@ -57,6 +66,7 @@ namespace DoHwa.UI
             input.DeactivateInputField();
             arrivalTitle.text = "@" + handle;
             form.SetActive(false);
+            ApplyKeyboardInset();
             arrival.SetActive(true);
         }
 
@@ -93,6 +103,7 @@ namespace DoHwa.UI
             {
                 arrival.SetActive(false);
                 form.SetActive(true);
+                ApplyKeyboardInset();
                 saving = false;
                 Refresh();
                 hint.text = error;
