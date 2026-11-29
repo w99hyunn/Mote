@@ -28,7 +28,11 @@ namespace DoHwa.UI
         private void Awake() => menuGroup.alpha = 0f;
 
         [SerializeField] private SceneScreen screen;
-        private void Start() => screen.Preparation = RestoreLogin();
+        private void Start()
+        {
+            DoHwa.Planet.MobileDevicePush.RequestPermission();
+            screen.Preparation = RestoreLogin();
+        }
 
         private async Task RestoreLogin()
         {

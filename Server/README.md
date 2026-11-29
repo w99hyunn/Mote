@@ -66,6 +66,6 @@ Firebase 콘솔에서 Mote에 사용하는 Google Cloud 프로젝트를 선택�
 
 Ubuntu에서는 Firebase Cloud Messaging API를 사용할 수 있는 서비스 계정의 인증 파일을 배포 폴더 밖에 두고 서비스 사용자에게 읽기 권한을 줍니다. Deploy의 환경 변수에 `Firebase__ProjectId`로 Firebase 프로젝트 ID를, `GOOGLE_APPLICATION_CREDENTIALS`로 Ubuntu의 인증 파일 절대 경로를 지정한 뒤 서버를 배포합니다.
 
-서로 다른 계정 두 개로 로그인하고 수신 기기에서 알림을 허용합니다. 수신 앱을 홈으로 내린 뒤 다른 계정에서 메시지, 친구 요청 또는 방명록을 보내 알림을 확인합니다. 메시지와 방명록은 본문을 잠금 화면에 보내지 않습니다.
+서로 다른 계정 두 개로 로그인하고 수신 기기에서 알림을 허용합니다. 수신 앱을 홈으로 내린 뒤 다른 계정에서 메시지, 친구 요청 또는 방명록을 보내 알림을 확인합니다. 메시지, 친구 요청, 방명록 알림은 기기마다 개별적으로 켜거나 끌 수 있습니다. 메시지 알림은 기본으로 보낸 사람과 본문 미리보기를 표시합니다. 앱의 설정 → 알림에서 두 항목을 각각 끄고 적용하면 해당 기기의 서버 설정이 동기화됩니다. 방명록 알림에는 본문을 포함하지 않습니다.
 
 iPhone도 같은 Firebase 프로젝트에서 번들 ID `com.OpenFrame.Mote`로 등록합니다. `GoogleService-Info.plist`를 프로젝트 루트의 `Firebase/`에 넣고, Firebase 프로젝트 설정의 Cloud Messaging 탭에서 Apple 앱의 APNs 인증 키를 등록합니다. Apple Developer의 해당 App ID에서 Push Notifications를 켭니다. 설정 파일이 있으면 Unity가 Xcode 출력에 Firebase Messaging과 푸시 권한을 추가합니다.

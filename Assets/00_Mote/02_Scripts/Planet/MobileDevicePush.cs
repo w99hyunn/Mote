@@ -12,11 +12,41 @@ namespace DoHwa.Planet
 {
     internal static class MobileDevicePush
     {
+        internal static int Options => PlayerPrefs.GetInt("Mote.Push.Options", 7) & 63;
+        internal static void SetOptions(int options)
+        {
+            PlayerPrefs.SetInt("Mote.Push.Options", options);
+            PlayerPrefs.Save();
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
+            push.CallStatic("options", AndroidApplication.currentActivity, options);
+#endif
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-        [Serializable] private class Device { public string token; }
+            if (owner != null && token != null) writes = Save(generation, token, writes);
+#endif
+        }
+
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+        [Serializable] private class Device { public string token; public int options; }
+        private static int syncedOptions = -1;
         private static string owner, token;
         private static int generation;
         private static Task writes = Task.CompletedTask;
+
+        internal static void RequestPermission()
+        {
+#if UNITY_ANDROID
+            const string permission = "android.permission.POST_NOTIFICATIONS";
+            using var build = new AndroidJavaClass("android.os.Build$VERSION");
+            if (build.GetStatic<int>("SDK_INT") < 33 || Permission.HasUserAuthorizedPermission(permission)
+                || PlayerPrefs.HasKey("Mote.Push.PermissionAsked")) return;
+            Permission.RequestUserPermission(permission);
+            PlayerPrefs.SetInt("Mote.Push.PermissionAsked", 1);
+            PlayerPrefs.Save();
+#else
+            MoteApplePushRequestPermission();
+#endif
+        }
 
         internal static void Login(string player)
         {
@@ -55,11 +85,14 @@ namespace DoHwa.Planet
         {
             await pending;
             if (version != generation || owner == null || owner != PlanetApi.Player ||
-                string.IsNullOrEmpty(next) || token == next) return;
+                string.IsNullOrEmpty(next) || (token == next && syncedOptions == Options)) return;
             try
             {
-                await PlanetApi.Send("social/push/device", "PUT", JsonUtility.ToJson(new Device { token = next }));
+                int settings = Options;
+                await PlanetApi.Send("social/push/device", "PUT", JsonUtility.ToJson(new Device { token = next, options = settings }));
                 token = next;
+                syncedOptions = settings;
+                if (generation == version && Options != settings) await Save(version, next, Task.CompletedTask);
             }
             catch (Exception e) { Debug.LogWarning("알림 기기 등록 실패: " + e.GetType().Name); }
         }
@@ -91,20 +124,11 @@ namespace DoHwa.Planet
                 var value = await callback.Result.Task;
                 if (string.IsNullOrEmpty(value) || generation != version) return;
                 await (writes = Save(version, value, writes));
-                if (token != value || generation != version) return;
-                const string permission = "android.permission.POST_NOTIFICATIONS";
-                using var build = new AndroidJavaClass("android.os.Build$VERSION");
-                if (build.GetStatic<int>("SDK_INT") >= 33 && !Permission.HasUserAuthorizedPermission(permission)
-                    && !PlayerPrefs.HasKey("Mote.Push.PermissionAsked"))
-                {
-                    PlayerPrefs.SetInt("Mote.Push.PermissionAsked", 1);
-                    PlayerPrefs.Save();
-                    Permission.RequestUserPermission(permission);
-                }
             }
             catch (Exception e) { Debug.LogWarning("Android 알림 등록 실패: " + e.GetType().Name); }
         }
 #else
+        [DllImport("__Internal")] private static extern void MoteApplePushRequestPermission();
         private delegate void AppleToken(int version, string value);
         [DllImport("__Internal")] private static extern void MoteApplePushRegister(int version, AppleToken callback);
         [DllImport("__Internal")] private static extern void MoteApplePushLogout();
@@ -116,6 +140,7 @@ namespace DoHwa.Planet
         }
 #endif
 #else
+        internal static void RequestPermission() { }
         internal static void Login(string player) { }
         internal static Task Logout() => Task.CompletedTask;
 #endif
