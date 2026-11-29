@@ -120,3 +120,7 @@ InitTestScene*.unity*
 /Server/bin/
 /Server/obj/
 /Server/App_Data/
+/Server/appsettings*.json
+!/Server/appsettings.Development.json
+/Server/.env
+/Server/.env.*

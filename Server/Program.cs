@@ -5,7 +5,26 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
 const string issuer = "https://player-auth.services.api.unity.com";
-var builder = WebApplication.CreateBuilder(args);
+bool migrateSocial = args.Contains("--migrate-social-storage");
+var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+    ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environments.Production;
+var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions { EnvironmentName = environment });
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+builder.Configuration.AddEnvironmentVariables("ASPNETCORE_").AddEnvironmentVariables("DOTNET_").AddEnvironmentVariables();
+builder.WebHost.UseKestrel();
+builder.Services.AddRouting();
+builder.Logging.AddConfiguration(builder.Configuration.GetSection("Logging")).AddSimpleConsole();
+builder.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+builder.Services.AddHostFiltering(options =>
+{
+    var hosts = builder.Configuration["AllowedHosts"];
+    options.AllowedHosts = string.IsNullOrWhiteSpace(hosts) && builder.Environment.IsDevelopment()
+        ? ["localhost", "127.0.0.1", "[::1]"]
+        : (hosts ?? throw new InvalidOperationException("AllowedHosts is required."))
+            .Split(';', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+    if (options.AllowedHosts.Count == 0) throw new InvalidOperationException("AllowedHosts is required.");
+});
 var projectId = Guid.Parse(builder.Configuration["Unity:ProjectId"]
     ?? throw new InvalidOperationException("Unity:ProjectId is required."));
 
@@ -38,6 +57,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<SocialEncryption>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("Google");
 builder.Services.AddHttpClient("Friends", c => c.BaseAddress = new Uri("https://social.services.api.unity.com/"))
@@ -46,11 +66,22 @@ builder.Services.AddSingleton(_ => Npgsql.NpgsqlDataSource.Create(
     builder.Configuration.GetConnectionString("Planets")
     ?? throw new InvalidOperationException("ConnectionStrings:Planets is required.")));
 var app = builder.Build();
+app.UseHostFiltering();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api"))
+        context.Response.Headers.CacheControl = "no-store";
+    await next();
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapGoogleDesktopLogin();
 await app.MapPlanetsAsync();
-await app.MapSocialAsync();
-app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, CancellationToken ct) =>
-    Results.Ok(await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct))).RequireAuthorization();
+await app.MapSocialAsync(migrateSocial);
+if (migrateSocial) return;
+app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
+{
+    var profile = await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct);
+    return Results.Ok(new { profile.PlayerId, profile.Handle, cacheKey = encryption.CacheKey(profile.PlayerId) });
+}).RequireAuthorization();
 app.Run();

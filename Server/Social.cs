@@ -11,8 +11,9 @@ internal static class Social
     private record Member(string Id);
     private record Relationship(string Type, Member[] Members);
 
-    internal static async Task MapSocialAsync(this WebApplication app)
+    internal static async Task MapSocialAsync(this WebApplication app, bool migrateExisting = false)
     {
+        var encryption = app.Services.GetRequiredService<SocialEncryption>();
         var db = app.Services.GetRequiredService<NpgsqlDataSource>();
         await using var setup = db.CreateCommand("""
             CREATE SEQUENCE IF NOT EXISTS mote.handle_numbers;
@@ -38,6 +39,7 @@ internal static class Social
               (least(sender,recipient), greatest(sender,recipient), seq DESC);
             """);
         await setup.ExecuteNonQueryAsync();
+        await encryption.Prepare(db, migrateExisting);
         var routes = app.MapGroup("/api/planets/social").RequireAuthorization();
         routes.MapGet("/me", async (ClaimsPrincipal user, CancellationToken ct) =>
             Results.Ok(await EnsureProfile(db, user.FindFirstValue("sub")!, ct)));
@@ -72,28 +74,31 @@ internal static class Social
             cmd.Parameters.AddWithValue(input.PlayerIds);
             return Results.Ok(new { items = await Profiles(cmd, ct) });
         });
-        routes.MapGet("/inbox", async (ClaimsPrincipal user, CancellationToken ct) =>
+        routes.MapGet("/inbox", async (HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
         {
+            var me = ctx.User.FindFirstValue("sub")!;
+            var friends = await AllowedPeers(ctx, http, ct);
             await using var cmd = db.CreateCommand("""
-                SELECT DISTINCT ON (peer) peer, seq, body FROM (
-                    SELECT recipient AS peer, seq, body FROM mote.messages WHERE sender=$1
+                SELECT DISTINCT ON (peer) peer, seq, protected_body, sender, recipient, message_id FROM (
+                    SELECT recipient AS peer, seq, protected_body, sender, recipient, message_id FROM mote.messages WHERE sender=$1 AND recipient=ANY($2)
                     UNION ALL
-                    SELECT sender AS peer, seq, body FROM mote.messages WHERE recipient=$1
+                    SELECT sender AS peer, seq, protected_body, sender, recipient, message_id FROM mote.messages WHERE recipient=$1 AND sender=ANY($2)
                 ) AS mine ORDER BY peer, seq DESC
                 """);
-            cmd.Parameters.AddWithValue(user.FindFirstValue("sub")!);
+            cmd.Parameters.AddWithValue(me);
+            cmd.Parameters.AddWithValue(friends.ToArray());
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))
-                items.Add(new { peer = reader.GetString(0), seq = reader.GetInt64(1), text = reader.GetString(2) });
+                items.Add(new { peer = reader.GetString(0), seq = reader.GetInt64(1), text = encryption.Open("messages", reader.GetString(3), reader.GetString(4), reader.GetGuid(5), reader.GetFieldValue<byte[]>(2)) });
             return Results.Ok(new { items });
         });
         routes.MapGet("/chat/{peer}", async (string peer, long? before, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
         {
             var me = ctx.User.FindFirstValue("sub")!;
-            if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
+            if (peer == me || !(await AllowedPeers(ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                SELECT seq,sender,body,message_id, (extract(epoch FROM sent_at)*1000)::bigint FROM mote.messages
+                SELECT seq,sender,protected_body,message_id, (extract(epoch FROM sent_at)*1000)::bigint FROM mote.messages
                 WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
                   AND seq<$3 ORDER BY seq DESC LIMIT 50
                 """);
@@ -101,7 +106,7 @@ internal static class Social
             cmd.Parameters.AddWithValue(before ?? long.MaxValue);
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = reader.GetString(2), id = reader.GetGuid(3), sentAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4) });
+            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = encryption.Open("messages", reader.GetString(1), reader.GetString(1) == me ? peer : me, reader.GetGuid(3), reader.GetFieldValue<byte[]>(2)), id = reader.GetGuid(3), sentAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4) });
             items.Reverse();
             return Results.Ok(new { items });
         });
@@ -109,13 +114,13 @@ internal static class Social
         {
             var me = ctx.User.FindFirstValue("sub")!;
             if (message.Id == Guid.Empty || string.IsNullOrWhiteSpace(message.Text) || message.Text.Length > 1000) return Results.BadRequest();
-            if (peer == me || !await Friends(ctx, http, peer, ct)) return Results.Forbid();
+            if (peer == me || !(await AllowedPeers(ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                INSERT INTO mote.messages(sender,recipient,message_id,body) VALUES ($1,$2,$3,$4)
+                INSERT INTO mote.messages(sender,recipient,message_id,protected_body) VALUES ($1,$2,$3,$4)
                 ON CONFLICT(sender,message_id) DO NOTHING
                 """);
             cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
-            cmd.Parameters.AddWithValue(message.Id); cmd.Parameters.AddWithValue(message.Text.Trim());
+            cmd.Parameters.AddWithValue(message.Id); cmd.Parameters.AddWithValue(encryption.Seal("messages", me, peer, message.Id, message.Text.Trim()));
             await cmd.ExecuteNonQueryAsync(ct);
             return Results.NoContent();
         });
@@ -142,20 +147,24 @@ internal static class Social
         return profiles;
     }
 
-    private static async Task<bool> Friends(HttpContext ctx, IHttpClientFactory factory, string peer, CancellationToken ct)
+    private static async Task<HashSet<string>> AllowedPeers(HttpContext ctx, IHttpClientFactory factory, CancellationToken ct)
     {
         using var client = factory.CreateClient("Friends");
         client.DefaultRequestHeaders.Authorization = System.Net.Http.Headers.AuthenticationHeaderValue.Parse(ctx.Request.Headers.Authorization.ToString());
-        bool found = false;
+        var friends = new HashSet<string>();
+        var blocked = new HashSet<string>();
+        string me = ctx.User.FindFirstValue("sub")!;
         for (int offset = 0; ; offset += 25)
         {
             var list = await client.GetFromJsonAsync<Relationship[]>($"v1/relationships?limit=25&offset={offset}&withPresence=false&withProfile=false", ct);
-            if (list == null) return false;
-            // Check blocks as well, including when they coexist with a friendship.
+            if (list == null) throw new InvalidOperationException("Missing relationship page.");
             foreach (var relation in list)
-                if (relation.Members.Any(m => m.Id == peer) && relation.Type == "BLOCK") return false;
-            if (list.Any(r => r.Type == "FRIEND" && r.Members.Any(m => m.Id == peer))) found = true;
-            if (list.Length < 25) return found;
+                foreach (var member in relation.Members.Where(member => member.Id != me))
+                {
+                    if (relation.Type == "FRIEND") friends.Add(member.Id);
+                    if (relation.Type == "BLOCK") blocked.Add(member.Id);
+                }
+            if (list.Length < 25) { friends.ExceptWith(blocked); return friends; }
         }
     }
 }

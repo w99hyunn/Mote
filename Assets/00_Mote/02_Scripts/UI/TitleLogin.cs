@@ -27,7 +27,10 @@ namespace DoHwa.UI
         private const float LogoRevealStartAlpha = 0.70f;
         private void Awake() => menuGroup.alpha = 0f;
 
-        private async void Start()
+        [SerializeField] private SceneScreen screen;
+        private void Start() => screen.Preparation = RestoreLogin();
+
+        private async Task RestoreLogin()
         {
             if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut)
             {
@@ -165,11 +168,13 @@ namespace DoHwa.UI
             request.redirectLimit = 0;
             await request.SendWebRequest();
             if (!this) return;
-            var response = JsonUtility.FromJson<DoHwa.Planet.SocialProfile>(request.downloadHandler.text);
+            var response = JsonUtility.FromJson<DoHwa.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)
                 throw new InvalidOperationException("Unexpected player in server login response.");
             DoHwa.Planet.PlanetApi.Endpoint = endpoint;
-            DoHwa.Planet.PlanetApi.Identity = response;
+            DoHwa.Planet.PlanetApi.SetLogin(response);
+            await DoHwa.Planet.PlanetApi.Read(response.playerId);
+            if (!this || DoHwa.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
             await FadeTo(0f, 0.14f);
             if (!this) return;
