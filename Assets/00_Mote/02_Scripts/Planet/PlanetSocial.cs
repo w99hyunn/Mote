@@ -357,6 +357,7 @@ namespace DoHwa.Planet
 
         private void Awake()
         {
+            retryConnection.onClick.AddListener(RetryConnection);
             primary.onClick.AddListener(Submit);
             sendMessage.onClick.AddListener(Submit);
             input.onSubmit.AddListener(_ =>
@@ -404,6 +405,25 @@ namespace DoHwa.Planet
         }
         private int syncingView = -1;
         private float nextSync;
+        [SerializeField] private GameObject connectionNotice;
+        [SerializeField] private Button retryConnection;
+        private int connectionFailures;
+
+        private void RetryConnection()
+        {
+            if (!retryConnection.interactable || PlanetApi.Player == null) return;
+            if (view == "chat") RefreshChat(version);
+            else SyncView(version);
+        }
+
+        private float FinishConnection(bool success)
+        {
+            connectionFailures = success ? 0 : Mathf.Min(connectionFailures + 1, 4);
+            connectionNotice.SetActive(!success);
+            retryConnection.interactable = !success;
+            status.transform.parent.gameObject.SetActive(success && !string.IsNullOrEmpty(status.text));
+            return success ? ReconcileInterval : Mathf.Min(16f, 2f * (1 << (connectionFailures - 1)));
+        }
         private bool suspended;
 
         private void OnApplicationPause(bool paused)
@@ -427,11 +447,11 @@ namespace DoHwa.Planet
         {
             if (suspended || pending || PlanetApi.Player == null) return;
             float now = Time.unscaledTime;
-            if (view == "chat" && before == 0 && (chatDirty || now >= refreshAt))
+            if (view == "chat" && before == 0 && ((chatDirty && connectionFailures == 0) || now >= refreshAt))
                 RefreshChat(version);
             bool socialView = view == "list" || view == "profile" || view == "person" ||
                 view == "search" && requestChanges.Values.Any(change => change.confirmed);
-            if (socialView && syncingView != version && (listChanged || view == "list" && inbox && inboxDirty || now >= nextSync))
+            if (socialView && syncingView != version && (now >= nextSync || connectionFailures == 0 && (listChanged || view == "list" && inbox && inboxDirty)))
                 SyncView(version);
         }
 
@@ -441,6 +461,8 @@ namespace DoHwa.Planet
             pending=false;
             visibleRows.Clear();
             nextSync=0;
+            connectionFailures=0;
+            connectionNotice.SetActive(false);
             view=page;
             float anchorY = page == "chat" ? 0f : 1f;
             content.anchorMin = new Vector2(0f, anchorY);
@@ -474,7 +496,7 @@ namespace DoHwa.Planet
         private void SetStatus(string text)
         {
             status.text = text;
-            status.transform.parent.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            status.transform.parent.gameObject.SetActive(connectionFailures == 0 && !string.IsNullOrEmpty(text));
         }
 
         private void ClearRows()
@@ -537,12 +559,13 @@ namespace DoHwa.Planet
         {
             if (syncingView == token || PlanetApi.Player == null) return;
             syncingView = token;
+            retryConnection.interactable = false;
             bool succeeded = false;
             bool changed = listChanged;
             listChanged = false;
             try
             {
-                bool reconcile = Time.unscaledTime - rosterUpdated >= ReconcileInterval;
+                bool reconcile = connectionFailures > 0 || Time.unscaledTime - rosterUpdated >= ReconcileInterval;
                 if (changed || reconcile || !friendsReady || owner != PlanetApi.Player)
                     await Roster(reconcile);
                 if (!Current(token)) return;
@@ -564,15 +587,15 @@ namespace DoHwa.Planet
                 await PrepareInbox();
                 if (Current(token) && lastQuery == null) DrawList(true);
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 succeeded = false;
-                if (Current(token) && !friendsReady) SetStatus(e.Message);
+                if (Current(token)) listChanged |= changed;
             }
             finally
             {
                 if (syncingView == token) syncingView = -1;
-                if (Current(token)) nextSync = Time.unscaledTime + (succeeded ? ReconcileInterval : RetryInterval);
+                if (Current(token)) nextSync = Time.unscaledTime + FinishConnection(succeeded);
             }
         }
 
@@ -657,7 +680,7 @@ namespace DoHwa.Planet
                 if(!friendsReady) await Roster();
                 if(Current(token))DrawProfile();
             }
-            catch(Exception e) { if(Current(token))SetStatus(e.Message); }
+            catch(Exception) { if(Current(token))SetStatus("프로필을 불러오지 못했어요."); }
         }
 
         private void DrawProfile()
@@ -910,14 +933,15 @@ namespace DoHwa.Planet
         {
             if(pollingVersion==token)return;
             pollingVersion=token;
+            retryConnection.interactable=false;
             chatDirty=false;
             bool succeeded=false;
             try { await Messages(token,newest<0); succeeded=true; }
-            catch(Exception e) { if(Current(token) && newest<0)SetStatus(e.Message); }
+            catch(Exception) { succeeded=false; }
             finally
             {
                 if(pollingVersion==token) pollingVersion=-1;
-                if(Current(token))refreshAt=Time.unscaledTime+(succeeded ? ReconcileInterval : RetryInterval);
+                if(Current(token))refreshAt=Time.unscaledTime+FinishConnection(succeeded);
             }
         }
 

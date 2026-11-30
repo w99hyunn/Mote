@@ -17,6 +17,11 @@ namespace DoHwa.UI
         [SerializeField] private Sprite copySymbol, checkSymbol;
 
         [SerializeField] private Button linkGoogle, linkGames, withdraw;
+        [SerializeField] private Animator providerTransition;
+        [SerializeField] private CanvasGroup providerResults;
+        private static readonly int Checking = Animator.StringToHash("Base Layer.Checking");
+        private static readonly int Result = Animator.StringToHash("Base Layer.Result");
+        private int presentationRevision;
         private bool linking;
         private string player;
         private Task<PlayerInfo> query;
@@ -106,14 +111,16 @@ namespace DoHwa.UI
             if (id == null)
             {
                 google.text = playGames.text = "로그인 필요";
+                PresentProviders(false);
                 return;
             }
-            if (verified != null)
+            if (verified != null && Time.unscaledTime - checkedAt < 30f)
             {
                 ShowLinks(verified);
-                if (Time.unscaledTime - checkedAt < 30f) return;
+                PresentProviders(false);
+                return;
             }
-            else google.text = playGames.text = "확인 중";
+            PresentProviders(true);
             try
             {
                 if (query == null || query.IsCompleted) query = auth.GetPlayerInfoAsync();
@@ -122,12 +129,28 @@ namespace DoHwa.UI
                 verified = info;
                 checkedAt = Time.unscaledTime;
                 ShowLinks(info);
+                PresentProviders(false);
             }
             catch (Exception)
             {
-                if (this && version == token && verified == null)
-                    google.text = playGames.text = "확인 실패";
+                if (!this || version != token) return;
+                if (verified != null) ShowLinks(verified);
+                else google.text = playGames.text = "확인 실패";
+                PresentProviders(false);
             }
+        }
+
+        private void PresentProviders(bool checking)
+        {
+            providerResults.interactable = providerResults.blocksRaycasts = !checking;
+            StartCoroutine(TransitionWhenVisible(checking ? Checking : Result, version, ++presentationRevision));
+        }
+
+        private System.Collections.IEnumerator TransitionWhenVisible(int state, int token, int revision)
+        {
+            if (!providerTransition.isActiveAndEnabled || !providerTransition.isInitialized) yield return null;
+            if (version == token && revision == presentationRevision && providerTransition.isActiveAndEnabled)
+                providerTransition.CrossFadeInFixedTime(state, 0.18f, 0);
         }
 
         private void ShowLinks(PlayerInfo info)
