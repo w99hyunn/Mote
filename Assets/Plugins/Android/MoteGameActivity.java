@@ -1,6 +1,10 @@
 package com.openframe.mote;
 
+import android.os.Build;
+import android.view.KeyEvent;
 import android.view.View;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -9,6 +13,51 @@ import com.unity3d.player.UnityPlayerGameActivity;
 public final class MoteGameActivity extends UnityPlayerGameActivity {
     @androidx.annotation.Keep
     public interface KeyboardListener { void changed(float fraction); }
+
+    @androidx.annotation.Keep
+    public interface BackListener { void pressed(); }
+
+    private BackListener backListener;
+    private OnBackInvokedCallback backCallback;
+
+    @androidx.annotation.Keep
+    public void setBackListener(BackListener listener) {
+        runOnUiThread(() -> {
+            backListener = listener;
+            if (Build.VERSION.SDK_INT >= 33 && backCallback == null) {
+                backCallback = this::onBackPressed;
+                getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                        OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+            }
+        });
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (backListener != null && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(getWindow().getDecorView());
+            if (insets == null || !insets.isVisible(WindowInsetsCompat.Type.ime())) {
+                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) onBackPressed();
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (backListener != null) backListener.pressed();
+        else super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(backCallback);
+        }
+        backListener = null;
+        super.onDestroy();
+    }
 
     private KeyboardListener keyboardListener;
     private float keyboardOverlapFraction;

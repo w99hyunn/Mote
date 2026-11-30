@@ -182,42 +182,82 @@ namespace DoHwa.UI
 
         private void Update()
         {
-            if (visible && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-                ClosePopup();
-        }
-
-        internal static void ConsumeBack()
-        {
-            if (!current) return;
-            current.closedFrame = Time.frameCount;
 #if UNITY_ANDROID && !UNITY_EDITOR
-            current.exitDeadline = 0;
+            if (System.Threading.Interlocked.Exchange(ref pendingBack, 0) == 0) return;
+#else
+            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
+#endif
+            if (TryHandleBack())
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                exitDeadline = 0;
+#endif
+                return;
+            }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+            HandleExitBack();
 #endif
         }
 
+        private bool TryHandleBack()
+        {
+            if (loadingScreen.gameObject.activeInHierarchy ||
+                TouchScreenKeyboard.visible || KeyboardViewport.BottomFraction > 0f)
+                return true;
+            if (visible)
+            {
+                ClosePopup();
+                return true;
+            }
+            if (closedFrame == Time.frameCount) return true;
+
+            var screen = SceneScreen.Current;
+            return screen && screen.TryHandleBack();
+        }
+
 #if UNITY_ANDROID && !UNITY_EDITOR
+        [UnityEngine.Scripting.Preserve]
+        private sealed class AndroidBackListener : AndroidJavaProxy
+        {
+            internal AndroidBackListener() : base("com.openframe.mote.MoteGameActivity$BackListener") { }
+
+            [UnityEngine.Scripting.Preserve]
+            public void pressed() => System.Threading.Interlocked.Exchange(ref pendingBack, 1);
+        }
+
+        private static int pendingBack;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ListenForAndroidBack()
+        {
+            var activity = UnityEngine.Android.AndroidApplication.currentActivity;
+            activity.Call("setBackListener", new AndroidBackListener());
+        }
+
         private double exitDeadline;
 
         private void OnApplicationPause(bool paused)
         {
-            if (paused) exitDeadline = 0;
+            if (!paused) return;
+            exitDeadline = 0;
+            System.Threading.Interlocked.Exchange(ref pendingBack, 0);
         }
 
-        private void LateUpdate()
+        private void HandleExitBack()
         {
-            if (Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
-            if (PopupCapturesInput || loadingScreen.gameObject.activeInHierarchy ||
-                TouchScreenKeyboard.visible || KeyboardViewport.BottomFraction > 0f)
-            {
-                exitDeadline = 0;
-                return;
-            }
-
             double now = Time.realtimeSinceStartupAsDouble;
             if (exitDeadline > now)
             {
                 exitDeadline = 0;
-                Application.Quit();
+                var activity = UnityEngine.Android.AndroidApplication.currentActivity;
+                if (activity == null)
+                {
+                    Application.Quit();
+                    return;
+                }
+
+                activity.Call("runOnUiThread", new AndroidJavaRunnable(() => activity.Call("finish")));
                 return;
             }
 

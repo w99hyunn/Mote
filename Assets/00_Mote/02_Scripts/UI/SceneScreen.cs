@@ -8,6 +8,9 @@ namespace DoHwa.UI
         [SerializeField] private EventSystem inputSystem;
         [SerializeField] private AudioListener audioListener;
         internal static SceneScreen Current { get; private set; }
+        internal System.Func<bool> BackHandler { private get; set; }
+
+        internal bool TryHandleBack() => BackHandler?.Invoke() == true;
 
         protected virtual void OnEnable() => Current = this;
         protected virtual void OnDisable()

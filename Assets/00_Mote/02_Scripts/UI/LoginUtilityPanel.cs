@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace DoHwa.UI
@@ -10,11 +9,10 @@ namespace DoHwa.UI
         [SerializeField] private Slider volume;
         [SerializeField] private Canvas[] underlayCanvases;
         private int transition;
-        private void Update()
-        {
-            if (!SystemUI.PopupCapturesInput && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
-                if (CloseTopPopup()) SystemUI.ConsumeBack();
-        }
+        [SerializeField] private SceneScreen screen;
+
+        private void OnEnable() => screen.BackHandler = CloseTopPopup;
+        private void OnDisable() => screen.BackHandler = null;
 
         public bool CloseTopPopup()
         {
