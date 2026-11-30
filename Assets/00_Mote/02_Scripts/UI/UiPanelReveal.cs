@@ -11,6 +11,7 @@ namespace DoHwa.UI
         private CanvasGroup group;
         private int revision;
         private bool entering,leaving,closed;
+        public bool IsFullyOpen => isActiveAndEnabled && !entering && !leaving;
         public bool IsLeaving => leaving;
         public bool IsClosed => leaving && closed;
         public void Configure(RectTransform[] targets)=>sections=targets;

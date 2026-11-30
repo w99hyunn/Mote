@@ -77,11 +77,7 @@ Shader "Mote/Planet Meadow"
             }
             half4 Frag(Varyings i):SV_Target
             {
-                #if defined(_MAIN_LIGHT_SHADOWS_SCREEN)
-                    float4 shadowCoord=ComputeScreenPos(TransformWorldToHClip(i.world));
-                #else
-                    float4 shadowCoord=TransformWorldToShadowCoord(i.world);
-                #endif
+                float4 shadowCoord=TransformWorldToShadowCoord(i.world);
                 Light sun=GetMainLight(shadowCoord);
                 float light=dot(normalize(i.normal),sun.direction);
                 float3 paint=i.color.rgb;
@@ -101,10 +97,15 @@ Shader "Mote/Planet Meadow"
                 lake += .032*(1.-smoothstep(.55,1.,shore))*float3(.30,1.,.81);
                 lake += sparkle * saturate(1. - length(fwidth(direction*132))) * (.11+.06*sin(_Time.y*1.8+cell.z));
                 paint = lerp(paint,lerp(grass,lake,water),_Shore);
-                float wrap = smoothstep(-.75,1.,light);
-                float3 tint = lerp(float3(.68,.78,.79),float3(1.07,1.045,.96),wrap);
+                float wrap = smoothstep(-.52,.83,light);
+                float3 tint = lerp(float3(.68,.74,.83),float3(1.045,1.035,.96),wrap);
+                if (_Shore > .5)
+                {
+                    float groundLight = smoothstep(-.75,1.,light);
+                    tint = lerp(float3(.68,.78,.79),float3(1.07,1.045,.96),groundLight);
+                }
                 float shadow = lerp(sun.shadowAttenuation, 1., GetMainLightShadowFade(i.world));
-                paint=saturate(paint*tint*lerp(float3(.74,.80,.83),float3(1,1,1),shadow));
+                paint=saturate(paint*tint*lerp(lerp(float3(.72,.77,.86),float3(.74,.80,.83),_Shore),float3(1,1,1),shadow));
                 #ifndef UNITY_COLORSPACE_GAMMA
                     paint=SRGBToLinear(paint);
                 #endif

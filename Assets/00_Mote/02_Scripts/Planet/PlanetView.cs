@@ -26,13 +26,20 @@ namespace DoHwa.Planet
             surface.SetPropertyBlock(waterProperties);
         }
 
-        public Vector3 SurfacePosition(Vector3 direction)
+        public void PlaceOnSurface(Transform model, Vector3 direction, float yaw)
         {
+            direction.Normalize();
             Vector3 outside = transform.TransformPoint(direction * 1.2f);
             var ray = new Ray(outside, transform.position - outside);
+            Vector3 normal = direction;
+            Vector3 position = direction;
             if (terrain.Raycast(ray, out var hit, Vector3.Distance(outside, transform.position)))
-                return transform.InverseTransformPoint(hit.point);
-            return direction;
+            {
+                position = transform.InverseTransformPoint(hit.point);
+                normal = transform.InverseTransformDirection(hit.normal).normalized;
+            }
+            var heading = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.AngleAxis(yaw, Vector3.up);
+            model.SetLocalPositionAndRotation(position, Quaternion.FromToRotation(direction, normal) * heading);
         }
         public event Action<Vector3> SurfaceTapped;
         public event Func<Vector3, bool, bool> TryGrab;
@@ -82,6 +89,16 @@ namespace DoHwa.Planet
             float degrees = axis.magnitude;
             if (degrees > 0f)
                 transform.rotation = Quaternion.AngleAxis(degrees, axis / degrees) * transform.rotation;
+        }
+
+        internal void Twist(Vector2 previousAxis, Vector2 axis, Camera camera)
+        {
+            // Ignore rotation when the touch points pass too close to each other.
+            Vector2 delta = axis - previousAxis;
+            Vector2 nearest = Vector2.Lerp(previousAxis, axis,
+                -Vector2.Dot(previousAxis, delta) / Mathf.Max(delta.sqrMagnitude, Mathf.Epsilon));
+            if (nearest.sqrMagnitude > 4f)
+                transform.Rotate(camera.transform.forward, Vector2.SignedAngle(previousAxis, axis), Space.World);
         }
 
         private void LateUpdate()
@@ -159,15 +176,18 @@ namespace DoHwa.Planet
         public void OnDrag(PointerEventData e)
         {
             if (SystemUI.PopupCapturesInput || (pointer != e.pointerId && secondPointer != e.pointerId)) return;
-            float previousSpan = Vector2.Distance(firstPosition, secondPosition);
+            Vector2 previousAxis = secondPosition - firstPosition;
             if (pointer == e.pointerId) firstPosition = e.position;
             else secondPosition = e.position;
             if (secondPointer.HasValue)
             {
-                float span = Vector2.Distance(firstPosition, secondPosition);
-                if (previousSpan > 1f && span > 1f && !Mathf.Approximately(span, previousSpan))
+                Vector2 axis = secondPosition - firstPosition;
+                float span = axis.magnitude;
+                float previousSpan = previousAxis.magnitude;
+                if (previousSpan > 1f && span > 1f)
                 {
-                    ScaleBy(span / previousSpan);
+                    if (!Mathf.Approximately(span, previousSpan)) ScaleBy(span / previousSpan);
+                    Twist(previousAxis, axis, viewCamera);
                 }
                 return;
             }
