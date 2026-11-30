@@ -13,6 +13,7 @@ namespace Mote.EditorTools
         private readonly Color32[] pixels;
         private readonly int width, height;
         private readonly float adaptiveScale;
+        private readonly Color32 background;
 
         public IconArtwork(Texture2D source)
         {
@@ -32,14 +33,22 @@ namespace Mote.EditorTools
             // Remove the nearly white paper for the adaptive foreground and retain the painted edges.
             // Store premultiplied RGB so area filtering cannot pull white fringes into the symbol.
             bool hasTransparency = Array.Exists(pixels, pixel => pixel.a == 0);
+            background = new Color32(255, 255, 255, 255);
+            var corner = pixels[0];
+            bool hasSolidColor = !hasTransparency && corner.a == 255 &&
+                !corner.Equals(background) && corner.Equals(pixels[width - 1]) &&
+                corner.Equals(pixels[pixels.Length - width]) && corner.Equals(pixels[pixels.Length - 1]) &&
+                Mathf.Max(corner.r, Mathf.Max(corner.g, corner.b)) - Mathf.Min(corner.r, Mathf.Min(corner.g, corner.b)) > 24;
+            if (hasSolidColor) background = corner;
             float radiusSquared = 0;
             for (int i = 0; i < pixels.Length; i++)
             {
                 var p = pixels[i];
-                float key = hasTransparency ? 1f : Mathf.Clamp01((250 - Mathf.Min(p.r, Mathf.Min(p.g, p.b))) / 15f);
+                float key = hasSolidColor ? SolidBackgroundKey(p, background) :
+                    hasTransparency ? 1f : Mathf.Clamp01((250 - Mathf.Min(p.r, Mathf.Min(p.g, p.b))) / 15f);
                 float alpha = key * p.a / 255f;
-                pixels[i] = new Color32(Premultiply(p.r, key, p.a), Premultiply(p.g, key, p.a),
-                    Premultiply(p.b, key, p.a), (byte)Mathf.RoundToInt(alpha * 255));
+                pixels[i] = new Color32(Premultiply(p.r, background.r, key, p.a),
+                    Premultiply(p.g, background.g, key, p.a), Premultiply(p.b, background.b, key, p.a), Byte(alpha * 255));
                 if (alpha < .1f) continue;
                 float x = i % width + .5f - width * .5f;
                 float y = i / width + .5f - height * .5f;
@@ -49,18 +58,34 @@ namespace Mote.EditorTools
             adaptiveScale = (65f / 108f) / (2f * Mathf.Sqrt(radiusSquared));
         }
 
-        private static byte Premultiply(byte channel, float key, byte alpha) =>
-            (byte)Mathf.RoundToInt(Mathf.Max(0, channel - (1f - key) * 255f) * alpha / 255f);
+        private static float SolidBackgroundKey(Color32 color, Color32 background)
+        {
+            // Find the smallest coverage consistent with an RGB composite on this background.
+            float red = ChannelCoverage(color.r, background.r);
+            float green = ChannelCoverage(color.g, background.g);
+            float blue = ChannelCoverage(color.b, background.b);
+            return Mathf.Max(red, Mathf.Max(green, blue));
+        }
+
+        private static float ChannelCoverage(byte channel, byte background) =>
+            channel > background ? (channel - background) / (255f - background) :
+            channel < background ? (background - channel) / (float)background : 0f;
+
+        private static byte Premultiply(byte channel, byte background, float key, byte alpha) =>
+            Byte((channel - (1f - key) * background) * alpha / 255f);
 
         internal const int MinPadding = -10;
         internal const int MaxPadding = 30;
+        internal Color32 Background => background;
 
-        public Texture2D Render(int size, IconLayer layer, bool launcherPreview = false, int paddingPercent = 0)
+        public Texture2D Render(int size, IconLayer layer, bool launcherPreview = false, int paddingPercent = 0,
+            Color32? androidBackground = null)
         {
             bool foreground = layer == IconLayer.Foreground;
+            var fill = (layer == IconLayer.Background || launcherPreview) && androidBackground.HasValue
+                ? androidBackground.Value : background;
             var output = new Color32[size * size];
-            var white = new Color32(255, 255, 255, 255);
-            if (layer == IconLayer.Background) Array.Fill(output, white);
+            if (layer == IconLayer.Background) Array.Fill(output, new Color32(fill.r, fill.g, fill.b, 255));
             else
             {
                 float scale = foreground || launcherPreview ? adaptiveScale : 1f / Mathf.Max(width, height);
@@ -69,7 +94,7 @@ namespace Mote.EditorTools
                 float left = (width - size * step) * .5f, bottom = (height - size * step) * .5f;
                 for (int y = 0; y < size; y++)
                     for (int x = 0; x < size; x++)
-                        output[y * size + x] = Sample(left + x * step, bottom + y * step, step, foreground);
+                        output[y * size + x] = Sample(left + x * step, bottom + y * step, step, foreground, fill);
             }
             var texture = new Texture2D(size, size, foreground ? TextureFormat.RGBA32 : TextureFormat.RGB24, false);
             texture.SetPixels32(output);
@@ -78,7 +103,7 @@ namespace Mote.EditorTools
         }
 
         // Exact area average for each output texel, including fractional pixels at its boundary.
-        private Color32 Sample(float left, float bottom, float step, bool transparent)
+        private Color32 Sample(float left, float bottom, float step, bool transparent, Color32 fill)
         {
             float right = left + step, top = bottom + step;
             int xEnd = Mathf.Min(width, Mathf.CeilToInt(right)), yEnd = Mathf.Min(height, Mathf.CeilToInt(top));
@@ -97,8 +122,9 @@ namespace Mote.EditorTools
             float area = step * step;
             if (transparent && a <= 0) return default;
             float factor = transparent ? 255f / a : 1f / area;
-            float paper = transparent ? 0f : 255f - a / area;
-            return new Color32(Byte(r * factor + paper), Byte(g * factor + paper), Byte(b * factor + paper),
+            float backgroundCoverage = transparent ? 0f : 1f - Mathf.Clamp01(a / (255f * area));
+            return new Color32(Byte(r * factor + fill.r * backgroundCoverage),
+                Byte(g * factor + fill.g * backgroundCoverage), Byte(b * factor + fill.b * backgroundCoverage),
                 transparent ? Byte(a / area) : (byte)255);
         }
 

@@ -30,6 +30,16 @@ namespace Mote.EditorTools
             };
             padding.AddToClassList(BaseField<int>.alignedFieldUssClassName);
             settings.Add(padding);
+            string backgroundKey = "Mote.AndroidIconBackground." + Application.dataPath;
+            bool hasSavedBackground = ColorUtility.TryParseHtmlString(EditorPrefs.GetString(backgroundKey), out var savedBackground);
+            var androidBackground = new ColorField("Android 배경색")
+            {
+                showAlpha = false,
+                value = hasSavedBackground ? savedBackground : Color.white,
+                tooltip = "Android 적응형 앱 아이콘의 배경색입니다."
+            };
+            androidBackground.AddToClassList(BaseField<Color>.alignedFieldUssClassName);
+            settings.Add(androidBackground);
             var previewSection = ToolSection.Add(view, "홈 화면 미리보기");
             var previews = new VisualElement();
             previews.AddToClassList("previews");
@@ -85,6 +95,7 @@ namespace Mote.EditorTools
             void Enabled()
             {
                 apply.SetEnabled(valid && (android.value || ios.value));
+                androidBackground.SetEnabled(android.value);
                 files.SetEnabled(AssetDatabase.IsValidFolder(AppIconGenerator.Output));
             }
             void Release(Image image)
@@ -104,7 +115,8 @@ namespace Mote.EditorTools
                     if (source.value)
                     {
                         if (reloadSource || art == null) art = new IconArtwork((Texture2D)source.value);
-                        androidImage.image = art.Render(160, IconLayer.Full, true, padding.value);
+                        if (!hasSavedBackground) androidBackground.SetValueWithoutNotify(art.Background);
+                        androidImage.image = art.Render(160, IconLayer.Full, true, padding.value, androidBackground.value);
                         iosImage.image = art.Render(160, IconLayer.Full, paddingPercent: padding.value);
                         valid = true;
                     }
@@ -120,6 +132,12 @@ namespace Mote.EditorTools
                 EditorPrefs.SetInt(paddingKey, e.newValue);
                 previewUpdate.ExecuteLater(16);
             });
+            androidBackground.RegisterValueChangedCallback(e =>
+            {
+                hasSavedBackground = true;
+                EditorPrefs.SetString(backgroundKey, "#" + ColorUtility.ToHtmlStringRGB(e.newValue));
+                previewUpdate.ExecuteLater(16);
+            });
             source.RegisterValueChangedCallback(_ =>
             {
                 art = null;
@@ -131,7 +149,8 @@ namespace Mote.EditorTools
             {
                 try
                 {
-                    Report(AppIconGenerator.Apply((Texture2D)source.value, android.value, ios.value, padding.value));
+                    Report(AppIconGenerator.Apply((Texture2D)source.value, android.value, ios.value, padding.value,
+                        androidBackground.value));
                     UpdateSizes();
                 }
                 catch (Exception ex) { Report(ex.Message, HelpBoxMessageType.Error); Debug.LogException(ex); }
