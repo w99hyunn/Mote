@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine.InputSystem;
 using System.Threading.Tasks;
 using DoHwa.UI;
 using TMPro;
@@ -66,6 +65,7 @@ namespace DoHwa.Planet
         private int grabbed = -1;
         private void OnEnable()
         {
+            screen.BackHandler = HandleBack;
             KeyboardViewport.Changed += ApplyBottomInset;
             ApplyBottomInset();
             globe.SurfaceTapped += Tap;
@@ -76,6 +76,7 @@ namespace DoHwa.Planet
         private void OnDisable()
         {
             EndGrab(false);
+            screen.BackHandler = null;
             KeyboardViewport.Changed -= ApplyBottomInset;
             globe.SurfaceTapped -= Tap;
             globe.TryGrab -= Grab;
@@ -218,11 +219,13 @@ namespace DoHwa.Planet
             if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;
         }
 
-        private void Update()
+        private bool HandleBack()
         {
-            if (SystemUI.PopupCapturesInput || busy || currentPanel == null || Keyboard.current?.escapeKey.wasPressedThisFrame != true) return;
-            SystemUI.ConsumeBack();
-            if (currentPanel == placement) Palette(); else Close();
+            if (currentPanel == null) return false;
+            if (busy) return true;
+            if (currentPanel == placement) Palette();
+            else Close();
+            return true;
         }
         [SerializeField] private Animator hudFocus;
         private static readonly int FocusMotion = Animator.StringToHash("Focus motion");
