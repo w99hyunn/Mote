@@ -14,7 +14,8 @@ namespace Mote.EditorTools
         internal const string Source = Root + "/Mote.png";
         internal const string Output = Root + "/Generated";
 
-        internal static string Apply(Texture2D source, bool android, bool ios, int paddingPercent = 0)
+        internal static string Apply(Texture2D source, bool android, bool ios, int paddingPercent = 0,
+            Color32? androidBackground = null)
         {
             if (!android && !ios) throw new ArgumentException("플랫폼을 선택하세요.");
             if (AssetDatabase.GetAssetPath(source).StartsWith(Output + "/", StringComparison.Ordinal))
@@ -27,7 +28,7 @@ namespace Mote.EditorTools
             {
                 string path = $"{Output}/{platform}/{layer}-{size}.png";
                 if (outputs.TryGetValue(path, out var cached)) return cached;
-                var texture = art.Render(size, layer, paddingPercent: paddingPercent);
+                var texture = art.Render(size, layer, paddingPercent: paddingPercent, androidBackground: androidBackground);
                 try
                 {
                     var bytes = texture.EncodeToPNG();
