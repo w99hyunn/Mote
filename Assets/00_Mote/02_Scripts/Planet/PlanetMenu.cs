@@ -122,8 +122,7 @@ namespace DoHwa.Planet
         {
             if (grabbed < 0) return;
             var model = placed.GetChild(grabbed);
-            model.localPosition = globe.SurfacePosition(n);
-            model.localRotation = Quaternion.FromToRotation(Vector3.up, n) * Quaternion.AngleAxis(draft[grabbed].yaw, Vector3.up);
+            globe.PlaceOnSurface(model, n, draft[grabbed].yaw);
         }
         private void EndGrab(bool commit)
         {
@@ -701,13 +700,7 @@ namespace DoHwa.Planet
             if (tool < 0)
             {
                 if (near < 0) return;
-                RememberEdit();
-                lastPlaced = -1;
-                placed.GetChild(near).gameObject.SetActive(false);
-                var old = placed.GetChild(near);
-                old.SetParent(null);
-                Destroy(old.gameObject);
-                draft.RemoveAt(near);
+                RemoveDecoration(near);
             }
             else
             {
@@ -726,6 +719,25 @@ namespace DoHwa.Planet
             }
             Buttons();
         }
+        public void RemoveSelected()
+        {
+            if (busy || !editing || Visiting || currentPanel != placement || lastPlaced < 0 || lastPlaced >= draft.Count) return;
+            RemoveDecoration(lastPlaced);
+            Palette();
+        }
+
+        private void RemoveDecoration(int index)
+        {
+            EndGrab(false);
+            RememberEdit();
+            lastPlaced = -1;
+            var model = placed.GetChild(index);
+            model.gameObject.SetActive(false);
+            model.SetParent(null);
+            Destroy(model.gameObject);
+            draft.RemoveAt(index);
+        }
+
         public void RotatePlaced()
         {
             if (busy || !editing || lastPlaced < 0 || lastPlaced >= draft.Count) return;
@@ -733,8 +745,7 @@ namespace DoHwa.Planet
             var item = draft[lastPlaced];
             item.yaw = (item.yaw+45)%360;
             draft[lastPlaced] = item;
-            placed.GetChild(lastPlaced).localRotation = Quaternion.FromToRotation(Vector3.up,item.Direction.normalized)
-                * Quaternion.AngleAxis(item.yaw,Vector3.up);
+            globe.PlaceOnSurface(placed.GetChild(lastPlaced), item.Direction, item.yaw);
             Buttons();
         }
         public void UndoEdit()

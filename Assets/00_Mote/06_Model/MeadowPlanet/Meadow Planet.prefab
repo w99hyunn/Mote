@@ -455,7 +455,6 @@ MonoBehaviour:
   viewCamera: {fileID: 0}
   terrain: {fileID: 1275961297189767552}
   groundSurface: {fileID: 2204544338263407521}
-  grassTufts: {fileID: 6830481619765772335}
   maximumDetailScale: 1.3
 --- !u!64 &1275961297189767552
 MeshCollider:

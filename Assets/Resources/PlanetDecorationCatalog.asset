@@ -94,3 +94,15 @@ MonoBehaviour:
     shelf: 0
     model: {fileID: 8211308572361380510, guid: d1fb8de9ac41dc24aa70933c61631ca2, type: 3}
     gift: {fileID: 0}
+  - kind: butterfly
+    displayName: "\uB098\uBE44"
+    preview: {fileID: 21300000, guid: 0b8ac74d48e75374eb868e034f8e3b2b, type: 3}
+    shelf: 0
+    model: {fileID: 6062702928718619751, guid: 62e0097f3d7b16b4d8aeb46d345f7da8, type: 3}
+    gift: {fileID: 0}
+  - kind: dragonfly
+    displayName: "\uC7A0\uC790\uB9AC"
+    preview: {fileID: 21300000, guid: 387a7f54bf4e6ed42a7a7e75a63e00cc, type: 3}
+    shelf: 0
+    model: {fileID: 2378879040874772567, guid: a33ac0b20d9307147aa20bc4207ed7fd, type: 3}
+    gift: {fileID: 0}

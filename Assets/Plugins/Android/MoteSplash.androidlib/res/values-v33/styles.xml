@@ -1,6 +1,6 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <style name="MoteLaunchTheme" parent="@style/MoteSystemBarTheme">
+  <style name="MoteNativeLaunchTheme" parent="@style/MoteSystemBarTheme">
     <item name="android:windowSplashScreenAnimatedIcon">@mipmap/app_icon</item>
     <item name="android:windowSplashScreenBackground">@color/mote_launch_background</item>
     <item name="android:windowSplashScreenIconBackgroundColor">@color/mote_launch_background</item>

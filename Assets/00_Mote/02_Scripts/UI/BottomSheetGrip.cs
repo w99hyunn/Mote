@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 namespace DoHwa.UI
 {
-    public sealed class BottomSheetGrip : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
+    public sealed class BottomSheetGrip : MonoBehaviour, IInitializePotentialDragHandler, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IEndDragHandler
     {
         [SerializeField] private RectTransform motionLayer;
         [SerializeField] private RectTransform grip;
@@ -11,18 +11,27 @@ namespace DoHwa.UI
         [SerializeField] private UnityEngine.UI.Image fullBackground;
         [SerializeField] private UnityEngine.UI.Button collapseButton;
         [SerializeField] private CanvasGroup collapseGroup;
+        [SerializeField] private UnityEngine.UI.Button closeButton;
         private RectTransform canvasRect;
 
         private static readonly int Held = Animator.StringToHash("Held");
         private RectTransform Panel => (RectTransform)transform;
         private RectTransform space;
         private Vector2 rest, start, offset, velocity;
-        private int? pointer;
-        private bool dragging, resizing, expanded;
+        private enum DragAction { None, Elastic, Expand, Collapse, Dismiss, Ignore }
+
+        private int? pointer, potentialPointer;
+        private UiPanelReveal reveal;
+        private bool pressedWhenCompact;
+        private DragAction action;
+        private bool expanded;
+        private bool IsResizing => action == DragAction.Expand || action == DragAction.Collapse;
+        private bool FullyCompact => reveal.IsFullyOpen && !expanded && !IsResizing && progress == 0f;
         private float progress, startProgress, progressVelocity, travel;
 
         private void Awake()
         {
+            reveal = GetComponent<UiPanelReveal>();
             space = (RectTransform)motionLayer.parent;
             canvasRect = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
             collapseButton.onClick.AddListener(Collapse);
@@ -38,11 +47,31 @@ namespace DoHwa.UI
             progressVelocity = 0;
         }
 
+        public void OnInitializePotentialDrag(PointerEventData e)
+        {
+            if (e.button == PointerEventData.InputButton.Left && (!pointer.HasValue || pointer == e.pointerId))
+            {
+                potentialPointer = e.pointerId;
+                pressedWhenCompact = FullyCompact;
+            }
+        }
+
+        private DragAction Classify(PointerEventData e)
+        {
+            if (potentialPointer != e.pointerId || !reveal.IsFullyOpen)
+                return DragAction.Ignore;
+            var delta = e.position - e.pressPosition;
+            if (Mathf.Abs(delta.x) >= Mathf.Abs(delta.y)) return DragAction.Elastic;
+            if (delta.y > 0) return expanded ? DragAction.Elastic : DragAction.Expand;
+            if (expanded) return DragAction.Collapse;
+            return pressedWhenCompact && FullyCompact ? DragAction.Dismiss : DragAction.Ignore;
+        }
+
         internal bool TakesScroll(PointerEventData e, bool atTop, bool atBottom)
         {
-            var delta = e.position - e.pressPosition;
-            return Mathf.Abs(delta.y) > Mathf.Abs(delta.x) &&
-                (expanded ? delta.y < 0 && atTop : delta.y > 0 && atBottom);
+            var candidate = Classify(e);
+            return candidate == DragAction.Expand ? atBottom :
+                atTop && (candidate == DragAction.Collapse || candidate == DragAction.Dismiss);
         }
 
         public void OnPointerDown(PointerEventData e)
@@ -57,41 +86,55 @@ namespace DoHwa.UI
             if (e.button != PointerEventData.InputButton.Left || pointer.HasValue && pointer != e.pointerId) return;
             OnPointerDown(e);
             if (!LocalPoint(e.pressPosition,e,out start)) return;
-            dragging = true;
+            action = Classify(e);
             startProgress = progress;
-            progressVelocity = travel = 0;
-            var delta = e.position - e.pressPosition;
-            resizing = Mathf.Abs(delta.y) > Mathf.Abs(delta.x) && (expanded ? delta.y < 0 : delta.y > 0);
-            if (resizing) panelAnimator.SetBool(Held, false);
+            travel = 0;
+            if (IsResizing) progressVelocity = 0;
+            if (action != DragAction.Elastic) panelAnimator.SetBool(Held, false);
             e.eligibleForClick = false;
         }
 
         public void OnDrag(PointerEventData e)
         {
-            if (!dragging || pointer != e.pointerId || !LocalPoint(e.position,e,out var position)) return;
+            if (pointer != e.pointerId || !LocalPoint(e.position,e,out var position)) return;
             var pull = position-start;
-            if (resizing)
+            if (IsResizing)
             {
                 travel = pull.y;
                 progress = Mathf.Clamp01(startProgress + travel / Mathf.Max(1,AvailableHeight(Screen.safeArea.yMax)-Panel.sizeDelta.y));
                 ApplySize();
             }
-            else if(e.pointerPressRaycast.gameObject == grip.gameObject)
+            else if(action == DragAction.Elastic && e.pointerPressRaycast.gameObject == grip.gameObject)
                 Move(pull.normalized * (48f * Mathf.Log(1f + .7f * pull.magnitude / 48f)));
         }
 
-        public void OnEndDrag(PointerEventData e) { if (pointer == e.pointerId) Release(true); }
-        public void OnPointerUp(PointerEventData e) { if (!dragging && pointer == e.pointerId) Release(true); }
+        public void OnEndDrag(PointerEventData e)
+        {
+            if (action == DragAction.None || pointer != e.pointerId) return;
+            if (action == DragAction.Dismiss && FullyCompact && closeButton && closeButton.IsInteractable() && LocalPoint(e.position, e, out var end))
+            {
+                Vector2 pull = end - start;
+                float dismissDistance = Mathf.Clamp(Panel.sizeDelta.y * .38f, 120f, 220f);
+                if (-pull.y >= dismissDistance && -pull.y > Mathf.Abs(pull.x))
+                {
+                    Release(false);
+                    closeButton.onClick.Invoke();
+                    return;
+                }
+            }
+            Release(true);
+        }
+        public void OnPointerUp(PointerEventData e) { if (action == DragAction.None && pointer == e.pointerId) Release(true); }
 
         private void Release(bool commit)
         {
-            if (commit && resizing && Mathf.Abs(travel) >= 68f)
+            if (commit && ((action == DragAction.Expand && travel >= 68f) || (action == DragAction.Collapse && travel <= -68f)))
             {
-                expanded = travel > 0;
+                expanded = action == DragAction.Expand;
                 sizeChanged.Invoke();
             }
-            pointer = null;
-            dragging = resizing = false;
+            pointer = potentialPointer = null;
+            action = DragAction.None;
             panelAnimator.SetBool(Held,false);
         }
 
@@ -137,7 +180,7 @@ namespace DoHwa.UI
         private void LateUpdate()
         {
             float target = expanded ? 1 : 0;
-            if (!resizing && progress != target)
+            if (!IsResizing && progress != target)
             {
                 progress = Mathf.SmoothDamp(progress,target,ref progressVelocity,.12f,Mathf.Infinity,Time.unscaledDeltaTime);
                 if (Mathf.Abs(progress-target)<.0005f) progress=target;
@@ -157,8 +200,9 @@ namespace DoHwa.UI
 
         private void OnDisable()
         {
-            pointer=null;
-            dragging=resizing=expanded=false;
+            pointer=potentialPointer=null;
+            action = DragAction.None;
+            expanded = false;
             progress=progressVelocity=0;
             velocity=Vector2.zero;
             if (space) { ApplySize(); Move(Vector2.zero); }

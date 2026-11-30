@@ -57,8 +57,7 @@ namespace DoHwa.Planet
             Decoration decoration = entries[index];
             Transform model = Instantiate(decoration.model, parent, false).transform;
             Vector3 direction = item.Direction.normalized;
-            model.localPosition = surface.SurfacePosition(direction);
-            model.localRotation = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.AngleAxis(item.yaw, Vector3.up);
+            surface.PlaceOnSurface(model, direction, item.yaw);
             if (decoration.gift && !string.IsNullOrEmpty(item.giftFrom))
                 Instantiate(decoration.gift, model, false);
         }

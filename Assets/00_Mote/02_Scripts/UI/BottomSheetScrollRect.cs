@@ -41,6 +41,12 @@ namespace DoHwa.UI
             sheet = GetComponentInParent<BottomSheetGrip>();
         }
 
+        public override void OnInitializePotentialDrag(PointerEventData e)
+        {
+            base.OnInitializePotentialDrag(e);
+            if (sheet) sheet.OnInitializePotentialDrag(e);
+        }
+
         public override void OnBeginDrag(PointerEventData e)
         {
             if (e.button != PointerEventData.InputButton.Left || sheetPointer.HasValue) return;

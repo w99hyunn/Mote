@@ -93,13 +93,19 @@ namespace DoHwa.UI
         public void OnDrag(PointerEventData e)
         {
             if (SystemUI.PopupCapturesInput || (pointer != e.pointerId && secondPointer != e.pointerId)) return;
-            float oldSpan = Vector2.Distance(primaryPosition, secondaryPosition);
+            Vector2 previousAxis = secondaryPosition - primaryPosition;
             if (pointer == e.pointerId) primaryPosition = e.position;
             else secondaryPosition = e.position;
             if (secondPointer.HasValue)
             {
-                float span = Vector2.Distance(primaryPosition, secondaryPosition);
-                if (oldSpan > 1f && span > 1f) ApplyZoom(span / oldSpan);
+                Vector2 axis = secondaryPosition - primaryPosition;
+                float oldSpan = previousAxis.magnitude;
+                float span = axis.magnitude;
+                if (oldSpan > 1f && span > 1f)
+                {
+                    ApplyZoom(span / oldSpan);
+                    surface.Twist(previousAxis, axis, portraitCamera);
+                }
                 return;
             }
             if (resumeDrag)
