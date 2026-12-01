@@ -197,6 +197,12 @@ namespace Mote.UI
             var auth = AuthenticationService.Instance;
             using var request = new UnityEngine.Networking.UnityWebRequest(new Uri(endpoint, "/api/auth/login"), "POST");
             request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
+            string legacyFavorites = Mote.Planet.PlanetFavorites.LegacyPayload(auth.PlayerId);
+            if (legacyFavorites != null)
+            {
+                request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(legacyFavorites));
+                request.SetRequestHeader("Content-Type", "application/json");
+            }
             request.SetRequestHeader("Authorization", "Bearer " + auth.AccessToken);
             request.timeout = 15;
             request.redirectLimit = 0;

@@ -15,10 +15,38 @@ namespace Mote.Planet
         [SerializeField] private TMP_Text visitedHandle;
         [SerializeField] private RectTransform travelHandleAnchor;
         [SerializeField] private Canvas travelHandleCanvas;
+        [SerializeField] private UnityEngine.UI.Button favoriteButton;
+        [SerializeField] private UnityEngine.UI.Image favoriteGlyph;
+        [SerializeField] private Sprite favoriteOff, favoriteOn;
+        [SerializeField] private Color favoriteTint = new Color32(255, 212, 118, 255);
+        [SerializeField] private Animation favoriteReveal, favoriteFlight;
         private readonly Vector3[] handleCorners = new Vector3[4];
+
+        internal string VisitedHandle => visitedHandle.text;
+
+        internal void SetFavorite(bool available, bool selected)
+        {
+            if (!favoriteButton) return;
+            bool appearing = available && !favoriteButton.gameObject.activeSelf;
+            favoriteButton.gameObject.SetActive(available);
+            if (!available) return;
+            favoriteGlyph.color = selected ? favoriteTint : visitedHandle.color;
+            favoriteGlyph.sprite = selected ? favoriteOn : favoriteOff;
+            if (appearing) PlayFromStart(favoriteReveal);
+        }
+
+        internal void PlayFavoriteFlight() => PlayFromStart(favoriteFlight);
+
+        private static void PlayFromStart(Animation animation)
+        {
+            animation.Play();
+            animation.Rewind();
+            animation.Sample();
+        }
 
         private void BeginHandleTravel()
         {
+            SetFavorite(false, false);
             travelHandleCanvas.gameObject.SetActive(true);
             var rect = visitedHandle.rectTransform;
             rect.SetParent(travelHandleCanvas.transform, false);
@@ -45,14 +73,9 @@ namespace Mote.Planet
         private void EndHandleTravel()
         {
             var rect = visitedHandle.rectTransform;
-            rect.SetParent(travelHandleAnchor.parent, false);
-            rect.SetSiblingIndex(travelHandleAnchor.GetSiblingIndex() + 1);
-            rect.anchorMin = travelHandleAnchor.anchorMin;
-            rect.anchorMax = travelHandleAnchor.anchorMax;
-            rect.pivot = travelHandleAnchor.pivot;
-            rect.sizeDelta = travelHandleAnchor.sizeDelta;
-            rect.anchoredPosition3D = travelHandleAnchor.anchoredPosition3D;
-            rect.localScale = travelHandleAnchor.localScale;
+            rect.SetParent(travelHandleAnchor, false);
+            rect.SetAsFirstSibling();
+            rect.localScale = Vector3.one;
             travelHandleCanvas.gameObject.SetActive(false);
         }
 
@@ -63,6 +86,7 @@ namespace Mote.Planet
 
         internal void ClearVisitedHandle()
         {
+            SetFavorite(false, false);
             visitedHandle.text = string.Empty;
             visitedHandle.gameObject.SetActive(false);
         }
