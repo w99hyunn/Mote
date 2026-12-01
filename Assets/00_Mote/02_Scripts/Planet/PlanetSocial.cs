@@ -96,12 +96,55 @@ namespace Mote.Planet
         private Task loadingInbox, restoringChats;
         private ChatHistoryCache historyCache;
         private HashSet<string> cachedFriends;
+        private Task preparingSocial;
+        private string preparationPlayer;
+        private bool needsSocialReload;
+
         internal async Task Warm()
+        {
+            var player = PlanetApi.Player;
+            if (player == null) return;
+            var attempt = PrepareSocial(player);
+            try { await attempt; }
+            catch (Exception)
+            {
+                if (this && PlanetApi.Player == player && attempt == preparingSocial)
+                    _ = RetryPreparation(player, attempt);
+            }
+        }
+
+        private Task PrepareSocial(string player)
+        {
+            if (player != preparationPlayer)
+            {
+                preparationPlayer = player;
+                needsSocialReload = false;
+                preparingSocial = null;
+            }
+            if (preparingSocial == null || preparingSocial.IsCompleted)
+                preparingSocial = LoadSocial(player);
+            return preparingSocial;
+        }
+
+        private async Task RetryPreparation(string player, Task failedAttempt)
         {
             try
             {
-                await Roster();
-                if (!this || owner != PlanetApi.Player) return;
+                await Task.Delay(2000, menu.destroyCancellationToken);
+                if (!this || PlanetApi.Player != player || preparingSocial != failedAttempt) return;
+                if (isActiveAndEnabled && view == "list") SyncView(version);
+                else await PrepareSocial(player);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception) { /* The next panel opening exposes the existing retry control. */ }
+        }
+
+        private async Task LoadSocial(string player)
+        {
+            try
+            {
+                await Roster(needsSocialReload);
+                if (!this || player != PlanetApi.Player) return;
                 var friends = AvailableFriends().ToHashSet();
                 if (cachedFriends == null || !cachedFriends.SetEquals(friends))
                 {
@@ -109,18 +152,26 @@ namespace Mote.Planet
                     restoringChats = RestoreChatCache(friends);
                 }
                 await restoringChats;
-                if (!this || owner != PlanetApi.Player) return;
-                if (friends.Count > 0 && friends.All(model.Messages.ContainsKey))
+                if (!this || player != PlanetApi.Player) return;
+                if (!needsSocialReload && friends.Count > 0 && friends.All(model.Messages.ContainsKey))
                 {
                     hasInbox = true;
                     RefreshInboxOnNotice();
                 }
                 else if (friends.Count > 0) await PrepareInbox();
                 else hasInbox = true;
+                if (this && player == PlanetApi.Player) needsSocialReload = false;
             }
             catch (Exception error)
             {
-                if (this) Debug.LogWarning($"소셜 데이터 준비 실패: {error.GetType().Name}", this);
+                if (this && player == PlanetApi.Player)
+                {
+                    needsSocialReload = true;
+                    if (isActiveAndEnabled && view == "list" && syncingView != version)
+                        nextSync = Time.unscaledTime + FinishConnection(false);
+                    Debug.LogWarning($"소셜 데이터 준비 실패: {error.GetType().Name}\n{error.StackTrace}", this);
+                }
+                throw;
             }
         }
 
@@ -258,7 +309,8 @@ namespace Mote.Planet
             if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
             Listen();
             var confirmed = requestChanges.Where(pair => pair.Value.confirmed).ToArray();
-            if (!entryRequestsChecked || reconcile && friendsReady || confirmed.Length > 0)
+            // InitializeAsync loads the roster and subscribes to relationship changes.
+            if ((reconcile && friendsReady) || confirmed.Length > 0)
                 await Friends.ForceRelationshipsRefreshAsync();
             if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
             foreach (var pair in confirmed)
@@ -499,7 +551,9 @@ namespace Mote.Planet
                 Listen();
                 DrawList(chats);
             }
-            SyncView(version);
+            if (needsSocialReload && preparationPlayer == PlanetApi.Player)
+                nextSync = Time.unscaledTime + FinishConnection(false);
+            else SyncView(version);
         }
 
         private float inboxUpdated;
@@ -516,7 +570,9 @@ namespace Mote.Planet
             try
             {
                 bool reconcile = connectionFailures > 0 || Time.unscaledTime - rosterUpdated >= ReconcileInterval;
-                if (changed || reconcile || !friendsReady || owner != PlanetApi.Player)
+                if (needsSocialReload && preparationPlayer == PlanetApi.Player)
+                    await PrepareSocial(preparationPlayer);
+                else if (changed || reconcile || !friendsReady || owner != PlanetApi.Player)
                     await Roster(reconcile);
                 if (!Current(token)) return;
                 Listen();

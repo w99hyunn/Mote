@@ -1,8 +1,18 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <queries>
+    <package android:name="com.instagram.android" />
+  </queries>
   <application>
-    <service android:name="com.openframe.mote.MotePush" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter></service>
+    <provider android:name="com.openframe.mote.MoteShareProvider" android:authorities="com.OpenFrame.Mote.planetshare" android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/mote_share_paths" />
+    </provider>
+    <service android:name="com.openframe.mote.MotePush" android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
     <activity android:name="com.openframe.mote.MoteGameActivity" android:theme="@style/MoteNativeLaunchTheme" android:enableOnBackInvokedCallback="true" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
