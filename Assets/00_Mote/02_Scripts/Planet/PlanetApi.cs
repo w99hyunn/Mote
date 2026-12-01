@@ -34,8 +34,7 @@ namespace Mote.Planet
         [Serializable] internal sealed class LoginProfile : SocialProfile
         {
             public string cacheKey;
-            public bool needsHandle, importedFavorites;
-            public PlanetFavorite[] favorites;
+            public bool needsHandle;
         }
         private static PlanetFavorites favorites;
         internal static PlanetFavorites Favorites => cachePlayer != null && cachePlayer == Player ? favorites : null;
@@ -47,11 +46,11 @@ namespace Mote.Planet
             Identity = profile;
             cachePlayer = profile?.playerId;
             cacheKey = profile?.cacheKey;
-            favorites = profile == null ? null : new PlanetFavorites(profile.playerId, profile.favorites);
+            favorites = profile == null ? null : new PlanetFavorites(profile.playerId);
             if (profile != null)
             {
                 profile.cacheKey = null;
-                if (profile.importedFavorites) PlanetFavorites.FinishImport(profile.playerId);
+                _ = favorites.Preload();
             }
         }
 

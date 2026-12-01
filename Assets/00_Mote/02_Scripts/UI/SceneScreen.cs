@@ -7,10 +7,12 @@ namespace Mote.UI
     {
         [SerializeField] private EventSystem inputSystem;
         [SerializeField] private AudioListener audioListener;
+        [SerializeField] private LoginUtilityPanel utilities;
         internal static SceneScreen Current { get; private set; }
         internal System.Func<bool> BackHandler { private get; set; }
 
-        internal bool TryHandleBack() => BackHandler?.Invoke() == true;
+        internal bool TryHandleBack() =>
+            (utilities && utilities.isActiveAndEnabled && utilities.CloseTopPopup()) || BackHandler?.Invoke() == true;
 
         protected virtual void OnEnable() => Current = this;
         protected virtual void OnDisable()

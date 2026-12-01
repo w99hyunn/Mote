@@ -23,7 +23,7 @@ namespace Mote.Planet
         private void RefreshFavorite()
         {
             var favorites = PlanetApi.Favorites;
-            bool available = favorites != null && !menu.IsTraveling && menu.IsVisiting && !string.IsNullOrEmpty(travel.VisitedHandle);
+            bool available = favorites?.HasSnapshot == true && !menu.IsTraveling && menu.IsVisiting && !string.IsNullOrEmpty(travel.VisitedHandle);
             travel.SetFavorite(available, available && favorites.Contains(menu.CurrentPlanet.owner));
             if (menu.IsVisitPanelOpen && favorites != null)
                 view.ShowFavorites(favorites.Planets, menu.CurrentPlanet.owner, VisitFavorite, false);
@@ -51,7 +51,7 @@ namespace Mote.Planet
         {
             var favorites = PlanetApi.Favorites;
             string handle = travel.VisitedHandle;
-            if (favorites == null || !menu.IsVisiting || menu.IsTraveling ||
+            if (favorites?.HasSnapshot != true || !menu.IsVisiting || menu.IsTraveling ||
                 SystemUI.PopupCapturesInput || string.IsNullOrEmpty(handle)) return;
 
             string owner = menu.CurrentPlanet.owner;
@@ -151,7 +151,11 @@ namespace Mote.Planet
             }
             finally
             {
-                if (this) RefreshFavorite();
+                if (this)
+                {
+                    RefreshFavorite();
+                    if (PlanetApi.Favorites is { HasSnapshot: false }) _ = ReloadFavorites();
+                }
                 if (source) MobileButton.SetWorking(source, false);
             }
         });

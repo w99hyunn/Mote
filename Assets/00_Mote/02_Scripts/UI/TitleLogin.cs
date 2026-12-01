@@ -197,17 +197,12 @@ namespace Mote.UI
             var auth = AuthenticationService.Instance;
             using var request = new UnityEngine.Networking.UnityWebRequest(new Uri(endpoint, "/api/auth/login"), "POST");
             request.downloadHandler = new UnityEngine.Networking.DownloadHandlerBuffer();
-            string legacyFavorites = Mote.Planet.PlanetFavorites.LegacyPayload(auth.PlayerId);
-            if (legacyFavorites != null)
-            {
-                request.uploadHandler = new UnityEngine.Networking.UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(legacyFavorites));
-                request.SetRequestHeader("Content-Type", "application/json");
-            }
             request.SetRequestHeader("Authorization", "Bearer " + auth.AccessToken);
             request.timeout = 15;
             request.redirectLimit = 0;
             try { await request.SendWebRequest(); }
-            catch (Exception) when (request.responseCode == 410)
+            catch (Exception) when (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success) { }
+            if (request.responseCode == 410)
             {
                 auth.SignOut(true);
                 Mote.Planet.PlanetApi.SetLogin(null);
@@ -218,6 +213,11 @@ namespace Mote.UI
                 return;
             }
             if (!this) return;
+            if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning($"Mote login request failed: HTTP {request.responseCode} ({request.result})");
+                throw new InvalidOperationException("로그인 서버 요청에 실패했어요.");
+            }
             var response = JsonUtility.FromJson<Mote.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)
                 throw new InvalidOperationException("Unexpected player in server login response.");

@@ -85,12 +85,9 @@ await app.MapPlanetFavoritesAsync();
 await DevicePush.MapAsync(app);
 if (migrateSocial) return;
 await app.MapAccountDeletion(projectId);
-app.MapPost("/api/auth/login", async (PlanetFavorites.Legacy? legacy, ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
+app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataSource db, SocialEncryption encryption, CancellationToken ct) =>
 {
     var profile = await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct);
-    if (legacy?.PlayerIds is { Length: > 0 } ids) await PlanetFavorites.Import(db, profile.PlayerId, ids, ct);
-    var favorites = await PlanetFavorites.Read(db, profile.PlayerId, ct);
-    return Results.Ok(new { profile.PlayerId, profile.Handle, profile.NeedsHandle, favorites,
-        importedFavorites = legacy?.PlayerIds != null, cacheKey = encryption.CacheKey(profile.PlayerId) });
+    return Results.Ok(new { profile.PlayerId, profile.Handle, profile.NeedsHandle, cacheKey = encryption.CacheKey(profile.PlayerId) });
 }).RequireAuthorization();
 app.Run();
