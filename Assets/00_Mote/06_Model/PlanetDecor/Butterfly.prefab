@@ -33,7 +33,7 @@ Transform:
   m_Children:
   - {fileID: 8986893885697922010}
   - {fileID: 1071787326509199693}
-  m_Father: {fileID: 50315793260484936}
+  m_Father: {fileID: 5130573416228287905}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &8165098413867154557
 MeshFilter:
@@ -191,7 +191,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 50315793260484936}
-  - component: {fileID: 5470975250901391175}
   m_Layer: 0
   m_Name: Butterfly
   m_TagString: Untagged
@@ -212,16 +211,50 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 4090263903520535913}
+  - {fileID: 5130573416228287905}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!111 &5470975250901391175
+--- !u!1 &6378508018326340082
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 5130573416228287905}
+  - component: {fileID: 2356799249628876955}
+  - component: {fileID: 2111066901728960092}
+  m_Layer: 0
+  m_Name: Flight Path
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5130573416228287905
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6378508018326340082}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 4090263903520535913}
+  m_Father: {fileID: 50315793260484936}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!111 &2356799249628876955
 Animation:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6062702928718619751}
+  m_GameObject: {fileID: 6378508018326340082}
   m_Enabled: 1
   serializedVersion: 4
   m_Animation: {fileID: 7400000, guid: e6532c9426880834c87312a3cecf01b7, type: 2}
@@ -229,10 +262,22 @@ Animation:
   - {fileID: 0}
   - {fileID: 7400000, guid: e6532c9426880834c87312a3cecf01b7, type: 2}
   m_WrapMode: 0
-  m_PlayAutomatically: 1
+  m_PlayAutomatically: 0
   m_AnimatePhysics: 0
   m_UpdateMode: 0
   m_CullingType: 0
+--- !u!114 &2111066901728960092
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6378508018326340082}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bf8e7f74567c694c8362bdea5978ca4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.InsectFlight
 --- !u!1 &8635224305001317355
 GameObject:
   m_ObjectHideFlags: 0

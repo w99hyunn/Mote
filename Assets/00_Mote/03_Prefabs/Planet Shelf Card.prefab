@@ -127,6 +127,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 7818230060792121963}
+  progress: {fileID: 0}
+  progressContent: []
+  visualGroup: {fileID: 4824777649574969562}
 --- !u!111 &7818230060792121963
 Animation:
   m_ObjectHideFlags: 0
@@ -139,6 +142,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
+  - {fileID: 0}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0

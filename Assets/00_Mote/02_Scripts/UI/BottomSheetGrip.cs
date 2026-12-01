@@ -31,7 +31,8 @@ namespace DoHwa.UI
 
         private void Awake()
         {
-            reveal = GetComponent<UiPanelReveal>();
+            TryGetComponent<UiPanelReveal>(out var panelReveal);
+            reveal = panelReveal;
             space = (RectTransform)motionLayer.parent;
             canvasRect = (RectTransform)GetComponentInParent<Canvas>().rootCanvas.transform;
             collapseButton.onClick.AddListener(Collapse);

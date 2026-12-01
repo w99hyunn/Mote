@@ -31,9 +31,12 @@ namespace DoHwa.UI
         [SerializeField] private Animator interfaceReveal;
         private Task firstReveal;
         private bool waitingForPassage;
+        private Animation welcomeAnimation;
 
         private void Awake()
         {
+            welcome.TryGetComponent<Animation>(out var animation);
+            welcomeAnimation = animation;
             menuGroup.alpha = loginLogo.alpha = 0f;
             backgroundReveal.speed = interfaceReveal.speed = 0f;
         }
@@ -223,6 +226,8 @@ namespace DoHwa.UI
             await passage.CoverForArrival();
             if (!this) return;
             ++fadeVersion;
+            welcome.TryGetComponent<Animation>(out var animation);
+            welcomeAnimation = animation;
             menuGroup.alpha = loginLogo.alpha = 0f;
             SetLoginOptionsVisible(false);
             passage.Reveal();
@@ -242,7 +247,7 @@ namespace DoHwa.UI
 
         private async void FinishWelcome()
         {
-            welcome.GetComponent<Animation>().Play("WelcomeOut");
+            welcomeAnimation.Play("WelcomeOut");
             await ShowPlanetEntry();
             if (welcome) welcome.gameObject.SetActive(false);
         }

@@ -14,6 +14,7 @@ namespace DoHwa.UI
         public bool IsFullyOpen => isActiveAndEnabled && !entering && !leaving;
         public bool IsLeaving => leaving;
         public bool IsClosed => leaving && closed;
+        internal void StopInteraction() => group.interactable = false;
         public void Configure(RectTransform[] targets)=>sections=targets;
         private void Awake()=>TryGetComponent<CanvasGroup>(out group);
         private void OnEnable()=>Replay();

@@ -13,6 +13,7 @@ namespace DoHwa.UI
         [SerializeField] private Graphic[] progressContent;
         private bool[] visibleBeforeProgress;
         private float previousAlpha;
+        [SerializeField] private CanvasGroup visualGroup;
         private ColorBlock previousColors;
         internal bool IsWorking => progress && progress.activeSelf;
 
@@ -21,17 +22,22 @@ namespace DoHwa.UI
             if (button && button is MobileButton mobile && mobile.progress) mobile.ShowProgress(working);
         }
 
+        internal void SetAvailable(bool available)
+        {
+            interactable = available;
+            visualGroup.alpha = available || IsWorking ? 1f : .54f;
+        }
+
         private void ShowProgress(bool working)
         {
             if (working == progress.activeSelf) return;
-            var group = GetComponent<CanvasGroup>();
             if (working)
             {
                 previousColors = colors;
                 var workingColors = colors;
                 workingColors.disabledColor = workingColors.normalColor;
                 colors = workingColors;
-                if (group) { previousAlpha = group.alpha; group.alpha = 1f; }
+                if (visualGroup) { previousAlpha = visualGroup.alpha; visualGroup.alpha = 1f; }
                 visibleBeforeProgress = new bool[progressContent.Length];
                 for (int i = 0; i < progressContent.Length; i++)
                 {
@@ -46,7 +52,7 @@ namespace DoHwa.UI
                     progressContent[i].gameObject.SetActive(visibleBeforeProgress[i]);
                 visibleBeforeProgress = null;
                 colors = previousColors;
-                if (group) group.alpha = previousAlpha;
+                if (visualGroup) visualGroup.alpha = previousAlpha;
             }
             progress.SetActive(working);
         }
@@ -54,6 +60,7 @@ namespace DoHwa.UI
         protected override void Awake()
         {
             base.Awake();
+            if (progress && !visualGroup) TryGetComponent<CanvasGroup>(out visualGroup);
             if (!pressFeedback) return;
             var clip = pressFeedback.clip;
             // The prefix holds its last pose while the pointer stays down.
