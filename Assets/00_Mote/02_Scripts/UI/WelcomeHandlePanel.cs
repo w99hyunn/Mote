@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
-using DoHwa.Planet;
+using Mote.Planet;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class WelcomeHandlePanel : MonoBehaviour
     {

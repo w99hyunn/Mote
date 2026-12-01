@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using DoHwa.UI;
+using Mote.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetGuestbookView : MonoBehaviour
     {

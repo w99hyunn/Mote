@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     internal static class DesktopGoogleLogin
     {

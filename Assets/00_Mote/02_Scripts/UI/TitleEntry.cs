@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class TitleEntry : MonoBehaviour
     {

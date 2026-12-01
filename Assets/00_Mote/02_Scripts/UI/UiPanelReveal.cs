@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-namespace DoHwa.UI
+namespace Mote.UI
 {
     [RequireComponent(typeof(CanvasGroup))]
     public sealed class UiPanelReveal : MonoBehaviour

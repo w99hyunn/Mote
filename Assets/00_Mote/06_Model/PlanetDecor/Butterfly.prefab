@@ -277,7 +277,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6bf8e7f74567c694c8362bdea5978ca4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.InsectFlight
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.InsectFlight
 --- !u!1 &8635224305001317355
 GameObject:
   m_ObjectHideFlags: 0

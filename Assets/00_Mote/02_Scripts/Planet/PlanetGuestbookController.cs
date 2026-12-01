@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
-using DoHwa.UI;
+using Mote.UI;
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetGuestbookController : MonoBehaviour
     {

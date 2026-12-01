@@ -3,7 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     // Encrypt-then-MAC with independent per-room AES and HMAC keys.
     internal sealed class ChatCacheCipher

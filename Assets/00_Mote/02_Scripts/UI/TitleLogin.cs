@@ -5,7 +5,7 @@ using Unity.Services.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class TitleLogin : MonoBehaviour
     {
@@ -58,7 +58,7 @@ namespace DoHwa.UI
 
             backgroundReveal.speed = interfaceReveal.speed = 1f;
             if (waitingForPassage) StartPassage();
-            DoHwa.Planet.MobileDevicePush.RequestPermission();
+            Mote.Planet.MobileDevicePush.RequestPermission();
         }
 
         [SerializeField] private SceneScreen screen;
@@ -204,7 +204,7 @@ namespace DoHwa.UI
             catch (Exception) when (request.responseCode == 410)
             {
                 auth.SignOut(true);
-                DoHwa.Planet.PlanetApi.SetLogin(null);
+                Mote.Planet.PlanetApi.SetLogin(null);
                 PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);
                 PlayerPrefs.SetString(AccountMenu.LastProviderKey, AccountMenu.SignedOut);
                 PlayerPrefs.Save();
@@ -212,15 +212,15 @@ namespace DoHwa.UI
                 return;
             }
             if (!this) return;
-            var response = JsonUtility.FromJson<DoHwa.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
+            var response = JsonUtility.FromJson<Mote.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)
                 throw new InvalidOperationException("Unexpected player in server login response.");
-            DoHwa.Planet.PlanetApi.Endpoint = endpoint;
-            DoHwa.Planet.PlanetApi.SetLogin(response);
-            await DoHwa.Planet.PlanetApi.Read(response.playerId);
-            if (!this || DoHwa.Planet.PlanetApi.Player != response.playerId) return;
+            Mote.Planet.PlanetApi.Endpoint = endpoint;
+            Mote.Planet.PlanetApi.SetLogin(response);
+            await Mote.Planet.PlanetApi.Read(response.playerId);
+            if (!this || Mote.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
-            DoHwa.Planet.MobileDevicePush.Login(response.playerId);
+            Mote.Planet.MobileDevicePush.Login(response.playerId);
             await firstReveal;
             if (!this) return;
             await passage.CoverForArrival();

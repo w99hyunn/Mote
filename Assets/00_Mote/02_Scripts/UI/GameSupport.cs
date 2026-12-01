@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-namespace DoHwa
+namespace Mote
 {
     public static class GameSupport
     {

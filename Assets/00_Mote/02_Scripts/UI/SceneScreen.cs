@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public class SceneScreen : MonoBehaviour
     {

@@ -8,7 +8,7 @@ using GooglePlayGames.BasicApi;
 using UnityEngine.Scripting;
 #endif
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     internal static class GoogleCredentials
     {

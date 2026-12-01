@@ -6,7 +6,7 @@ using Unity.Services.Core;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class AccountSettingsPanel : MonoBehaviour
     {
@@ -43,20 +43,20 @@ namespace DoHwa.UI
         private void ConfirmWithdrawal()
         {
             var id = player;
-            if (withdrawing || linking || id == null || id != DoHwa.Planet.PlanetApi.Player) return;
+            if (withdrawing || linking || id == null || id != Mote.Planet.PlanetApi.Player) return;
             SystemUI.Confirm("회원 탈퇴", "내 행성과 친구 목록, 대화와 방명록이\n영구 삭제돼요. 탈퇴할까요?", "탈퇴하기", () => Withdraw(id));
         }
 
         private async void Withdraw(string id)
         {
-            if (withdrawing || linking || id != DoHwa.Planet.PlanetApi.Player) return;
+            if (withdrawing || linking || id != Mote.Planet.PlanetApi.Player) return;
             withdrawing = true;
             MobileButton.SetWorking(withdraw, true);
             withdraw.interactable = linkGoogle.interactable = linkGames.interactable = false;
-            var history = DoHwa.Planet.PlanetApi.CreateHistoryCache(id);
+            var history = Mote.Planet.PlanetApi.CreateHistoryCache(id);
             try
             {
-                await DoHwa.Planet.PlanetApi.Send("me/account", "DELETE");
+                await Mote.Planet.PlanetApi.Send("me/account", "DELETE");
             }
             catch (Exception)
             {
@@ -75,9 +75,9 @@ namespace DoHwa.UI
                 catch (System.IO.IOException e) { Debug.LogWarning(e.GetType().Name); }
             }
             if (id != AuthenticationService.Instance.PlayerId) return;
-            await DoHwa.Planet.MobileDevicePush.Logout(true);
+            await Mote.Planet.MobileDevicePush.Logout(true);
             AuthenticationService.Instance.SignOut(true);
-            DoHwa.Planet.PlanetApi.SetLogin(null);
+            Mote.Planet.PlanetApi.SetLogin(null);
             PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);
             PlayerPrefs.SetString(AccountMenu.LastProviderKey, AccountMenu.SignedOut);
             PlayerPrefs.Save();

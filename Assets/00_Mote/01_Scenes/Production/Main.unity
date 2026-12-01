@@ -252,7 +252,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f7b9e47c0cfd66546a79f178f07ca9af, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TitleEntry
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TitleEntry
   animator: {fileID: 22806371}
   input: {fileID: 22806370}
   confetti: {fileID: 1622870710}
@@ -303,7 +303,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -337,7 +337,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 22806369}
-        m_TargetAssemblyTypeName: DoHwa.UI.TitleEntry, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.TitleEntry, Assembly-CSharp
         m_MethodName: Enter
         m_Mode: 0
         m_Arguments:
@@ -351,6 +351,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 22806375}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &22806373
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -576,7 +577,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.TitleLogin, Assembly-CSharp
+      value: Mote.UI.TitleLogin, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 6067217136940538089, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_Animation
@@ -694,7 +695,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
 --- !u!1 &47827809
 GameObject:
   m_ObjectHideFlags: 0
@@ -1046,7 +1047,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4cb885b987679d94daed61736a0a3c62, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MenuBackgroundParallax
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MenuBackgroundParallax
   distance: 12
   peachAnimator: {fileID: 2062801102}
   artwork: {fileID: 120447491}
@@ -1292,7 +1293,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b66636213a8e65d429bced346d49a7d0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.LoginUtilityPanel
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.LoginUtilityPanel
 --- !u!224 &160245688 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9036294717163516389, guid: e11d12639b50290408ef9c035154adc7, type: 3}
@@ -1440,7 +1441,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -1474,7 +1475,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 160245687}
-        m_TargetAssemblyTypeName: DoHwa.UI.LoginUtilityPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.LoginUtilityPanel, Assembly-CSharp
         m_MethodName: OpenSettings
         m_Mode: 0
         m_Arguments:
@@ -1488,6 +1489,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 165560549}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &165560547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1856,7 +1858,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f7b9e47c0cfd66546a79f178f07ca9af, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TitleEntry
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TitleEntry
   animator: {fileID: 234592066}
   input: {fileID: 234592070}
   confetti: {fileID: 60387817}
@@ -1873,7 +1875,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d556285ee0136e740b96599aca3cfb09, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TitleLogin
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TitleLogin
   entry: {fileID: 22806369}
   welcome: {fileID: 1133532028}
   serverSettings: {fileID: 11400000, guid: 5bb61c7089d67b646bae4f9d3652af2b, type: 2}
@@ -2284,7 +2286,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!1 &384925410
 GameObject:
   m_ObjectHideFlags: 0
@@ -2486,6 +2488,82 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.InputSystem::UnityEngine.InputSystem.InputActionReference
   m_Asset: {fileID: 1048613729}
   m_ActionId: 15cef263-9014-4fd5-94d9-4e4a6234a6ef
+--- !u!74 &462605351
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &475196437
 GameObject:
   m_ObjectHideFlags: 0
@@ -3078,7 +3156,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.TitleLogin, Assembly-CSharp
+      value: Mote.UI.TitleLogin, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 6067217136940538089, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_Animation
@@ -3191,7 +3269,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
 --- !u!224 &604532939 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 3462855639207937824, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
@@ -3318,7 +3396,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dea3f32773c6d2a40a6e24296f07e22f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MenuSkySwipe
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MenuSkySwipe
   sky: {fileID: 1238555448}
   starLayer: {fileID: 1144103714}
   travel: 0.035
@@ -3582,7 +3660,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!1 &812214188
 GameObject:
   m_ObjectHideFlags: 0
@@ -4030,7 +4108,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 1081586184}
 --- !u!1 &909516687
@@ -4276,7 +4354,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 48c0492ac1561904099c9cdbab84e2cc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.PlanetView
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetView
 --- !u!1 &957065739
 GameObject:
   m_ObjectHideFlags: 0
@@ -4541,7 +4619,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f048d8b42519e224eb72bac49b3906ff, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.LoginPassage
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.LoginPassage
   passageSurface: {fileID: 996642274}
 --- !u!1 &1001928175
 GameObject:
@@ -5813,7 +5891,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 8c2a465d8efee3c4392bb6199ab2f9b3, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.WelcomeHandlePanel
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.WelcomeHandlePanel
   input: {fileID: 1281051819}
   hint: {fileID: 821425870}
   confirm: {fileID: 1844976001}
@@ -5871,7 +5949,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 1481082583}
 --- !u!114 &1133532032
@@ -5921,6 +5999,82 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!74 &1136069583
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &1139496868
 GameObject:
   m_ObjectHideFlags: 0
@@ -6065,7 +6219,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0158903f11619764fa441430299f5f64, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MenuStarfield
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MenuStarfield
   stars:
   - {fileID: 812214190}
   - {fileID: 575294643}
@@ -6272,7 +6426,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1158846623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6360,7 +6514,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1195008121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6399,82 +6553,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1195008118}
   m_CullTransparentMesh: 1
---- !u!74 &1231020743
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1238555446
 GameObject:
   m_ObjectHideFlags: 0
@@ -6752,7 +6830,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1281051817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7017,7 +7095,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 0
     m_WrapAround: 0
@@ -7053,6 +7131,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1338004239}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1338004237
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7103,7 +7182,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1231020743}
+  - {fileID: 462605351}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -7196,7 +7275,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -7230,7 +7309,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 234592072}
-        m_TargetAssemblyTypeName: DoHwa.UI.TitleLogin, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.TitleLogin, Assembly-CSharp
         m_MethodName: GuestLogin
         m_Mode: 0
         m_Arguments:
@@ -7244,6 +7323,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1434960679}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1434960675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7368,7 +7448,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 2121501141}
+  - {fileID: 1745729316}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -7515,7 +7595,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -7549,7 +7629,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 520488472543893860}
-        m_TargetAssemblyTypeName: DoHwa.UI.AccountMenu, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.AccountMenu, Assembly-CSharp
         m_MethodName: ConfirmLogout
         m_Mode: 0
         m_Arguments:
@@ -7563,6 +7643,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1453406397}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1453406395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7797,7 +7878,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -7831,7 +7912,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 160245687}
-        m_TargetAssemblyTypeName: DoHwa.UI.LoginUtilityPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.LoginUtilityPanel, Assembly-CSharp
         m_MethodName: OpenNotices
         m_Mode: 0
         m_Arguments:
@@ -7845,6 +7926,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1504574812}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1504574810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8081,82 +8163,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 352, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!74 &1554709133
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1562389768
 GameObject:
   m_ObjectHideFlags: 0
@@ -8853,7 +8859,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -8887,7 +8893,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 160245687}
-        m_TargetAssemblyTypeName: DoHwa.UI.LoginUtilityPanel, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.LoginUtilityPanel, Assembly-CSharp
         m_MethodName: OpenLanguage
         m_Mode: 0
         m_Arguments:
@@ -8901,6 +8907,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1645909567}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1645909565
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9428,7 +9435,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d64159e3255a10f438f3928547d83084, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TitlePlanetPreview
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TitlePlanetPreview
   stage: {fileID: 1541623503}
   surface: {fileID: 943037480}
   portraitCamera: {fileID: 862348103}
@@ -9508,6 +9515,82 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 734.39996}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!74 &1745729316
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &1760021557
 GameObject:
   m_ObjectHideFlags: 0
@@ -9786,7 +9869,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1844975998
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9856,7 +9939,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -9892,6 +9975,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1844975996}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &1854909551
 GameObject:
   m_ObjectHideFlags: 0
@@ -10041,7 +10125,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 10f8b99dc25bad340a10eed962120ece, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.SceneScreen
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.SceneScreen
   inputSystem: {fileID: 1139496870}
   audioListener: {fileID: 1854909552}
 --- !u!1 &1882260955
@@ -10290,82 +10374,6 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
---- !u!74 &1928143380
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1960683398
 GameObject:
   m_ObjectHideFlags: 0
@@ -10510,6 +10518,82 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1962744683}
   m_CullTransparentMesh: 1
+--- !u!74 &1966562754
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!114 &1966951376
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11309,82 +11393,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2120119839}
   m_CullTransparentMesh: 1
---- !u!74 &2121501141
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1001 &520488472543893859
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -11500,7 +11508,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 7ce252d8d214b7d4bb32869d820403b1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.AccountMenu
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.AccountMenu
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3ab926534e71f464cbae76295a02d9f6, type: 3}
   m_Name: PlanetTravelMotion
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.PlanetTravelMotion
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetTravelMotion
   zoomOut:
     serializedVersion: 2
     m_Curve:

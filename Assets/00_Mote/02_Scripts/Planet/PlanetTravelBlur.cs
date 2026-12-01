@@ -5,7 +5,7 @@ using UnityEngine.Rendering.RenderGraphModule;
 using UnityEngine.Rendering.RenderGraphModule.Util;
 using UnityEngine.Rendering.Universal;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal sealed class PlanetTravelBlur : ScriptableRenderPass, IDisposable
     {

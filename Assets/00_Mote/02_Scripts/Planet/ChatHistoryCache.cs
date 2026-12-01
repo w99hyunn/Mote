@@ -7,7 +7,7 @@ using System.Text;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal sealed class ChatHistoryCache
     {

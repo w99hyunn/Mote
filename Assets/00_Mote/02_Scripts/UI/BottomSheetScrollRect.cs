@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class BottomSheetScrollRect : ScrollRect
     {

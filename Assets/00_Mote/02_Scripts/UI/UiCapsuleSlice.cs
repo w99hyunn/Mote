@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     [ExecuteAlways, DisallowMultipleComponent, RequireComponent(typeof(Image))]
     public sealed class UiCapsuleSlice : UIBehaviour

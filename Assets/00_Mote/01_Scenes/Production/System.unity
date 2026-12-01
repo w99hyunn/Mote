@@ -567,7 +567,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fec1bd7f72b879a4bade4728f7d49ad0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiSceneTransition
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiSceneTransition
 --- !u!224 &199110343 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 5652146045362833974, guid: e9a53a393c74aaf4d86575d368f90123, type: 3}
@@ -649,7 +649,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 199110343}
   - {fileID: 199110355}
@@ -1033,7 +1033,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3d9d8305f1283a9418a0624b8b9f6f77, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.ButtonActionIcon
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.ButtonActionIcon
   module: {fileID: 295336588}
   label: {fileID: 1989842822}
   confirm: {fileID: 21300000, guid: 9ffe4f97271c2bd4db1816c71459a580, type: 2}
@@ -1056,7 +1056,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3c89efc36adc7fd47bd3d5b6bde7842f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiModuleButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiModuleButton
   icon: {fileID: 315877188}
   label: {fileID: 1989842822}
 --- !u!225 &295336589
@@ -1120,7 +1120,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
@@ -1159,6 +1159,7 @@ MonoBehaviour:
   - {fileID: 1494534650}
   - {fileID: 1989842822}
   - {fileID: 315877188}
+  visualGroup: {fileID: 0}
 --- !u!1 &315877186
 GameObject:
   m_ObjectHideFlags: 0
@@ -1918,7 +1919,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.SystemUI, Assembly-CSharp
+      value: Mote.UI.SystemUI, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 6106412765581319203, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_text
@@ -2032,7 +2033,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &583177122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2044,7 +2045,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &583177123 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
@@ -2055,7 +2056,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
 --- !u!114 &583177127 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8757504543989010260, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
@@ -2230,7 +2231,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 872a00d06555280449b6fe4622af2f4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiPanelReveal
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiPanelReveal
   sections:
   - {fileID: 628957207}
   animator: {fileID: 607350026}
@@ -2296,7 +2297,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 628957207}
 --- !u!1 &628957206
@@ -2440,7 +2441,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &654437066
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2682,7 +2683,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 4
     m_WrapAround: 0
@@ -2716,7 +2717,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2049081022}
-        m_TargetAssemblyTypeName: DoHwa.UI.SystemUI, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.SystemUI, Assembly-CSharp
         m_MethodName: ClosePopup
         m_Mode: 0
         m_Arguments:
@@ -2730,6 +2731,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 763166629}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!111 &763166629
 Animation:
   m_ObjectHideFlags: 0
@@ -2806,7 +2808,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3d9d8305f1283a9418a0624b8b9f6f77, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.ButtonActionIcon
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.ButtonActionIcon
   module: {fileID: 763166633}
   label: {fileID: 1794073838}
   confirm: {fileID: 21300000, guid: 9ffe4f97271c2bd4db1816c71459a580, type: 2}
@@ -2829,7 +2831,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3c89efc36adc7fd47bd3d5b6bde7842f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiModuleButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiModuleButton
   icon: {fileID: 752748372}
   label: {fileID: 1794073838}
 --- !u!225 &763166634
@@ -3032,7 +3034,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 872a00d06555280449b6fe4622af2f4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiPanelReveal
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiPanelReveal
   sections:
   - {fileID: 1668306619}
   animator: {fileID: 866085102}
@@ -3098,7 +3100,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 1668306619}
 --- !u!224 &901559921 stripped
@@ -3800,7 +3802,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 602704043631307005, guid: 4fd167768ef3a1542856a65bb45e3645, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.SystemUI, Assembly-CSharp
+      value: Mote.UI.SystemUI, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 2327223649378136036, guid: 4fd167768ef3a1542856a65bb45e3645, type: 3}
       propertyPath: m_Enabled
@@ -3950,7 +3952,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1051378502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3962,7 +3964,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1051378507 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4500384071213757876, guid: 4fd167768ef3a1542856a65bb45e3645, type: 3}
@@ -4265,7 +4267,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 128779320}
 --- !u!95 &1216628798
@@ -4351,7 +4353,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 872a00d06555280449b6fe4622af2f4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiPanelReveal
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiPanelReveal
   sections:
   - {fileID: 128779320}
   animator: {fileID: 1216628798}
@@ -4480,7 +4482,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1236840729
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4617,7 +4619,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
 --- !u!1 &1357904337
 GameObject:
   m_ObjectHideFlags: 0
@@ -4783,7 +4785,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -4817,7 +4819,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 2049081022}
-        m_TargetAssemblyTypeName: DoHwa.UI.SystemUI, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.SystemUI, Assembly-CSharp
         m_MethodName: ClosePopup
         m_Mode: 0
         m_Arguments:
@@ -4831,6 +4833,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1400688525}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1400688522
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4880,7 +4883,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!111 &1400688525
 Animation:
   m_ObjectHideFlags: 0
@@ -4958,7 +4961,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!222 &1435462566
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -5001,7 +5004,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
 --- !u!1 &1494534647
 GameObject:
   m_ObjectHideFlags: 0
@@ -5051,7 +5054,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1494534650
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5416,7 +5419,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.SystemUI, Assembly-CSharp
+      value: Mote.UI.SystemUI, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 6106412765581319203, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_fontSize
@@ -5518,7 +5521,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1674005040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5530,7 +5533,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1674005045 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8757504543989010260, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
@@ -6491,7 +6494,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5258003696589292752, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_OnClick.m_PersistentCalls.m_Calls.Array.data[0].m_TargetAssemblyTypeName
-      value: DoHwa.UI.SystemUI, Assembly-CSharp
+      value: Mote.UI.SystemUI, Assembly-CSharp
       objectReference: {fileID: 0}
     - target: {fileID: 6106412765581319203, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
       propertyPath: m_fontSize
@@ -6593,7 +6596,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1966623133
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6605,7 +6608,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice
 --- !u!114 &1966623138 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 8757504543989010260, guid: 6cf4bdee4305c284d939cd0a9e205c12, type: 3}
@@ -6829,7 +6832,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 872a00d06555280449b6fe4622af2f4c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiPanelReveal
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiPanelReveal
   sections:
   - {fileID: 1003353638}
   animator: {fileID: 2045699292}
@@ -6895,7 +6898,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 19e30a10e6e0cdf45b1eaf4c9c0a0c3d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.TopSafeArea
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.TopSafeArea
   content:
   - {fileID: 1003353638}
 --- !u!1 &2049081021
@@ -6929,7 +6932,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b419dc7ddfcfb0e4aba312e991c0ff6e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.SystemUI
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.SystemUI
   loadingScreen: {fileID: 199110342}
   notice: {fileID: 866085103}
   noticeTitle: {fileID: 547156456}

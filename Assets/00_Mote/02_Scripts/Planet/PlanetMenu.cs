@@ -1,11 +1,11 @@
 using System;
 using System.Threading.Tasks;
-using DoHwa.UI;
+using Mote.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetMenu : MonoBehaviour
     {

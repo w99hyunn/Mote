@@ -3,7 +3,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetChatBubble : MonoBehaviour
     {

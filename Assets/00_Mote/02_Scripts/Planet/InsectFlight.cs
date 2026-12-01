@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     [RequireComponent(typeof(Animation))]
     public sealed class InsectFlight : MonoBehaviour

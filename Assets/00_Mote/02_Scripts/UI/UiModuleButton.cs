@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     [RequireComponent(typeof(Button))]
     public sealed class UiModuleButton : MonoBehaviour

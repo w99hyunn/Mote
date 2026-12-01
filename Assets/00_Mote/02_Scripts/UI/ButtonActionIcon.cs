@@ -1,6 +1,6 @@
 using TMPro;
 using UnityEngine;
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class ButtonActionIcon : MonoBehaviour
     {

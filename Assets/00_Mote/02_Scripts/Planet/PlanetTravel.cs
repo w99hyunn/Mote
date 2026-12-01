@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetTravel : MonoBehaviour
     {

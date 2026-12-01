@@ -9,7 +9,7 @@ using Unity.Services.Friends.Models;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     [Serializable] internal class SocialProfile { public string playerId, handle; }
     [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
@@ -460,9 +460,9 @@ namespace DoHwa.Planet
             input.SetTextWithoutNotify("");
             input.lineType = page == "chat" && TouchScreenKeyboard.isSupported
                 ? TMP_InputField.LineType.MultiLineNewline : TMP_InputField.LineType.SingleLine;
-            input.characterLimit = page == "chat" ? DoHwa.UI.ChatComposerInput.MaxLength + (TouchScreenKeyboard.isSupported ? 1 : 0) : 25;
+            input.characterLimit = page == "chat" ? Mote.UI.ChatComposerInput.MaxLength + (TouchScreenKeyboard.isSupported ? 1 : 0) : 25;
             ((TMP_Text)input.placeholder).text=hint??"";
-            DoHwa.UI.MobileButton.SetWorking(primary, false);
+            Mote.UI.MobileButton.SetWorking(primary, false);
             primary.interactable = true;
             primary.gameObject.SetActive(hint!=null && page != "chat");
             sendMessage.gameObject.SetActive(page == "chat");
@@ -646,7 +646,7 @@ namespace DoHwa.Planet
         {
             var identity=me;
             if(identity==null)return;
-            DoHwa.UI.SystemUI.EditHandle(identity.handle, async value =>
+            Mote.UI.SystemUI.EditHandle(identity.handle, async value =>
             {
                 if(PlanetApi.Player!=identity.playerId)throw new InvalidOperationException("다시 로그인해 주세요.");
                 await PlanetApi.Send("social/me","PUT",JsonUtility.ToJson(new HandleChange{value=value}));
@@ -714,7 +714,7 @@ namespace DoHwa.Planet
         private void Search(string text)
         {
             Run(async token => {
-                DoHwa.UI.MobileButton.SetWorking(primary, true);
+                Mote.UI.MobileButton.SetWorking(primary, true);
                 primary.interactable = false;
                 SocialProfile[] results;
                 try
@@ -727,7 +727,7 @@ namespace DoHwa.Planet
                 {
                     if (Current(token))
                     {
-                        DoHwa.UI.MobileButton.SetWorking(primary, false);
+                        Mote.UI.MobileButton.SetWorking(primary, false);
                         primary.interactable = true;
                     }
                 }
