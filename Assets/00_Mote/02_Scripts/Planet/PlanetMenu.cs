@@ -18,6 +18,8 @@ namespace Mote.Planet
         [SerializeField] private Button[] shelfTabs;
         [SerializeField] private TMP_Text dockAction;
         [SerializeField] private UiPanelReveal giftSheet, utilityToggle;
+        [SerializeField] private UiPanelReveal placeComposer;
+        [SerializeField] private Button placeDismiss;
         private PlanetData data = new();
         [SerializeField] private PlanetDecorationController decorationController;
         [SerializeField] private PlanetGuestbookController guestbookController;
@@ -39,6 +41,7 @@ namespace Mote.Planet
             KeyboardViewport.Changed += ApplyBottomInset;
             ApplyBottomInset();
             globe.SurfaceTapped += Tap;
+            globe.DecorationHeld += WriteAt;
         }
         private void OnDisable()
         {
@@ -46,6 +49,7 @@ namespace Mote.Planet
             screen.BackHandler = null;
             KeyboardViewport.Changed -= ApplyBottomInset;
             globe.SurfaceTapped -= Tap;
+            globe.DecorationHeld -= WriteAt;
         }
         [SerializeField] private SceneScreen screen;
 
@@ -161,6 +165,7 @@ namespace Mote.Planet
 
         private void Show(UiPanelReveal panel)
         {
+            globe.ReleaseDecoration();
             decorationController.EndGrab(false);
             ResetDockPress();
             currentPanel = panel;
@@ -171,12 +176,14 @@ namespace Mote.Planet
             SetShown(utilities, false);
             SetShown(utilityToggle, panel == null);
             SetShown(giftSheet, panel == giftSheet);
-            SetShown(shade, panel != null && panel != placement);
+            SetShown(shade, panel != null && panel != placement && panel != placeComposer);
             if (panel == decorate && !decorate.gameObject.activeSelf)
                 for (int i = 0; i < shelves.Length; i++)
                     shelves[i].gameObject.SetActive(i == selectedShelf);
             SetShown(decorate, panel == decorate);
             SetShown(journal, panel == journal);
+            placeDismiss.gameObject.SetActive(panel == placeComposer);
+            SetShown(placeComposer, panel == placeComposer);
             SetShown(socialPanel,panel == socialPanel);
             SetShown(visit, panel == visit);
             SetShown(placement, panel == placement);
@@ -321,11 +328,24 @@ namespace Mote.Planet
         internal bool IsTraveling => globe.TravelProgress.HasValue;
         internal bool IsVisitPanelOpen => currentPanel == visit;
         internal bool IsGuestbookOpen => currentPanel == journal;
+        internal bool IsPlaceComposerOpen => currentPanel == placeComposer;
         internal bool IsPlacementOpen => currentPanel == placement;
         internal bool HasPanel => currentPanel != null;
         internal bool UtilitiesOpen => utilitiesOpen;
         internal void ShowVisitPanel() => Show(visit);
         internal void ShowGuestbook() => Show(journal);
+        internal void ShowPlaceComposer(int slot)
+        {
+            Show(placeComposer);
+            globe.FocusDecoration(slot, true);
+        }
+        internal void ShowNoteRetryHint() => social.ShowToast("인사를 보내지 못했어요. 방명록에서 다시 보낼 수 있어요.");
+        private void WriteAt(int index)
+        {
+            if (Visiting && !busy && !HasPanel && !utilitiesOpen && !IsTraveling &&
+                index >= 0 && index < data.items.Length && !string.IsNullOrEmpty(data.items[index].id))
+                guestbookController.OpenAt(data.items[index], index);
+        }
         internal void ShowDecoration() => Show(decorate);
         internal void ShowPlacement() => Show(placement);
         [SerializeField] private PlanetGiftController giftController;

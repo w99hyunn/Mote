@@ -68,7 +68,7 @@ namespace Mote.Planet
 
         private bool Grab(Vector3 direction, bool held)
         {
-            if (busy || Visiting || menu.UtilitiesOpen) return false;
+            if (busy || Visiting || menu.IsTraveling || menu.UtilitiesOpen) return false;
             bool fromHome = held && !menu.HasPanel;
             if (!fromHome && (!Editing || !menu.IsPlacementOpen || tool < 0)) return false;
             int index = NearestDecoration(direction);
@@ -183,7 +183,7 @@ namespace Mote.Planet
                     Buttons();
                     return;
                 }
-                var item = new PlanetItem { kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
+                var item = new PlanetItem { id=System.Guid.NewGuid().ToString(), kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
                 RememberEdit(model.Items.Count);
                 lastPlaced = model.Items.Count;
                 model.Items.Add(item);
@@ -227,7 +227,7 @@ namespace Mote.Planet
             PreviewSky(model.PreviousSky);
             model.PreviousItems=null;
             lastPlaced = lastPlaced == model.UndoItem && model.UndoItem < model.Items.Count ? model.UndoItem : -1;
-            view.RebuildPlaced(model.Items);
+            view.RebuildPlaced(model.Items, Visiting);
             Buttons();
         }
         public void SaveLayout() => menu.Run(async () =>
@@ -253,7 +253,7 @@ namespace Mote.Planet
             PreviewSky(menu.CurrentPlanet.sky);
             model.PreviousItems = null;
             lastPlaced = -1;
-            view.RebuildPlaced(model.Items);
+            view.RebuildPlaced(model.Items, Visiting);
         }
     }
 }

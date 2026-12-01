@@ -10,12 +10,12 @@ namespace Mote.Planet
 {
     [Serializable] public struct PlanetItem
     {
-        public string kind, giftFrom;
+        public string id, kind, giftFrom;
         public int yaw;
         public float x, y, z;
         public Vector3 Direction => new Vector3(x,y,z);
     }
-    [Serializable] public class PlanetNote { public long seq; public string id, author, text; }
+    [Serializable] public class PlanetNote { public long seq; public string id, author, text; public PlanetItem place; }
     [Serializable] public class PlanetData
     {
         public string owner;
@@ -65,7 +65,7 @@ namespace Mote.Planet
         private static void Reset() { Endpoint = null; SetLogin(null); OwnPlanet = null; }
         [Serializable] private class Gift { public int revision, slot; }
         [Serializable] private class Layout { public int revision, sky, terrain; public PlanetItem[] items; }
-        [Serializable] private class Note { public string id, text; }
+        [Serializable] private class Note { public string id, text, placeId; }
 
         internal static async Task<string> Send(string path, string method, string body = null)
         {
@@ -114,7 +114,7 @@ namespace Mote.Planet
         internal static Task LeaveGift(string owner, int revision, int slot) =>
             Send(Uri.EscapeDataString(owner)+"/gifts", "POST", JsonUtility.ToJson(new Gift { revision=revision, slot=slot }));
         internal static Task DeleteNote(long seq) => Send("me/notes/"+seq,"DELETE");
-        internal static Task Write(string owner, string id, string text) =>
-            Send(Uri.EscapeDataString(owner)+"/notes","POST", JsonUtility.ToJson(new Note { id=id, text=text }));
+        internal static Task Write(string owner, string id, string text, string placeId) =>
+            Send(Uri.EscapeDataString(owner)+"/notes","POST", JsonUtility.ToJson(new Note { id=id, text=text, placeId=placeId }));
     }
 }

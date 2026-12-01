@@ -102,7 +102,9 @@ namespace Mote.Planet
 
         internal void FrameSelection(int index, bool moving)
         {
-            Transform model = index >= 0 && index < placed.childCount ? placed.GetChild(index) : null;
+            Transform model = globe.FocusedDecoration;
+            bool editing = !model;
+            if (editing && index >= 0 && index < placed.childCount) model = placed.GetChild(index);
             if (model != framedModel || (!model && selectionMeshes.Count > 0))
             {
                 framedModel = model;
@@ -112,27 +114,20 @@ namespace Mote.Planet
             bool visible = model && selectionMeshes.Count > 0 && !SystemUI.PopupCapturesInput &&
                 Vector3.Dot(model.position - globe.transform.position, planetCamera.transform.position - model.position) > 0f;
             var parent = (RectTransform)selectionFrame.parent;
-            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            Rect screenBounds = default;
+            if (visible) visible = PlanetView.TryGetScreenBounds(selectionMeshes, planetCamera, out screenBounds);
             if (visible)
             {
-                foreach (var mesh in selectionMeshes)
-                {
-                    var bounds = mesh.localBounds;
-                    for (int i = 0; i < 8; i++)
-                    {
-                        var corner = new Vector3((i & 1) == 0 ? bounds.min.x : bounds.max.x,
-                            (i & 2) == 0 ? bounds.min.y : bounds.max.y, (i & 4) == 0 ? bounds.min.z : bounds.max.z);
-                        var screen = planetCamera.WorldToScreenPoint(mesh.transform.TransformPoint(corner));
-                        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var point);
-                        min = Vector2.Min(min, point);
-                        max = Vector2.Max(max, point);
-                    }
-                }
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenBounds.min, null, out var min);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenBounds.max, null, out var max);
                 var safe = Screen.safeArea;
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.min, null, out var low);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, safe.max, null, out var high);
-                var bar = (RectTransform)placement.transform;
-                low.y = Mathf.Max(low.y, parent.InverseTransformPoint(bar.TransformPoint(new Vector3(0, bar.rect.yMax))).y);
+                if (editing)
+                {
+                    var bar = (RectTransform)placement.transform;
+                    low.y = Mathf.Max(low.y, parent.InverseTransformPoint(bar.TransformPoint(new Vector3(0, bar.rect.yMax))).y);
+                }
                 var center = (min + max) * .5f;
                 visible = center.x >= low.x && center.x <= high.x && center.y >= low.y && center.y <= high.y;
                 if (visible)
@@ -147,11 +142,11 @@ namespace Mote.Planet
                 }
             }
             if (selectionFrame.gameObject.activeSelf != visible) selectionFrame.gameObject.SetActive(visible);
-            bool toolsVisible = visible && !moving;
+            bool toolsVisible = visible && editing && !moving;
             if (selectionTools.gameObject.activeSelf != toolsVisible) selectionTools.gameObject.SetActive(toolsVisible);
         }
 
-        internal void RebuildPlaced(List<PlanetItem> items)
+        internal void RebuildPlaced(List<PlanetItem> items, bool visiting)
         {
             while (placed.childCount > 0)
             {
@@ -160,7 +155,7 @@ namespace Mote.Planet
                 child.SetParent(null);
                 Destroy(child.gameObject);
             }
-            foreach (var item in items) Draw(item);
+            foreach (var item in items) catalog.Draw(item, globe, placed, visiting);
         }
         internal void Draw(PlanetItem item) => catalog.Draw(item, globe, placed);
 

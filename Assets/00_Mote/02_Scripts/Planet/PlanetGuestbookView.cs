@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Mote.UI;
 using TMPro;
@@ -11,26 +12,79 @@ namespace Mote.Planet
     {
         [SerializeField] private TMP_InputField message;
         [SerializeField] private MobileButton send;
+        [SerializeField] private TMP_InputField placeMessage;
+        [SerializeField] private MobileButton placeSend;
+        [SerializeField] private TMP_Text placeHeading;
+        [SerializeField] private Image placePreview;
         [SerializeField] private TMP_Text noteList;
         [SerializeField] private Image emptySurface;
         [SerializeField] private GuestbookEntry noteTemplate;
         [SerializeField] private ScrollRect noteScroll;
+        [SerializeField] private TMP_Text placeBubbleText;
+        [SerializeField] private CanvasGroup placeBubble;
         private readonly List<GuestbookEntry> cards = new();
 
-        internal string Message => message.text;
-        internal void ClearMessage() => message.text = string.Empty;
+        internal string ReadMessage(bool attached) => (attached ? placeMessage : message).text;
+        internal void ClearMessage(bool attached) => (attached ? placeMessage : message).text = "";
+
+        internal void ComposeAt(PlanetDecorationCatalog.Decoration decoration, bool samePlace)
+        {
+            if (!samePlace) placeMessage.text = "";
+            placePreview.sprite = decoration.preview;
+            placeHeading.text = decoration.displayName + "에 인사 남기기";
+            placeMessage.ActivateInputField();
+        }
 
         internal void RefreshSend()
         {
             send.SetAvailable(PlanetApi.Player != null && !string.IsNullOrWhiteSpace(message.text));
+            placeSend.SetAvailable(PlanetApi.Player != null && !string.IsNullOrWhiteSpace(placeMessage.text));
         }
 
-        internal void Initialize() => message.onValueChanged.AddListener(_ => RefreshSend());
+        internal void Initialize()
+        {
+            message.onValueChanged.AddListener(_ => RefreshSend());
+            placeMessage.onValueChanged.AddListener(_ => RefreshSend());
+        }
+
+        internal IEnumerator DisplayBubble(string note, Vector3? direction, PlanetView globe, Func<bool> stillHere)
+        {
+            if (!direction.HasValue)
+            {
+                placeBubble.gameObject.SetActive(false);
+                while (!globe.AtOverview)
+                {
+                    if (!stillHere() || !globe.OverviewRequested) yield break;
+                    yield return null;
+                }
+            }
+            if (!stillHere()) yield break;
+            var rect = (RectTransform)placeBubble.transform;
+            var parent = (RectTransform)rect.parent;
+            placeBubble.gameObject.SetActive(true);
+            placeBubbleText.text = note;
+            float limit = Mathf.Min(480f, parent.rect.width * .72f);
+            float width = Mathf.Clamp(placeBubbleText.GetPreferredValues(note).x, 56f, limit);
+            float height = placeBubbleText.GetPreferredValues(note, width + 1f, float.PositiveInfinity).y;
+            rect.sizeDelta = new Vector2(width + 42f, height + 28f);
+            float duration = Mathf.Clamp(2.6f + note.Length * .045f, 3f, 6f);
+            for (float time = 0; time < duration && stillHere(); time += Time.unscaledDeltaTime)
+            {
+                bool visible = globe.TryNoteScreenPoint(direction, out var screen);
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var point);
+                point.x = Mathf.Clamp(point.x, parent.rect.xMin + rect.rect.width / 2, parent.rect.xMax - rect.rect.width / 2);
+                rect.localPosition = point + Vector2.up * 34f;
+                float fadeIn = (time - (direction.HasValue ? .18f : 0f)) / .18f;
+                placeBubble.alpha = visible ? Mathf.Clamp01(Mathf.Min(fadeIn, (duration - time) / .25f)) : 0f;
+                yield return null;
+            }
+            placeBubble.gameObject.SetActive(false);
+        }
 
         internal void ResetScroll() => noteScroll.verticalNormalizedPosition = 1f;
 
         internal void Render(PlanetNote[] notes, LocalPost[] pending, string owner,
-            Action<string> visit, Action<long> delete, Action<LocalPost> retry)
+            Action<string> visit, Action<long> delete, Action<LocalPost> retry, Action<PlanetNote> focus, PlanetDecorationCatalog catalog)
         {
             bool empty = notes.Length == 0;
             if (emptySurface) emptySurface.enabled = empty;
@@ -40,7 +94,8 @@ namespace Mote.Planet
             {
                 if (i == cards.Count) cards.Add(Instantiate(noteTemplate, noteScroll.content, false));
                 var post = i < pending.Length ? pending[i] : null;
-                cards[i].Bind(notes[i], owner, visit, delete, post?.failed == true ? () => retry(post) : null);
+                string place = string.IsNullOrEmpty(notes[i].place.id) ? null : catalog.NameOf(notes[i].place.kind);
+                cards[i].Bind(notes[i], owner, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place);
                 cards[i].gameObject.SetActive(true);
             }
             for (int i = notes.Length; i < cards.Count; i++) cards[i].gameObject.SetActive(false);
