@@ -16,10 +16,6 @@ namespace Mote.UI
             settings.TryGetComponent<UiPanelReveal>(out var reveal);
             settingsReveal = reveal;
         }
-        [SerializeField] private SceneScreen screen;
-
-        private void OnEnable() => screen.BackHandler = CloseTopPopup;
-        private void OnDisable() => screen.BackHandler = null;
 
         public bool CloseTopPopup()
         {

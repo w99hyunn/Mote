@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -16,45 +15,25 @@ namespace Mote.Planet
     internal sealed class PlanetFavorites
     {
         [Serializable] private sealed class Page { public PlanetFavorite[] planets; }
-        [Serializable] private sealed class Import { public string[] playerIds; }
 
         private readonly string owner;
-        private List<PlanetFavorite> confirmed;
+        private List<PlanetFavorite> confirmed = new();
         private readonly List<PlanetFavorite> visible = new();
         private readonly List<(PlanetFavorite planet, bool selected)> pending = new();
         private Task lastRequest = Task.CompletedTask;
         private Task refreshing;
 
-        internal PlanetFavorites(string player, PlanetFavorite[] entries)
-        {
-            owner = player;
-            confirmed = new List<PlanetFavorite>(entries ?? Array.Empty<PlanetFavorite>());
-            Rebuild();
-        }
+        internal PlanetFavorites(string player) => owner = player;
+        internal bool HasSnapshot { get; private set; }
 
         internal IReadOnlyList<PlanetFavorite> Planets => visible;
         internal bool Contains(string id) => visible.Exists(planet => planet.playerId == id);
 
-        private static string LegacyKey(string player) => "Mote.PlanetFavorites." + player;
-
-        internal static string LegacyPayload(string player)
+        internal async Task Preload()
         {
-            if (!PlayerPrefs.HasKey(LegacyKey(player))) return null;
-            try
-            {
-                var page = JsonUtility.FromJson<Page>(PlayerPrefs.GetString(LegacyKey(player)));
-                if (page?.planets == null) return null;
-                var ids = page.planets.Where(p => !string.IsNullOrEmpty(p?.playerId))
-                    .Select(p => p.playerId).Distinct().ToArray();
-                return JsonUtility.ToJson(new Import { playerIds = ids });
-            }
-            catch (ArgumentException) { return null; }
-        }
-
-        internal static void FinishImport(string player)
-        {
-            PlayerPrefs.DeleteKey(LegacyKey(player));
-            PlayerPrefs.Save();
+            try { await Reload(); }
+            catch (OperationCanceledException) { }
+            catch (Exception error) { Debug.LogWarning("즐겨찾기 동기화 실패: " + error.GetType().Name); }
         }
 
         internal Task Reload()
@@ -65,6 +44,7 @@ namespace Mote.Planet
                     var page = JsonUtility.FromJson<Page>(await PlanetApi.Send("me/favorites", "GET"));
                     if (page?.planets == null) throw new InvalidOperationException("즐겨찾기를 불러오지 못했어요.");
                     confirmed = new List<PlanetFavorite>(page.planets);
+                    HasSnapshot = true;
                     Rebuild();
                 });
             return refreshing;
