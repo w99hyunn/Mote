@@ -11,9 +11,15 @@ namespace DoHwa.UI
         [SerializeField] private Button[] previous, next;
         [SerializeField] private Button apply, revert;
         private int draft;
+        private CanvasGroup applyVisual, revertVisual;
 
         private void Awake()
         {
+            apply.TryGetComponent<CanvasGroup>(out var applyGroup);
+            revert.TryGetComponent<CanvasGroup>(out var revertGroup);
+            applyVisual = applyGroup;
+            revertVisual = revertGroup;
+
             for (int i = 0; i < values.Length; i++)
             {
                 int bit = 1 << i;
@@ -41,8 +47,8 @@ namespace DoHwa.UI
                 values[i].alpha = available ? 1f : 0.5f;
             }
             apply.interactable = revert.interactable = draft != MobileDevicePush.Options;
-            apply.GetComponent<CanvasGroup>().alpha = apply.interactable ? 1f : 0.55f;
-            revert.GetComponent<CanvasGroup>().alpha = revert.interactable ? 1f : 0.55f;
+            applyVisual.alpha = apply.interactable ? 1f : 0.55f;
+            revertVisual.alpha = revert.interactable ? 1f : 0.55f;
         }
     }
 }

@@ -14,7 +14,7 @@ namespace DoHwa.Planet
         [SerializeField] private PlanetView globe;
         [SerializeField] private PlanetDecorationCatalog catalog;
         [SerializeField] private Transform placed;
-        [SerializeField] private GameObject dock, utilities, shade, decorate, visit, journal, placement;
+        [SerializeField] private UiPanelReveal dock, utilities, shade, decorate, visit, journal, placement;
         [SerializeField] private TMP_Text header, placementHint, noteList, address;
         [SerializeField] private TMP_InputField destination, message;
         [SerializeField] private Button save, remove, send, travel, copy, home, editButton;
@@ -22,10 +22,10 @@ namespace DoHwa.Planet
         [SerializeField] private GuestbookEntry noteTemplate;
         [SerializeField] private ScrollRect noteScroll;
         private readonly List<GuestbookEntry> noteCards = new();
-        [SerializeField] private GameObject[] shelves;
+        [SerializeField] private UiPanelReveal[] shelves;
         [SerializeField] private Button[] shelfTabs, giftChoices;
         [SerializeField] private TMP_Text dockAction, giftHint;
-        [SerializeField] private GameObject giftSheet, utilityToggle;
+        [SerializeField] private UiPanelReveal giftSheet, utilityToggle;
         private readonly List<PlanetItem> draft = new();
         private PlanetData data = new();
         private bool busy, editing;
@@ -54,7 +54,8 @@ namespace DoHwa.Planet
         [SerializeField] private Image[] dockSelections, dockGlyphs, shelfSelections, shelfGlyphs;
         [SerializeField] private Color selectedInk, idleInk;
         private int tool, selectedShelf;
-        private GameObject currentPanel;
+        private UiPanelReveal currentPanel;
+        [SerializeField] private UiPanelReveal socialPanel;
         private bool utilitiesOpen;
         private readonly MessageOutbox noteOutbox = new();
         private int noteRead;
@@ -158,7 +159,7 @@ namespace DoHwa.Planet
             destination.onDeselect.AddListener(_ => { destination.readOnly = true; destination.ForceLabelUpdate(); });
             destination.onValueChanged.AddListener(_ => Buttons());
             message.onValueChanged.AddListener(_ => Buttons());
-            utilities.SetActive(false);
+            utilities.gameObject.SetActive(false);
             SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             Shelf(0);
             Buttons();
@@ -351,11 +352,9 @@ namespace DoHwa.Planet
         }
         private void Draw(PlanetItem item) => catalog.Draw(item, globe, placed);
 
-        private static void Availability(Button button, bool available)
-        {
-            button.interactable = available;
-            button.GetComponent<CanvasGroup>().alpha = available || button is MobileButton { IsWorking: true } ? 1f : .54f;
-        }
+        private static void Availability(Button button, bool available) =>
+            ((MobileButton)button).SetAvailable(available);
+
         private void Buttons()
         {
             Availability(editButton, !busy);
@@ -386,11 +385,11 @@ namespace DoHwa.Planet
             Availability(send, PlanetApi.Player != null && !string.IsNullOrWhiteSpace(message.text));
         }
         [SerializeField] private PlanetSocial social;
-        public void OpenFriends() { if (globe.TravelProgress.HasValue) return; Show(social.gameObject); social.Open(false); }
-        public void OpenChats() { if (globe.TravelProgress.HasValue) return; Show(social.gameObject); social.Open(true); }
+        public void OpenFriends() { if (globe.TravelProgress.HasValue) return; Show(socialPanel); social.Open(false); }
+        public void OpenChats() { if (globe.TravelProgress.HasValue) return; Show(socialPanel); social.Open(true); }
         public void VisitPlayer(string id, string handle, Button source) => Load(id, handle, source);
 
-        private void Show(GameObject panel)
+        private void Show(UiPanelReveal panel)
         {
             EndGrab(false);
             ResetDockPress();
@@ -403,33 +402,32 @@ namespace DoHwa.Planet
             SetShown(utilityToggle, panel == null);
             SetShown(giftSheet, panel == giftSheet);
             SetShown(shade, panel != null && panel != placement);
-            if (panel == decorate && !decorate.activeSelf)
+            if (panel == decorate && !decorate.gameObject.activeSelf)
                 for (int i = 0; i < shelves.Length; i++)
-                    shelves[i].SetActive(i == selectedShelf);
+                    shelves[i].gameObject.SetActive(i == selectedShelf);
             SetShown(decorate, panel == decorate);
             SetShown(journal, panel == journal);
-            SetShown(social.gameObject,panel == social.gameObject);
+            SetShown(socialPanel,panel == socialPanel);
             SetShown(visit, panel == visit);
             SetShown(placement, panel == placement);
             Buttons();
         }
 
-        private static async void SetShown(GameObject target, bool shown)
+        private static async void SetShown(UiPanelReveal reveal, bool shown)
         {
+            var target = reveal.gameObject;
             if (!target.activeInHierarchy)
             {
                 target.SetActive(shown);
                 return;
             }
-            var reveal = target.GetComponent<UiPanelReveal>();
             if (shown)
             {
                 if (reveal.IsLeaving) reveal.Replay();
                 return;
             }
             if (reveal.IsLeaving) return;
-            var group = target.GetComponent<CanvasGroup>();
-            group.interactable = false;
+            reveal.StopInteraction();
             await reveal.HideAsync();
             if (target && reveal.IsClosed) target.SetActive(false);
         }
@@ -445,7 +443,7 @@ namespace DoHwa.Planet
             for (int i=0; i<shelves.Length; i++)
             {
                 if (i == index || selectedShelf == i) SetShown(shelves[i], i == index);
-                else shelves[i].SetActive(false);
+                else shelves[i].gameObject.SetActive(false);
 
             }
             SetTab(shelfSelections, shelfGlyphs, idleInk, index);
@@ -623,7 +621,7 @@ namespace DoHwa.Planet
         {
             yield return new WaitForSecondsRealtime(.4f);
             dockHold = null;
-            if (!dock.activeInHierarchy || currentPanel != null || busy || SystemUI.PopupCapturesInput) yield break;
+            if (!dock.gameObject.activeInHierarchy || currentPanel != null || busy || SystemUI.PopupCapturesInput) yield break;
             dockPreview = index;
             SetTab(dockSelections, dockGlyphs, selectedInk, index);
             dockAnimator.Play("Expand" + index, 0, 0);

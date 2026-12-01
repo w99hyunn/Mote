@@ -481,6 +481,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 38331129}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &38331131
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2321,6 +2322,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 165560549}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &165560547
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3564,6 +3566,7 @@ MonoBehaviour:
   - {fileID: 2017120371}
   - {fileID: 1336779024}
   - {fileID: 1125489131}
+  visualGroup: {fileID: 277069867}
 --- !u!111 &277069863
 Animation:
   m_ObjectHideFlags: 0
@@ -4276,6 +4279,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 300742971}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &300742975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4813,7 +4817,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1729143514}
+  - {fileID: 1671577494}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -4878,6 +4882,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 372680593}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &372680595
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5164,6 +5169,83 @@ MonoBehaviour:
   pressFeedback: {fileID: 378618670}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
+--- !u!74 &379753231
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &388189352
 GameObject:
   m_ObjectHideFlags: 0
@@ -5609,6 +5691,7 @@ MonoBehaviour:
   progress: {fileID: 35460173}
   progressContent:
   - {fileID: 1987100315}
+  visualGroup: {fileID: 0}
 --- !u!114 &403796975
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7626,7 +7709,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1452759499}
+  - {fileID: 1268738890}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -7691,6 +7774,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 539019612}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &539019614
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9651,6 +9735,82 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
+--- !u!74 &651657130
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &652487185
 GameObject:
   m_ObjectHideFlags: 0
@@ -11525,6 +11685,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 774211643}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &774211647
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11893,7 +12054,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1272055317}
+  - {fileID: 1645536402}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -11958,6 +12119,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 805735779}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &805735781
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12276,6 +12438,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 823183326}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!111 &823183326
 Animation:
   m_ObjectHideFlags: 0
@@ -12627,6 +12790,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 830866281}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &830866283
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12914,6 +13078,7 @@ MonoBehaviour:
   - {fileID: 931419632}
   - {fileID: 181084648}
   - {fileID: 283222957}
+  visualGroup: {fileID: 848433961}
 --- !u!1 &865144292
 GameObject:
   m_ObjectHideFlags: 0
@@ -13821,6 +13986,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 895589440}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &895589442
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15129,82 +15295,6 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!74 &1017768436
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1019313339
 GameObject:
   m_ObjectHideFlags: 0
@@ -17488,6 +17578,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1124375235}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1124375239
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17739,6 +17830,82 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1145650903}
   m_CullTransparentMesh: 1
+--- !u!74 &1157139076
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &1158680647
 GameObject:
   m_ObjectHideFlags: 0
@@ -17956,6 +18123,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1164200802}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1164200806}
 --- !u!111 &1164200802
 Animation:
   m_ObjectHideFlags: 0
@@ -18369,6 +18537,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1170968117}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!111 &1170968117
 Animation:
   m_ObjectHideFlags: 0
@@ -19175,6 +19344,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1204153244}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &1218879939
 GameObject:
   m_ObjectHideFlags: 0
@@ -19470,6 +19640,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1219461149}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &1221059605
 GameObject:
   m_ObjectHideFlags: 0
@@ -19550,6 +19721,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1221059607}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1221059611}
 --- !u!111 &1221059607
 Animation:
   m_ObjectHideFlags: 0
@@ -20264,6 +20436,7 @@ MonoBehaviour:
   progressContent:
   - {fileID: 1364919202}
   - {fileID: 1766608149}
+  visualGroup: {fileID: 1252144487}
 --- !u!225 &1252144487
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -20357,6 +20530,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1258933086}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1258933090}
 --- !u!111 &1258933086
 Animation:
   m_ObjectHideFlags: 0
@@ -20369,7 +20543,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1017768436}
+  - {fileID: 651657130}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -20513,7 +20687,7 @@ MeshRenderer:
   m_CorrespondingSourceObject: {fileID: 1545518582266152927, guid: 11535895724efc44880eaa6a9ccd3f93, type: 3}
   m_PrefabInstance: {fileID: 82061052}
   m_PrefabAsset: {fileID: 0}
---- !u!74 &1272055317
+--- !u!74 &1268738890
 AnimationClip:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -20670,6 +20844,7 @@ MonoBehaviour:
   progressContent:
   - {fileID: 1231528880}
   - {fileID: 1560495477}
+  visualGroup: {fileID: 0}
 --- !u!111 &1286722129
 Animation:
   m_ObjectHideFlags: 0
@@ -20992,82 +21167,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -310}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!74 &1328817537
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1330451365
 GameObject:
   m_ObjectHideFlags: 0
@@ -21423,82 +21522,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!74 &1352448813
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1364919200
 GameObject:
   m_ObjectHideFlags: 0
@@ -21729,6 +21752,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1378244128}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &1383495737
 GameObject:
   m_ObjectHideFlags: 0
@@ -22168,6 +22192,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1389092369}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1389092371
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23201,6 +23226,7 @@ MonoBehaviour:
   progressContent:
   - {fileID: 76803622}
   - {fileID: 2051558632}
+  visualGroup: {fileID: 1446629626}
 --- !u!225 &1446629626
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -23213,82 +23239,6 @@ CanvasGroup:
   m_Interactable: 1
   m_BlocksRaycasts: 1
   m_IgnoreParentGroups: 0
---- !u!74 &1452759499
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1453406390
 GameObject:
   m_ObjectHideFlags: 0
@@ -23403,6 +23353,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1453406397}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1453406395
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23661,6 +23612,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1488880491}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1488880495}
 --- !u!111 &1488880491
 Animation:
   m_ObjectHideFlags: 0
@@ -23862,6 +23814,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1504574812}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1504574810
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24510,6 +24463,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1548855102}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1548855106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -25113,7 +25067,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1328817537}
+  - {fileID: 1157139076}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -25178,6 +25132,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1566530324}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1566530326
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26361,6 +26316,82 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1638937192}
   m_CullTransparentMesh: 1
+--- !u!74 &1645536402
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &1645909560
 GameObject:
   m_ObjectHideFlags: 0
@@ -26475,6 +26506,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1645909567}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1645909565
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -26586,7 +26618,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
-  - {fileID: 1352448813}
+  - {fileID: 379753231}
   m_WrapMode: 0
   m_PlayAutomatically: 0
   m_AnimatePhysics: 0
@@ -26651,6 +26683,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1659140120}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &1659140122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27041,6 +27074,82 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1661836327}
   m_CullTransparentMesh: 1
+--- !u!74 &1671577494
+AnimationClip:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Hold
+  serializedVersion: 8
+  m_Legacy: 1
+  m_Compressed: 0
+  m_UseHighQualityCurve: 1
+  m_RotationCurves: []
+  m_CompressedRotationCurves: []
+  m_EulerCurves: []
+  m_PositionCurves: []
+  m_ScaleCurves:
+  - curve:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: {x: 1, y: 1, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      - serializedVersion: 3
+        time: 0.06666667
+        value: {x: 0.92, y: 0.92, z: 1}
+        inSlope: {x: 0, y: 0, z: 0}
+        outSlope: {x: 0, y: 0, z: 0}
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: {x: 0, y: 0, z: 0.33333334}
+        outWeight: {x: 0, y: 0, z: 0.33333334}
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    path: 
+  m_FloatCurves: []
+  m_PPtrCurves: []
+  m_SampleRate: 60
+  m_WrapMode: 1
+  m_Bounds:
+    m_Center: {x: 0, y: 0, z: 0}
+    m_Extent: {x: 0, y: 0, z: 0}
+  m_ClipBindingConstant:
+    genericBindings: []
+    pptrCurveMapping: []
+  m_AnimationClipSettings:
+    serializedVersion: 2
+    m_AdditiveReferencePoseClip: {fileID: 0}
+    m_AdditiveReferencePoseTime: 0
+    m_StartTime: 0
+    m_StopTime: 1
+    m_OrientationOffsetY: 0
+    m_Level: 0
+    m_CycleOffset: 0
+    m_HasAdditiveReferencePose: 0
+    m_LoopTime: 0
+    m_LoopBlend: 0
+    m_LoopBlendOrientation: 0
+    m_LoopBlendPositionY: 0
+    m_LoopBlendPositionXZ: 0
+    m_KeepOriginalOrientation: 0
+    m_KeepOriginalPositionY: 1
+    m_KeepOriginalPositionXZ: 0
+    m_HeightFromFeet: 0
+    m_Mirror: 0
+  m_EditorCurves: []
+  m_EulerEditorCurves: []
+  m_HasGenericRootTransform: 0
+  m_HasMotionFloatCurves: 0
+  m_Events: []
 --- !u!1 &1671888352
 GameObject:
   m_ObjectHideFlags: 0
@@ -27669,82 +27778,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1726803655}
   m_CullTransparentMesh: 1
---- !u!74 &1729143514
-AnimationClip:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_Name: Hold
-  serializedVersion: 8
-  m_Legacy: 1
-  m_Compressed: 0
-  m_UseHighQualityCurve: 1
-  m_RotationCurves: []
-  m_CompressedRotationCurves: []
-  m_EulerCurves: []
-  m_PositionCurves: []
-  m_ScaleCurves:
-  - curve:
-      serializedVersion: 2
-      m_Curve:
-      - serializedVersion: 3
-        time: 0
-        value: {x: 1, y: 1, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      - serializedVersion: 3
-        time: 0.06666667
-        value: {x: 0.92, y: 0.92, z: 1}
-        inSlope: {x: 0, y: 0, z: 0}
-        outSlope: {x: 0, y: 0, z: 0}
-        tangentMode: 0
-        weightedMode: 0
-        inWeight: {x: 0, y: 0, z: 0.33333334}
-        outWeight: {x: 0, y: 0, z: 0.33333334}
-      m_PreInfinity: 2
-      m_PostInfinity: 2
-      m_RotationOrder: 4
-    path: 
-  m_FloatCurves: []
-  m_PPtrCurves: []
-  m_SampleRate: 60
-  m_WrapMode: 1
-  m_Bounds:
-    m_Center: {x: 0, y: 0, z: 0}
-    m_Extent: {x: 0, y: 0, z: 0}
-  m_ClipBindingConstant:
-    genericBindings: []
-    pptrCurveMapping: []
-  m_AnimationClipSettings:
-    serializedVersion: 2
-    m_AdditiveReferencePoseClip: {fileID: 0}
-    m_AdditiveReferencePoseTime: 0
-    m_StartTime: 0
-    m_StopTime: 1
-    m_OrientationOffsetY: 0
-    m_Level: 0
-    m_CycleOffset: 0
-    m_HasAdditiveReferencePose: 0
-    m_LoopTime: 0
-    m_LoopBlend: 0
-    m_LoopBlendOrientation: 0
-    m_LoopBlendPositionY: 0
-    m_LoopBlendPositionXZ: 0
-    m_KeepOriginalOrientation: 0
-    m_KeepOriginalPositionY: 1
-    m_KeepOriginalPositionXZ: 0
-    m_HeightFromFeet: 0
-    m_Mirror: 0
-  m_EditorCurves: []
-  m_EulerEditorCurves: []
-  m_HasGenericRootTransform: 0
-  m_HasMotionFloatCurves: 0
-  m_Events: []
 --- !u!1 &1735354921
 GameObject:
   m_ObjectHideFlags: 0
@@ -28703,6 +28736,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1775944574}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1775944573}
 --- !u!1 &1783341943
 GameObject:
   m_ObjectHideFlags: 0
@@ -28783,6 +28817,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1783341945}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 1783341949}
 --- !u!111 &1783341945
 Animation:
   m_ObjectHideFlags: 0
@@ -30757,6 +30792,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 1906118052}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &1921233729
 GameObject:
   m_ObjectHideFlags: 0
@@ -31785,6 +31821,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 2009706117}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &2009706121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33203,6 +33240,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 2078646227}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!114 &2078646231
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33520,6 +33558,7 @@ MonoBehaviour:
   - {fileID: 1180065272}
   - {fileID: 1230048994}
   - {fileID: 2029064756}
+  visualGroup: {fileID: 2092361475}
 --- !u!111 &2092361471
 Animation:
   m_ObjectHideFlags: 0
@@ -33739,13 +33778,13 @@ MonoBehaviour:
   globe: {fileID: 82061054}
   catalog: {fileID: 11400000, guid: 7077548b0cd50704baf9b57bdffefa6b, type: 2}
   placed: {fileID: 1054876965}
-  dock: {fileID: 894888180}
-  utilities: {fileID: 477781007}
-  shade: {fileID: 883921505}
-  decorate: {fileID: 1416678684}
-  visit: {fileID: 1866638439}
-  journal: {fileID: 1692181636}
-  placement: {fileID: 1330451365}
+  dock: {fileID: 894888184}
+  utilities: {fileID: 477781009}
+  shade: {fileID: 883921509}
+  decorate: {fileID: 1416678688}
+  visit: {fileID: 1866638443}
+  journal: {fileID: 1692181640}
+  placement: {fileID: 1330451369}
   header: {fileID: 1608795396}
   placementHint: {fileID: 967520906}
   noteList: {fileID: 2132705650}
@@ -33763,11 +33802,11 @@ MonoBehaviour:
   noteTemplate: {fileID: 1439399980}
   noteScroll: {fileID: 2125407406}
   shelves:
-  - {fileID: 1549313225}
-  - {fileID: 63917324}
-  - {fileID: 1383495737}
-  - {fileID: 18053969}
-  - {fileID: 182395480}
+  - {fileID: 1549313227}
+  - {fileID: 63917326}
+  - {fileID: 1383495739}
+  - {fileID: 18053971}
+  - {fileID: 182395482}
   shelfTabs:
   - {fileID: 1548855105}
   - {fileID: 1124375238}
@@ -33779,8 +33818,8 @@ MonoBehaviour:
   - {fileID: 1446629625}
   dockAction: {fileID: 1962876446}
   giftHint: {fileID: 827094679}
-  giftSheet: {fileID: 1386582019}
-  utilityToggle: {fileID: 732589223}
+  giftSheet: {fileID: 1386582023}
+  utilityToggle: {fileID: 732589225}
   rotate: {fileID: 2110228366}
   undo: {fileID: 1783341944}
   placementUndo: {fileID: 1775944577}
@@ -33830,6 +33869,7 @@ MonoBehaviour:
   - {fileID: 588849151}
   selectedInk: {r: 0.356863, g: 0.290196, b: 0.207843, a: 1}
   idleInk: {r: 0.968627, g: 0.956863, b: 0.854902, a: 1}
+  socialPanel: {fileID: 684346154}
   screen: {fileID: 1854909557}
   hudFocus: {fileID: 1081586188}
   visitedHandle: {fileID: 1557004726}
@@ -33920,6 +33960,7 @@ MonoBehaviour:
   pressFeedback: {fileID: 2110228367}
   progress: {fileID: 0}
   progressContent: []
+  visualGroup: {fileID: 2110228371}
 --- !u!111 &2110228367
 Animation:
   m_ObjectHideFlags: 0

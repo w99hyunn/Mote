@@ -9,6 +9,13 @@ namespace DoHwa.UI
         [SerializeField] private Slider volume;
         [SerializeField] private Canvas[] underlayCanvases;
         private int transition;
+        private UiPanelReveal settingsReveal;
+
+        private void Awake()
+        {
+            settings.TryGetComponent<UiPanelReveal>(out var reveal);
+            settingsReveal = reveal;
+        }
         [SerializeField] private SceneScreen screen;
 
         private void OnEnable() => screen.BackHandler = CloseTopPopup;
@@ -24,20 +31,19 @@ namespace DoHwa.UI
             volume.SetValueWithoutNotify(AudioListener.volume);
             ++transition;
             foreach (var canvas in underlayCanvases) canvas.enabled = false;
-            if (settings.activeSelf) settings.GetComponent<UiPanelReveal>().Replay();
-            else settings.SetActive(true);
+            if (!settings.activeSelf) settings.SetActive(true);
+            else settingsReveal.Replay();
         }
 
         public void OpenNotices() => SystemUI.ShowNotices();
         public void OpenLanguage() => SystemUI.ShowLanguage();
-        public void CloseSettings() => ClosePanel(settings);
-        private async void ClosePanel(GameObject panel)
+        public async void CloseSettings()
         {
             int current = ++transition;
-            if(panel.TryGetComponent<UiPanelReveal>(out var reveal)) await reveal.HideAsync();
-            if(panel && current == transition)
+            await settingsReveal.HideAsync();
+            if(settings && current == transition)
             {
-                panel.SetActive(false);
+                settings.SetActive(false);
                 foreach(var canvas in underlayCanvases)canvas.enabled=true;
             }
         }

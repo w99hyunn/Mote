@@ -74,7 +74,8 @@ namespace DoHwa.UI
                 previous[i].onClick.AddListener(() => Change(row, -1));
                 next[i].onClick.AddListener(() => Change(row, 1));
             }
-            applyVisual = apply.GetComponent<CanvasGroup>();
+            apply.TryGetComponent<CanvasGroup>(out var group);
+            applyVisual = group;
             apply.onClick.AddListener(Apply);
             revert.onClick.AddListener(Revert);
             volume.onValueChanged.AddListener(SaveVolume);

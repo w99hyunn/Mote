@@ -517,7 +517,8 @@ namespace DoHwa.Planet
             label.richText=false;
             label.text=text;
             float width=Mathf.Max(240,content.rect.width-48);
-            row.GetComponent<LayoutElement>().preferredHeight=Mathf.Max(92,label.GetPreferredValues(text,width,Mathf.Infinity).y+28);
+            row.TryGetComponent<LayoutElement>(out var layout);
+            layout.preferredHeight=Mathf.Max(92,label.GetPreferredValues(text,width,Mathf.Infinity).y+28);
             if(click!=null) row.onClick.AddListener(()=>click());
             else row.enabled=false;
             row.gameObject.SetActive(true);
