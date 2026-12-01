@@ -19,6 +19,83 @@ namespace Mote.Planet
 
         internal void Refresh() => view.Refresh(menu.IsBusy, menu.IsVisiting, !string.IsNullOrEmpty(myHandle));
         internal void ClearVisitedHandle() => travel.ClearVisitedHandle();
+
+        private void RefreshFavorite()
+        {
+            var favorites = PlanetApi.Favorites;
+            bool available = favorites != null && !menu.IsTraveling && menu.IsVisiting && !string.IsNullOrEmpty(travel.VisitedHandle);
+            travel.SetFavorite(available, available && favorites.Contains(menu.CurrentPlanet.owner));
+            if (menu.IsVisitPanelOpen && favorites != null)
+                view.ShowFavorites(favorites.Planets, menu.CurrentPlanet.owner, VisitFavorite, false);
+        }
+
+        private async Task ReloadFavorites()
+        {
+            var favorites = PlanetApi.Favorites;
+            if (favorites == null) return;
+            try
+            {
+                await favorites.Reload();
+                if (this && favorites == PlanetApi.Favorites) RefreshFavorite();
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error) { Debug.LogWarning("즐겨찾기 동기화 실패: " + error.GetType().Name); }
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (focused && (menu.IsVisitPanelOpen || menu.IsVisiting)) _ = ReloadFavorites();
+        }
+
+        public void ToggleFavorite()
+        {
+            var favorites = PlanetApi.Favorites;
+            string handle = travel.VisitedHandle;
+            if (favorites == null || !menu.IsVisiting || menu.IsTraveling ||
+                SystemUI.PopupCapturesInput || string.IsNullOrEmpty(handle)) return;
+
+            string owner = menu.CurrentPlanet.owner;
+            if (favorites.Contains(owner))
+            {
+                SystemUI.Confirm("즐겨찾기 해제", $"{handle} 행성을 즐겨찾기에서 뺄까요?", "해제", () =>
+                {
+                    if (this && PlanetApi.Favorites == favorites && !menu.IsTraveling && menu.CurrentPlanet.owner == owner)
+                        ChangeFavorite(favorites, owner, handle, false);
+                });
+                return;
+            }
+            ChangeFavorite(favorites, owner, handle, true);
+        }
+
+        private async void ChangeFavorite(PlanetFavorites favorites, string owner, string handle, bool selected)
+        {
+            if (favorites.Contains(owner) == selected) return;
+            try
+            {
+                var save = favorites.Set(owner, handle, selected);
+                RefreshFavorite();
+                if (selected) travel.PlayFavoriteFlight();
+                await save;
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception)
+            {
+                if (!this || favorites != PlanetApi.Favorites) return;
+                social.ShowToast(selected ? "즐겨찾기에 추가하지 못했어요." : "즐겨찾기를 해제하지 못했어요.");
+                _ = ReloadFavorites();
+            }
+            finally
+            {
+                if (this && favorites == PlanetApi.Favorites) RefreshFavorite();
+            }
+        }
+
+        private void VisitFavorite(string id, Button source)
+        {
+            if (id == menu.CurrentPlanet.owner || menu.IsTraveling) return;
+            Load(id, source: source);
+        }
+
         public async void Open()
         {
             if (menu.IsTraveling) return;
@@ -26,6 +103,8 @@ namespace Mote.Planet
             myHandle = PlanetApi.MyProfile is { } identity ? "@" + identity.handle : null;
             view.ShowAddress(myHandle ?? (PlanetApi.Player == null ? "로그인 후 확인할 수 있어요" : ""));
             menu.ShowVisitPanel();
+            view.ShowFavorites(PlanetApi.Favorites?.Planets ?? Array.Empty<PlanetFavorite>(), menu.CurrentPlanet.owner, VisitFavorite);
+            _ = ReloadFavorites();
             if (PlanetApi.Player == null || myHandle != null) return;
             try
             {
@@ -72,6 +151,7 @@ namespace Mote.Planet
             }
             finally
             {
+                if (this) RefreshFavorite();
                 if (source) MobileButton.SetWorking(source, false);
             }
         });

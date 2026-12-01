@@ -12,6 +12,7 @@ namespace Mote.Planet
         [SerializeField] private TMP_InputField message;
         [SerializeField] private MobileButton send;
         [SerializeField] private TMP_Text noteList;
+        [SerializeField] private Image emptySurface;
         [SerializeField] private GuestbookEntry noteTemplate;
         [SerializeField] private ScrollRect noteScroll;
         private readonly List<GuestbookEntry> cards = new();
@@ -32,6 +33,7 @@ namespace Mote.Planet
             Action<string> visit, Action<long> delete, Action<LocalPost> retry)
         {
             bool empty = notes.Length == 0;
+            if (emptySurface) emptySurface.enabled = empty;
             noteList.gameObject.SetActive(empty);
             noteScroll.gameObject.SetActive(!empty);
             for (int i = 0; i < notes.Length; i++)

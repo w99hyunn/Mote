@@ -31,7 +31,14 @@ namespace Mote.Planet
         internal static SocialProfile MyProfile => Player != null && Identity?.playerId == Player ? Identity : null;
         internal static PlanetData OwnPlanet { get; private set; }
         internal static float HomeReadTime { get; private set; }
-        [Serializable] internal sealed class LoginProfile : SocialProfile { public string cacheKey; public bool needsHandle; }
+        [Serializable] internal sealed class LoginProfile : SocialProfile
+        {
+            public string cacheKey;
+            public bool needsHandle, importedFavorites;
+            public PlanetFavorite[] favorites;
+        }
+        private static PlanetFavorites favorites;
+        internal static PlanetFavorites Favorites => cachePlayer != null && cachePlayer == Player ? favorites : null;
         private static string cachePlayer, cacheKey;
 
         internal static void SetLogin(LoginProfile profile)
@@ -40,7 +47,12 @@ namespace Mote.Planet
             Identity = profile;
             cachePlayer = profile?.playerId;
             cacheKey = profile?.cacheKey;
-            if (profile != null) profile.cacheKey = null;
+            favorites = profile == null ? null : new PlanetFavorites(profile.playerId, profile.favorites);
+            if (profile != null)
+            {
+                profile.cacheKey = null;
+                if (profile.importedFavorites) PlanetFavorites.FinishImport(profile.playerId);
+            }
         }
 
         internal static ChatHistoryCache CreateHistoryCache(string player) =>
