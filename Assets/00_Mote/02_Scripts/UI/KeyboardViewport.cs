@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     internal static class KeyboardViewport
     {

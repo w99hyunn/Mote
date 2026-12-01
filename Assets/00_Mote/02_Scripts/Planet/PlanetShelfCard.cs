@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetShelfCard : MonoBehaviour
     {

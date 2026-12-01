@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Start Adventure Flow"
+Shader "Mote/UI/Start Adventure Flow"
 {
 Properties {
 [PerRendererData] _MainTex("Sprite",2D)="white"{}

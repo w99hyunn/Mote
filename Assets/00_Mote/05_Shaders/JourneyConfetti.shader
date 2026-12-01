@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Journey Confetti" {
+Shader "Mote/UI/Journey Confetti" {
 Properties {
 [PerRendererData] _MainTex("Sprite",2D)="white"{}
 _Clicked("Clicked",Float)=0

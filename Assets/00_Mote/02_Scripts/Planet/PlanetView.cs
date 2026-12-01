@@ -1,9 +1,9 @@
 using System;
-using DoHwa.UI;
+using Mote.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetView : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IBeginDragHandler, IDragHandler, IPointerClickHandler, IScrollHandler
     {

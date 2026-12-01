@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Main Background Stars"
+Shader "Mote/UI/Main Background Stars"
 {
     Properties
     {

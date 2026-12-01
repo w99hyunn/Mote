@@ -6,7 +6,7 @@ using Unity.Services.Core;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     [Serializable] public struct PlanetItem
     {

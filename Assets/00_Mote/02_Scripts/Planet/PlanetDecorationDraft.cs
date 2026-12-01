@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal sealed class PlanetDecorationDraft
     {

@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Field Menu Wash"
+Shader "Mote/UI/Field Menu Wash"
 {
     Properties
     {

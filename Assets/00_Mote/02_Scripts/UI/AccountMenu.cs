@@ -1,7 +1,7 @@
 using Unity.Services.Authentication;
 using UnityEngine;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class AccountMenu : MonoBehaviour
     {
@@ -23,11 +23,11 @@ namespace DoHwa.UI
         {
             if (Unity.Services.Core.UnityServices.State == Unity.Services.Core.ServicesInitializationState.Initialized)
             {
-                await DoHwa.Planet.MobileDevicePush.Logout();
+                await Mote.Planet.MobileDevicePush.Logout();
                 var auth = AuthenticationService.Instance;
                 if (auth.IsSignedIn) auth.SignOut(clearCredentials: auth.Profile != "guest" || PlayerPrefs.GetString(LastProviderKey) != "Guest");
             }
-            DoHwa.Planet.PlanetApi.SetLogin(null);
+            Mote.Planet.PlanetApi.SetLogin(null);
             PlayerPrefs.SetString(LastProviderKey, SignedOut);
             PlayerPrefs.Save();
             await SystemUI.LoadSceneAsync("Main");

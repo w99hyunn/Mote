@@ -87,7 +87,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -121,7 +121,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 3077362260283203295}
-        m_TargetAssemblyTypeName: DoHwa.UI.UiSceneTransition, Assembly-CSharp
+        m_TargetAssemblyTypeName: Mote.UI.UiSceneTransition, Assembly-CSharp
         m_MethodName: NextTip
         m_Mode: 0
         m_Arguments:
@@ -132,7 +132,10 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
-  feedbackVisual: {fileID: 5215643138162886147}
+  pressFeedback: {fileID: 0}
+  progress: {fileID: 0}
+  progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!1 &578419202205549071
 GameObject:
   m_ObjectHideFlags: 0
@@ -327,7 +330,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fec1bd7f72b879a4bade4728f7d49ad0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiSceneTransition
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiSceneTransition
   animator: {fileID: 6961248255902705502}
   progressMarks:
   - {fileID: 5380059807012712975}

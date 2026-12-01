@@ -1,9 +1,9 @@
 using System;
-using DoHwa.Planet;
+using Mote.Planet;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class TitlePlanetPreview : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IDragHandler, IScrollHandler, ICanvasRaycastFilter
     {

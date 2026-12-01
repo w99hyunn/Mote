@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     [RequireComponent(typeof(RectTransform), typeof(Image))]
     public sealed class MenuBackgroundParallax : MonoBehaviour

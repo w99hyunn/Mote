@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetTravelMotion : ScriptableObject
     {

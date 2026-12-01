@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class UiSceneTransition : MonoBehaviour
     {

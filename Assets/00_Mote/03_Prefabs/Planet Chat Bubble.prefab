@@ -522,7 +522,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4742a4d3a388daa45af1d1e054601d66, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.PlanetChatBubble
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetChatBubble
   line: {fileID: 6843131073336337098}
   bubble: {fileID: 8742648637286871149}
   message: {fileID: 8414770893928309681}
@@ -620,7 +620,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5a0bd6b11cb840d8853d4e88e4be018c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.MobileButton
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.MobileButton
   m_Navigation:
     m_Mode: 3
     m_WrapAround: 0
@@ -654,6 +654,9 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   pressFeedback: {fileID: 5330495035825645855}
+  progress: {fileID: 0}
+  progressContent: []
+  visualGroup: {fileID: 0}
 --- !u!111 &5330495035825645855
 Animation:
   m_ObjectHideFlags: 0

@@ -148,6 +148,10 @@ PrefabInstance:
       propertyPath: m_PixelsPerUnitMultiplier
       value: 4.6065574
       objectReference: {fileID: 0}
+    - target: {fileID: 5065595598415970035, guid: 4fd167768ef3a1542856a65bb45e3645, type: 3}
+      propertyPath: m_Animations.Array.size
+      value: 3
+      objectReference: {fileID: 0}
     - target: {fileID: 5127841856542387493, guid: 4fd167768ef3a1542856a65bb45e3645, type: 3}
       propertyPath: m_AnchoredPosition.x
       value: 32
@@ -205,4 +209,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93f7be488091e5e4c9459bf9188d2c20, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.UI.UiCapsuleSlice
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiCapsuleSlice

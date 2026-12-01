@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Main Island Water"
+Shader "Mote/UI/Main Island Water"
 {
     Properties
     {

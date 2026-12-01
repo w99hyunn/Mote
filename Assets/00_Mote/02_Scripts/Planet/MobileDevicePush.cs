@@ -8,7 +8,7 @@ using UnityEngine.Scripting;
 using System.Runtime.InteropServices;
 #endif
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal static class MobileDevicePush
     {

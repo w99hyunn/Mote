@@ -451,7 +451,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 48c0492ac1561904099c9cdbab84e2cc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.Planet.PlanetView
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetView
   viewCamera: {fileID: 0}
   terrain: {fileID: 1275961297189767552}
   groundSurface: {fileID: 2204544338263407521}

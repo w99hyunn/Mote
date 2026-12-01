@@ -1,6 +1,6 @@
 using System.Linq;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal sealed class PlanetGuestbookModel
     {

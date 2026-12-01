@@ -1,9 +1,9 @@
-using DoHwa.Planet;
+using Mote.Planet;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class NotificationSettingsPanel : MonoBehaviour
     {

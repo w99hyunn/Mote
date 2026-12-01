@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     internal sealed class PlanetSocialModel
     {

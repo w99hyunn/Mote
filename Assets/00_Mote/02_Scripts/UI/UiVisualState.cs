@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace DoHwa.UI
+namespace Mote.UI
 {
     [RequireComponent(typeof(Animator))]
     public sealed class UiVisualState : MonoBehaviour

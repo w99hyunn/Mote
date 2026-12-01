@@ -1,9 +1,9 @@
 using System;
-using DoHwa.UI;
+using Mote.UI;
 using TMPro;
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetGiftController : MonoBehaviour
     {

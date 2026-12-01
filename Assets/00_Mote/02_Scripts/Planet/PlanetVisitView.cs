@@ -1,10 +1,10 @@
-using DoHwa.UI;
+using Mote.UI;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     public sealed class PlanetVisitView : MonoBehaviour
     {

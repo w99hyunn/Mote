@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DoHwa.Planet
+namespace Mote.Planet
 {
     [CreateAssetMenu(menuName = "Mote/Planet Decoration Catalog")]
     public sealed class PlanetDecorationCatalog : ScriptableObject

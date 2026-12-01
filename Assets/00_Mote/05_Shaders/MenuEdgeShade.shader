@@ -1,4 +1,4 @@
-Shader "DoHwa/UI/Menu Edge Shade"
+Shader "Mote/UI/Menu Edge Shade"
 {
     Properties
     {

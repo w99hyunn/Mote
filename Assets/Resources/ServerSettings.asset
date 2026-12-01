@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9aaf56e81246c554d93f3e6522f2577c, type: 3}
   m_Name: ServerSettings
-  m_EditorClassIdentifier: Assembly-CSharp::DoHwa.ServerSettings
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.ServerSettings
   serverUrl: https://server-mote.openfr.kr
   editorFallbackUrl: https://localhost:7248
   googleProvider: oidc-google

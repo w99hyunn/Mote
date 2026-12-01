@@ -1,6 +1,6 @@
 using System;
 using UnityEngine;
-namespace DoHwa.UI
+namespace Mote.UI
 {
     public sealed class SplashTransition : MonoBehaviour
     {

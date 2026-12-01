@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace DoHwa
+namespace Mote
 {
     [CreateAssetMenu(menuName = "Mote/Server Settings")]
     public sealed class ServerSettings : ScriptableObject
