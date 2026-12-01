@@ -19,6 +19,7 @@ namespace Mote.Planet
         [SerializeField] private TMP_Text dockAction;
         [SerializeField] private UiPanelReveal giftSheet, utilityToggle;
         [SerializeField] private UiPanelReveal placeComposer;
+        [SerializeField] private UiPanelReveal sharePanel;
         [SerializeField] private Button placeDismiss;
         private PlanetData data = new();
         [SerializeField] private PlanetDecorationController decorationController;
@@ -184,6 +185,7 @@ namespace Mote.Planet
             SetShown(journal, panel == journal);
             placeDismiss.gameObject.SetActive(panel == placeComposer);
             SetShown(placeComposer, panel == placeComposer);
+            SetShown(sharePanel, panel == sharePanel);
             SetShown(socialPanel,panel == socialPanel);
             SetShown(visit, panel == visit);
             SetShown(placement, panel == placement);
@@ -334,6 +336,7 @@ namespace Mote.Planet
         internal bool UtilitiesOpen => utilitiesOpen;
         internal void ShowVisitPanel() => Show(visit);
         internal void ShowGuestbook() => Show(journal);
+        internal void ShowShare() => Show(sharePanel);
         internal void ShowPlaceComposer(int slot)
         {
             Show(placeComposer);

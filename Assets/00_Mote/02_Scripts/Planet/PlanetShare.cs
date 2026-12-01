@@ -1,0 +1,138 @@
+using System;
+using System.IO;
+using Mote.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace Mote.Planet
+{
+    public sealed class PlanetShare : MonoBehaviour
+    {
+        [SerializeField] private PlanetMenu menu;
+        [SerializeField] private PlanetSocial social;
+        [SerializeField] private PlanetTravel travel;
+        [SerializeField] private PlanetShareSettings settings;
+        [SerializeField] private Camera worldCamera, photoCamera;
+        [SerializeField] private Canvas signatureCanvas;
+        [SerializeField] private TMP_Text signature;
+        [SerializeField] private RawImage preview;
+        private Texture2D photo;
+        private string filename;
+
+        public void Open()
+        {
+            if (menu.IsBusy || menu.IsTraveling) return;
+            menu.Run(async () =>
+            {
+                string owner = menu.CurrentPlanet.owner ?? PlanetApi.Player;
+                string handle = menu.IsVisiting ? travel.VisitedHandle : PlanetApi.MyProfile?.handle;
+                if (string.IsNullOrWhiteSpace(handle) && !string.IsNullOrEmpty(owner))
+                    handle = await social.ResolveHandle(owner);
+                if (!this || owner != (menu.CurrentPlanet.owner ?? PlanetApi.Player) || menu.IsTraveling) return;
+                if (string.IsNullOrWhiteSpace(handle))
+                    throw new InvalidOperationException("행성 아이디를 확인할 수 없어요.");
+                handle = "@" + handle.TrimStart('@');
+                menu.ShowShare();
+                try
+                {
+                    ReleasePhoto();
+                    photo = Capture(handle);
+                    preview.texture = photo;
+                    filename = handle + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".png";
+                }
+                catch { menu.ClosePanel(); throw; }
+            });
+        }
+
+        private Texture2D Capture(string handle)
+        {
+            const int width = 1080, height = 1920;
+            var rt = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var previous = RenderTexture.active;
+            Texture2D image = null;
+            try
+            {
+                photoCamera.CopyFrom(worldCamera);
+                photoCamera.enabled = false;
+                photoCamera.transform.SetPositionAndRotation(worldCamera.transform.position, worldCamera.transform.rotation);
+                photoCamera.targetTexture = rt;
+                photoCamera.aspect = (float)width / height;
+                photoCamera.cullingMask = (worldCamera.cullingMask & ~(1 << LayerMask.NameToLayer("UI"))) | (1 << signature.gameObject.layer);
+                signature.text = handle;
+                signatureCanvas.gameObject.SetActive(true);
+                Canvas.ForceUpdateCanvases();
+                signature.ForceMeshUpdate();
+                RenderPipeline.SubmitRenderRequest(photoCamera, new UniversalRenderPipeline.SingleCameraRequest { destination = rt });
+                RenderTexture.active = rt;
+                image = new Texture2D(width, height, TextureFormat.RGB24, false);
+                image.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
+                image.Apply(false, false);
+                return image;
+            }
+            catch { if (image) Destroy(image); throw; }
+            finally
+            {
+                signatureCanvas.gameObject.SetActive(false);
+                photoCamera.targetTexture = null;
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(rt);
+            }
+        }
+
+        public void ShareImage() => Share(false);
+        public void ShareStory() => Share(true);
+
+        private void Share(bool story)
+        {
+            if (!photo) return;
+            try
+            {
+#if UNITY_EDITOR
+                string path = UnityEditor.EditorUtility.SaveFilePanel("공유 이미지 저장", "", filename, "png");
+                if (!string.IsNullOrEmpty(path)) File.WriteAllBytes(path, photo.EncodeToPNG());
+#elif UNITY_ANDROID || UNITY_IOS
+                string appId = settings.MetaAppId;
+                if (story && (string.IsNullOrEmpty(appId) || !System.Text.RegularExpressions.Regex.IsMatch(appId, @"\A[0-9]+\z")))
+                    throw new InvalidOperationException("Instagram 스토리 공유를 준비 중이에요. 이미지 공유를 이용해 주세요.");
+                string path = Path.Combine(Application.temporaryCachePath, "MoteShares", filename);
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
+                foreach (string old in Directory.EnumerateFiles(Path.GetDirectoryName(path), "*.png"))
+                    if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddDays(-1)) File.Delete(old);
+                if (!File.Exists(path)) File.WriteAllBytes(path, photo.EncodeToPNG());
+#if UNITY_ANDROID
+                var activity = UnityEngine.Android.AndroidApplication.currentActivity;
+                bool opened = activity.Call<bool>("sharePlanetImage", path, story, appId ?? "");
+#else
+                bool opened = MoteSharePlanet(path, story ? 1 : 0, appId ?? "") != 0;
+#endif
+                if (!opened) throw new InvalidOperationException(story ? "Instagram 앱을 설치한 뒤 다시 시도해 주세요." : "공유 메뉴를 열 수 없어요.");
+#else
+                string path = Path.Combine(Application.persistentDataPath, filename);
+                File.WriteAllBytes(path, photo.EncodeToPNG());
+                SystemUI.ShowNotice("이미지 저장", path);
+#endif
+            }
+            catch (Exception ex)
+            {
+                Debug.LogWarning("Planet share: " + ex.GetType().Name);
+                SystemUI.ShowNotice("행성 공유", ex is InvalidOperationException ? ex.Message : "이미지를 공유할 수 없어요. 다시 시도해 주세요.");
+            }
+        }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [System.Runtime.InteropServices.DllImport("__Internal")]
+        private static extern int MoteSharePlanet(string path, int story, string appId);
+#endif
+
+        private void OnDisable() => ReleasePhoto();
+        private void ReleasePhoto()
+        {
+            preview.texture = null;
+            if (photo) Destroy(photo);
+            photo = null;
+        }
+    }
+}

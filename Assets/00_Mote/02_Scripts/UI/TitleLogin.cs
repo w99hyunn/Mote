@@ -100,7 +100,19 @@ namespace Mote.UI
                 if (!auth.IsAuthorized)
                 {
                     if (!auth.SessionTokenExists) return;
-                    await auth.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+                    var options = new SignInOptions { CreateAccount = false };
+                    try
+                    {
+                        await auth.SignInAnonymouslyAsync(options);
+                    }
+                    catch (RequestFailedException error) when (error.ErrorCode is CommonErrorCodes.Unknown
+                        or CommonErrorCodes.ServiceUnavailable or CommonErrorCodes.Timeout or CommonErrorCodes.TransportError)
+                    {
+                        if (!this) return;
+                        await Task.Delay(1000, destroyCancellationToken);
+                        if (!this || auth.Profile != profile || !auth.SessionTokenExists) return;
+                        if (!auth.IsAuthorized) await auth.SignInAnonymouslyAsync(options);
+                    }
                 }
                 if (provider == "External")
                 {
@@ -112,6 +124,7 @@ namespace Mote.UI
                 }
                 if (this) await ShowEntryAsync(provider);
             }
+            catch (OperationCanceledException) when (!this) { }
             catch (Exception ex)
             {
                 if (this) SystemUI.ShowNotice("로그인 실패", "로그인을 완료하지 못했어요. 다시 시도해 주세요.");

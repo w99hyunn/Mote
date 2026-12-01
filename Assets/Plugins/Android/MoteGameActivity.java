@@ -12,6 +12,34 @@ import com.unity3d.player.UnityPlayerGameActivity;
 
 public final class MoteGameActivity extends UnityPlayerGameActivity {
     @androidx.annotation.Keep
+    public boolean sharePlanetImage(String path, boolean story, String appId) {
+        android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(
+                this, getPackageName() + ".planetshare", new java.io.File(path));
+        android.content.Intent intent = new android.content.Intent(story
+                ? "com.instagram.share.ADD_TO_STORY" : android.content.Intent.ACTION_SEND);
+        if (story) {
+            intent.setPackage("com.instagram.android");
+            intent.setDataAndType(uri, "image/png");
+            intent.putExtra("source_application", appId);
+            if (intent.resolveActivity(getPackageManager()) == null) return false;
+        } else {
+            intent.setType("image/png");
+            intent.putExtra(android.content.Intent.EXTRA_STREAM, uri);
+        }
+        intent.setClipData(android.content.ClipData.newRawUri("Mote", uri));
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        runOnUiThread(() -> {
+            try {
+                if (story) startActivityForResult(intent, 0);
+                else startActivity(android.content.Intent.createChooser(intent, null));
+            } catch (android.content.ActivityNotFoundException | SecurityException ex) {
+                android.widget.Toast.makeText(this, "공유할 앱을 열 수 없어요.", android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
+        return true;
+    }
+
+    @androidx.annotation.Keep
     public interface KeyboardListener { void changed(float fraction); }
 
     @androidx.annotation.Keep
