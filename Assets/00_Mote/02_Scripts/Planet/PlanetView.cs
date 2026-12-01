@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Mote.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -42,6 +43,13 @@ namespace Mote.Planet
             model.SetLocalPositionAndRotation(position, Quaternion.FromToRotation(direction, normal) * heading);
         }
         public event Action<Vector3> SurfaceTapped;
+        public event Action<int> DecorationHeld;
+        [SerializeField] private Transform placedDecorations;
+        internal Transform FocusedDecoration { get; private set; }
+        private Transform focusModel;
+        private Renderer[] focusMeshes = Array.Empty<Renderer>();
+        private Transform pressedDecoration;
+        private bool consumedHold;
         public event Func<Vector3, bool, bool> TryGrab;
         public event Action<Vector3> MoveGrab;
         public event Action<bool> EndGrab;
@@ -58,6 +66,10 @@ namespace Mote.Planet
         private Vector3 pressDirection;
         private float holdAt = float.PositiveInfinity;
         private float lastDrag, zoom, targetZoom;
+        private const float OverviewZoom = 1f;
+        internal bool OverviewRequested => targetZoom == OverviewZoom;
+        internal bool AtOverview => OverviewRequested && zoom == OverviewZoom;
+        internal void ZoomToOverview() => targetZoom = OverviewZoom;
         internal float? TravelProgress { get; private set; }
 
         internal void BeginTravel()
@@ -72,6 +84,7 @@ namespace Mote.Planet
         private float overviewRatio = .5f;
         [SerializeField, Range(1f, 2f)] private float maximumDetailScale = 1.3f;
         private Vector3 origin;
+        private Coroutine focusTurn;
 
         private void Awake() => origin = transform.localPosition;
 
@@ -81,6 +94,132 @@ namespace Mote.Planet
             Vector3 facing = transform.TransformDirection(direction.normalized);
             transform.rotation = Quaternion.FromToRotation(facing, -viewCamera.transform.forward) * transform.rotation;
             velocity = Vector2.zero;
+        }
+
+        internal void FocusPlace(Vector3 localPoint)
+        {
+            StartFocusTurn(RotationForPlace(transform.TransformVector(localPoint), transform.position));
+        }
+
+        private void StartFocusTurn(Quaternion rotation)
+        {
+            CancelFocusTurn();
+            velocity = Vector2.zero;
+            focusTurn = StartCoroutine(RotateToPlace(rotation));
+        }
+
+        internal void FocusDecoration(int index, bool showSelection)
+        {
+            Transform model = placedDecorations.GetChild(index);
+            focusModel = model;
+            FocusedDecoration = showSelection ? model : null;
+            focusMeshes = model.GetComponentsInChildren<Renderer>();
+            var bounds = focusMeshes.Length > 0 ? focusMeshes[0].bounds : new Bounds(model.position, Vector3.zero);
+            for (int i = 1; i < focusMeshes.Length; i++) bounds.Encapsulate(focusMeshes[i].bounds);
+            var radial = bounds.center - transform.position;
+            GetZoomDimensions(out float halfHeight, out float detailRadius);
+            var originalPose = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one).inverse;
+
+            // Measure the decoration as it will look facing the camera, even if it starts on the far side.
+            float ProjectedSize(float atZoom, out Quaternion rotation)
+            {
+                float scale = detailRadius * Mathf.Pow(overviewRatio, atZoom) / transform.localScale.x;
+                var position = LocalPositionAtZoom(atZoom, halfHeight);
+                if (transform.parent) position = transform.parent.TransformPoint(position);
+                rotation = RotationForPlace(radial * scale, position);
+                var poseChange = Matrix4x4.TRS(position, rotation, Vector3.one * scale) * originalPose;
+                if (!TryGetScreenBounds(focusMeshes, viewCamera, out var rect, poseChange)) return 0f;
+                return Mathf.Max(rect.width, rect.height) / Mathf.Min(viewCamera.pixelWidth, viewCamera.pixelHeight);
+            }
+
+            const float desiredSize = .25f;
+            targetZoom = zoom;
+            float size = ProjectedSize(zoom, out var end);
+            if (size > 0f && (size < .20f || size > .30f))
+            {
+                float near = size < desiredSize ? MinimumZoom : zoom;
+                float far = size < desiredSize ? zoom : OverviewZoom;
+                for (int step = 0; step < 8; step++)
+                {
+                    float mid = (near + far) * .5f;
+                    if (ProjectedSize(mid, out _) > desiredSize) near = mid;
+                    else far = mid;
+                }
+                targetZoom = (near + far) * .5f;
+                ProjectedSize(targetZoom, out end);
+            }
+            StartFocusTurn(end);
+        }
+
+        internal void ReleaseDecoration()
+        {
+            CancelFocusTurn();
+            FocusedDecoration = null;
+            focusModel = null;
+            focusMeshes = Array.Empty<Renderer>();
+        }
+
+        internal static bool TryGetScreenBounds(IReadOnlyList<Renderer> meshes, Camera camera, out Rect rect,
+            Matrix4x4? poseChange = null)
+        {
+            var min = Vector2.positiveInfinity;
+            var max = Vector2.negativeInfinity;
+            for (int m = 0; m < meshes.Count; m++)
+            {
+                var mesh = meshes[m];
+                if (!mesh || !mesh.enabled) continue;
+                var box = mesh.localBounds;
+                var matrix = mesh.localToWorldMatrix;
+                if (poseChange.HasValue) matrix = poseChange.Value * matrix;
+                for (int i = 0; i < 8; i++)
+                {
+                    var corner = new Vector3((i & 1) == 0 ? box.min.x : box.max.x,
+                        (i & 2) == 0 ? box.min.y : box.max.y, (i & 4) == 0 ? box.min.z : box.max.z);
+                    Vector2 point = camera.WorldToScreenPoint(matrix.MultiplyPoint3x4(corner));
+                    min = Vector2.Min(min, point);
+                    max = Vector2.Max(max, point);
+                }
+            }
+            rect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
+            return min.x <= max.x;
+        }
+
+        private Quaternion RotationForPlace(Vector3 radial, Vector3 position)
+        {
+            var front = position - viewCamera.transform.forward * radial.magnitude;
+            float depth = viewCamera.WorldToViewportPoint(front).z;
+            var aim = viewCamera.ViewportToWorldPoint(new Vector3(.5f, .54f, depth));
+            return Quaternion.FromToRotation(radial, aim - position) * transform.rotation;
+        }
+
+        private System.Collections.IEnumerator RotateToPlace(Quaternion end)
+        {
+            var start = transform.rotation;
+            float duration = Mathf.Lerp(.26f, .58f, Quaternion.Angle(start, end) / 180f);
+            for (float t = 0; t < 1; t += Time.unscaledDeltaTime / duration)
+            {
+                transform.rotation = Quaternion.Slerp(start, end, Mathf.SmoothStep(0, 1, t));
+                yield return null;
+            }
+            transform.rotation = end;
+            focusTurn = null;
+        }
+
+        private void CancelFocusTurn()
+        {
+            if (focusTurn != null) StopCoroutine(focusTurn);
+            focusTurn = null;
+        }
+
+        internal bool TryNoteScreenPoint(Vector3? direction, out Vector2 screen)
+        {
+            Vector3 position = direction.HasValue ? transform.TransformPoint(direction.Value) : transform.position;
+            Vector3 projected = viewCamera.WorldToScreenPoint(position);
+            screen = projected;
+            if (direction.HasValue && focusModel && TryGetScreenBounds(focusMeshes, viewCamera, out var bounds))
+                screen = new Vector2(bounds.center.x, bounds.yMax);
+            return projected.z > 0f && (!direction.HasValue ||
+                Vector3.Dot(position - transform.position, viewCamera.transform.position - position) > 0f);
         }
 
         private void Turn(Vector2 delta)
@@ -107,7 +246,12 @@ namespace Mote.Planet
             if (Time.unscaledTime >= holdAt)
             {
                 holdAt = float.PositiveInfinity;
-                if (!SystemUI.PopupCapturesInput)
+                if (pressedDecoration && pressedDecoration.parent == placedDecorations && !SystemUI.PopupCapturesInput)
+                {
+                    consumedHold = true;
+                    DecorationHeld?.Invoke(pressedDecoration.GetSiblingIndex());
+                }
+                else if (!SystemUI.PopupCapturesInput)
                     grabbing = TryGrab?.Invoke(pressDirection, true) == true;
             }
             if (SystemUI.PopupCapturesInput) velocity = Vector2.zero;
@@ -120,16 +264,26 @@ namespace Mote.Planet
             if (navigating && !pointer.HasValue && Time.unscaledTime >= focusUntil)
                 navigating = false;
             zoom = Mathf.Lerp(zoom, targetZoom, 1f - Mathf.Exp(-8f * dt));
+            if (Mathf.Abs(zoom - targetZoom) < .002f) zoom = targetZoom;
+            GetZoomDimensions(out float halfHeight, out float detailRadius);
+            float visibleZoom = Mathf.Lerp(zoom, OverviewZoom, TravelProgress.GetValueOrDefault());
+            transform.localScale = Vector3.one * (detailRadius * Mathf.Pow(overviewRatio, visibleZoom));
+            transform.localPosition = LocalPositionAtZoom(visibleZoom, halfHeight);
+        }
+
+        private float MinimumZoom => Mathf.Log(maximumDetailScale) / Mathf.Log(overviewRatio);
+
+        private Vector3 LocalPositionAtZoom(float value, float halfHeight) =>
+            origin + Vector3.down * ((1f - Mathf.Clamp01(value)) * halfHeight * .23f);
+
+        private void GetZoomDimensions(out float halfHeight, out float detailRadius)
+        {
             float distance = Vector3.Dot(transform.position - viewCamera.transform.position, viewCamera.transform.forward);
-            float halfHeight = viewCamera.orthographic ? viewCamera.orthographicSize :
+            halfHeight = viewCamera.orthographic ? viewCamera.orthographicSize :
                 distance * Mathf.Tan(viewCamera.fieldOfView * Mathf.Deg2Rad * .5f);
             float width = halfHeight * viewCamera.aspect;
-            float detailRadius = Mathf.Min(halfHeight * .88f, width * 1.63f);
+            detailRadius = Mathf.Min(halfHeight * .88f, width * 1.63f);
             overviewRatio = Mathf.Min(halfHeight * .56f, width * .81f) / detailRadius;
-            float visibleZoom = Mathf.Lerp(zoom, 1f, TravelProgress.GetValueOrDefault());
-            float radius = detailRadius * Mathf.Pow(overviewRatio, visibleZoom);
-            transform.localScale = Vector3.one * radius;
-            transform.localPosition = origin + Vector3.down * (1f - Mathf.Clamp01(visibleZoom)) * halfHeight * .23f;
         }
 
         private bool TrySurface(PointerEventData e, out Vector3 direction)
@@ -142,6 +296,8 @@ namespace Mote.Planet
         public void OnPointerDown(PointerEventData e)
         {
             if (TravelProgress.HasValue || e.button != PointerEventData.InputButton.Left || SystemUI.PopupCapturesInput) return;
+            if (FocusedDecoration) CancelFocusTurn();
+            else ReleaseDecoration();
             if (pointer.HasValue)
             {
                 if (pointer == e.pointerId || secondPointer.HasValue) return;
@@ -158,7 +314,15 @@ namespace Mote.Planet
                 pointer = e.pointerId;
                 firstPosition = dragOrigin = e.position;
                 usedPinch = false;
-                if (TrySurface(e, out pressDirection)) holdAt = Time.unscaledTime + .45f;
+                consumedHold = false;
+                var hit = e.pointerCurrentRaycast.gameObject;
+                pressedDecoration = null;
+                if (placedDecorations && hit && hit.transform.IsChildOf(placedDecorations) && hit.transform != placedDecorations)
+                {
+                    pressedDecoration = hit.transform;
+                    while (pressedDecoration.parent != placedDecorations) pressedDecoration = pressedDecoration.parent;
+                }
+                if (TrySurface(e, out pressDirection) || pressedDecoration) holdAt = Time.unscaledTime + .45f;
             }
             velocity = Vector2.zero;
         }
@@ -168,14 +332,14 @@ namespace Mote.Planet
             if (pointer != e.pointerId || usedPinch) return;
             e.eligibleForClick = false;
             holdAt = float.PositiveInfinity;
-            if (grabbing) return;
+            if (grabbing || consumedHold) return;
             var start = e.pointerPressRaycast;
             grabbing = start.gameObject == gameObject && TryGrab?.Invoke(transform.InverseTransformPoint(start.worldPosition).normalized, false) == true;
         }
 
         public void OnDrag(PointerEventData e)
         {
-            if (SystemUI.PopupCapturesInput || (pointer != e.pointerId && secondPointer != e.pointerId)) return;
+            if (consumedHold || SystemUI.PopupCapturesInput || (pointer != e.pointerId && secondPointer != e.pointerId)) return;
             Vector2 previousAxis = secondPosition - firstPosition;
             if (pointer == e.pointerId) firstPosition = e.position;
             else secondPosition = e.position;
@@ -209,7 +373,7 @@ namespace Mote.Planet
         {
             if (pointer != e.pointerId && secondPointer != e.pointerId) return;
             holdAt = float.PositiveInfinity;
-            if (usedPinch || grabbing) e.eligibleForClick = false;
+            if (usedPinch || grabbing || consumedHold) e.eligibleForClick = false;
             if (secondPointer.HasValue)
             {
                 if (pointer == e.pointerId)
@@ -243,8 +407,7 @@ namespace Mote.Planet
         private void ScaleBy(float factor)
         {
             float logRatio = Mathf.Log(overviewRatio);
-            targetZoom = Mathf.Clamp(targetZoom + Mathf.Log(factor) / logRatio,
-                Mathf.Log(maximumDetailScale) / logRatio, 1f);
+            targetZoom = Mathf.Clamp(targetZoom + Mathf.Log(factor) / logRatio, MinimumZoom, OverviewZoom);
         }
 
         public void OnScroll(PointerEventData e)
@@ -255,19 +418,26 @@ namespace Mote.Planet
 
         public void ToggleDistance()
         {
-            if (!TravelProgress.HasValue) targetZoom = targetZoom < .5f ? 1f : 0f;
+            if (!TravelProgress.HasValue) targetZoom = targetZoom < .5f ? OverviewZoom : 0f;
         }
 
-        private void OnDisable() => ResetGesture();
+        private void OnDisable()
+        {
+            ReleaseDecoration();
+            ResetGesture();
+        }
 
         private void ResetGesture()
         {
+            CancelFocusTurn();
             holdAt = float.PositiveInfinity;
             if (grabbing) EndGrab?.Invoke(false);
             secondPointer = null;
             navigating = false;
             pointer = null;
             grabbing = false;
+            pressedDecoration = null;
+            consumedHold = false;
             velocity = Vector2.zero;
         }
     }
