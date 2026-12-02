@@ -2,6 +2,10 @@ Shader "Mote/Planet Meadow"
 {
     Properties
     {
+        [HideInInspector] _SrcBlend ("Source blend", Float) = 1
+        [HideInInspector] _DstBlend ("Destination blend", Float) = 0
+        [HideInInspector] _ZWrite ("Write depth", Float) = 1
+        [HideInInspector] _GroundCover ("Feather ground cover", Float) = 0
         _Breeze ("Crown movement", Range(0,1)) = 0
         _WaterLayout ("Water layout", Float) = 0
         _Shore ("Meadow and lake", Range(0,1)) = 0
@@ -12,9 +16,9 @@ Shader "Mote/Planet Meadow"
         HLSLINCLUDE
         #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
         CBUFFER_START(UnityPerMaterial)
-            float _Breeze, _Shore, _WaterLayout;
+            float _Breeze, _Shore, _WaterLayout, _GroundCover;
         CBUFFER_END
-        struct Input { float3 pos:POSITION; float3 normal:NORMAL; half4 color:COLOR; float2 shore:TEXCOORD1; };
+        struct Input { float3 pos:POSITION; float3 normal:NORMAL; half4 color:COLOR; float2 shore:TEXCOORD1; half3 shade:TEXCOORD2; };
         float3 MeadowPosition(Input v)
         {
             float wave = sin(_Time.y*1.65 + dot(v.pos,float3(5,2,3)));
@@ -24,12 +28,14 @@ Shader "Mote/Planet Meadow"
         Pass
         {
             Tags { "LightMode"="UniversalForward" }
+            Blend [_SrcBlend] [_DstBlend]
+            ZWrite [_ZWrite]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
-            struct Varyings { float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half4 color:COLOR; float3 local:TEXCOORD1; float3 world:TEXCOORD2; half shore:TEXCOORD3; };
+            struct Varyings { float4 pos:SV_POSITION; half3 normal:TEXCOORD0; half4 color:COLOR; float3 local:TEXCOORD1; float3 world:TEXCOORD2; float2 surfaceMasks:TEXCOORD3; half3 shade:TEXCOORD4; };
             float ShoreMask(float3 direction, float bakedShore)
             {
                 float shore = bakedShore;
@@ -68,11 +74,12 @@ Shader "Mote/Planet Meadow"
                 v.pos = MeadowPosition(v);
                 float shore = ShoreMask(normalize(v.pos), v.shore.x);
                 o.local=v.pos;
-                o.shore=shore;
+                o.surfaceMasks=float2(shore,v.shore.y);
                 o.world=TransformObjectToWorld(v.pos);
                 o.pos=TransformWorldToHClip(o.world);
                 o.normal=TransformObjectToWorldNormal(v.normal);
                 o.color=v.color;
+                o.shade=v.shade;
                 return o;
             }
             half4 Frag(Varyings i):SV_Target
@@ -81,35 +88,55 @@ Shader "Mote/Planet Meadow"
                 Light sun=GetMainLight(shadowCoord);
                 float light=dot(normalize(i.normal),sun.direction);
                 float3 paint=i.color.rgb;
-                float3 p=i.local;
-                float3 direction = normalize(p);
-                float pigment = smoothstep(-.65,.78, dot(direction,float3(.32,.82,-.43)) + .35 * direction.x * direction.z);
-                float shore = i.shore;
-                float water=smoothstep(.24,.61,shore);
-                float field = .5 + .5*sin(3.7*direction.x + 2.2*direction.z + 1.8*sin(direction.y*3.1));
-                float3 grass = lerp(float3(.49,.72,.40),float3(.78,.88,.39), saturate(.48*field+.32*pigment+.2*sin(7.*direction.z+4.*direction.y+2.*sin(4.*direction.x))));
-                float grain = Grain(floor(direction*650))-.5;
-                grass += grain*.019 * saturate(1. - length(fwidth(direction*650)));
-                float3 shallows = float3(.43,.76,.60);
-                float3 lake = lerp(shallows,float3(.24,.57,.79),smoothstep(.38,.92,shore));
-                float3 cell = floor(direction*132);
-                float sparkle = smoothstep(.975,.997,Grain(cell)) * (1.-smoothstep(.14,.51,length(frac(direction*132)-.5)));
-                lake += .032*(1.-smoothstep(.55,1.,shore))*float3(.30,1.,.81);
-                lake += sparkle * saturate(1. - length(fwidth(direction*132))) * (.11+.06*sin(_Time.y*1.8+cell.z));
-                paint = lerp(paint,lerp(grass,lake,water),_Shore);
-                float wrap = smoothstep(-.52,.83,light);
-                float3 tint = lerp(float3(.68,.74,.83),float3(1.045,1.035,.96),wrap);
-                if (_Shore > .5)
+                float3 shadowPigment = dot(i.shade,i.shade) > .0001 ? i.shade : paint*.72;
+                float onWater = 0;
+                if (_Shore > 0)
                 {
-                    float groundLight = smoothstep(-.75,1.,light);
-                    tint = lerp(float3(.68,.78,.79),float3(1.07,1.045,.96),groundLight);
+                    float3 direction = normalize(i.local);
+                    float shore = i.surfaceMasks.x;
+                    float coastWidth = max(.009, .65*fwidth(shore));
+                    onWater = _Shore*smoothstep(.35-coastWidth, .35+coastWidth, shore);
+
+                    float grain = Grain(floor(direction*650))-.5;
+                    paint += _Shore*grain*.019*saturate(1.-length(fwidth(direction*650)));
+                    float depth = smoothstep(.32,.72,shore);
+                    float pool = saturate(.52 + .38*sin(5.*direction.x + 3.*direction.z) + .22*direction.y);
+                    float3 deepWater = lerp(float3(.13,.46,.70),float3(.23,.61,.81),pool);
+                    float3 lake = lerp(deepWater,float3(.36,.67,.67),.38*(1.-depth));
+                    float3 sparkleUV = direction * 132.;
+                    float3 cell = floor(sparkleUV);
+                    float sparkle = smoothstep(.975, .997, Grain(cell))
+                                  * (1. - smoothstep(.14, .51, length(frac(sparkleUV) - .5)));
+                    float footprint = saturate(1. - length(fwidth(sparkleUV)));
+                    lake += sparkle * footprint * (.17 + .07 * sin(_Time.y * 1.8 + cell.z));
+                    paint = lerp(paint,lake,onWater);
+                    shadowPigment = lerp(shadowPigment,deepWater*float3(.63,.77,.91),onWater);
                 }
-                float shadow = lerp(sun.shadowAttenuation, 1., GetMainLightShadowFade(i.world));
-                paint=saturate(paint*tint*lerp(lerp(float3(.72,.77,.86),float3(.74,.80,.83),_Shore),float3(1,1,1),shadow));
+                // One terminator per surface. Feather by a screen pixel to keep
+                // the boundary legible as the planet rotates or zooms out.
+                float halfWidth = max(.021, .75 * fwidth(light));
+                float litFace = smoothstep(.035-halfWidth, .035+halfWidth, light);
+                // Colour can turn gently within each cel, as on painted wood.
+                litFace = .085 + .79*litFace + .125*saturate(.55+.67*light);
+                float attenuation = sun.shadowAttenuation;
+                float penumbra = max(.12, .7*fwidth(attenuation));
+                float sunlit = smoothstep(.48-penumbra, .48+penumbra, attenuation);
+                sunlit = lerp(sunlit, 1., GetMainLightShadowFade(i.world));
+                // Keep the round globe luminous on its unlit hemisphere.
+                // A cast shadow still picks up the local turf shade at noon.
+                float form = lerp(litFace, .79+.21*saturate(light*.7+.46), _Shore);
+                form = lerp(form, .92+.08*litFace, onWater);
+                float cast = lerp(1., sunlit, lerp(1.,smoothstep(.0,.23,light),_Shore));
+                float mossWidth = max(.026, .8*fwidth(i.surfaceMasks.y));
+                float moss = smoothstep(.5-mossWidth, .5+mossWidth, i.surfaceMasks.y);
+                paint = lerp(paint, float3(.66,.77,.31), moss);
+                shadowPigment = lerp(shadowPigment, float3(.40,.50,.28), moss);
+                float pigmentMix = min(form, cast);
+                paint = lerp(shadowPigment, paint, pigmentMix);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     paint=SRGBToLinear(paint);
                 #endif
-                return half4(paint,1);
+                return half4(paint,lerp(1.,i.color.a,_GroundCover));
             }
             ENDHLSL
         }
