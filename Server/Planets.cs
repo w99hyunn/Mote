@@ -90,7 +90,7 @@ internal static class Planets
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {
         if (layout.Terrain is < 0 or > 2 || layout.Sky is < 0 or > 3 || layout.Items == null || layout.Items.Any(i =>
-            i == null || i.Kind is not ("tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly") ||
+            i == null || i.Kind is not ("tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers") ||
             i.Yaw is < 0 or >= 360 || i.Yaw % 45 != 0 ||
             i.Id == Guid.Empty || Math.Abs(i.X*i.X+i.Y*i.Y+i.Z*i.Z-1) > .015f) ||
             layout.Items.Where(i => i.Id.HasValue).GroupBy(i => i.Id).Any(g => g.Count() > 1)) return Results.BadRequest();

@@ -65,7 +65,7 @@ MonoBehaviour:
     model: {fileID: 5414680878733437764, guid: d03fe3f839ab4f84998dd70fb875adc3, type: 3}
     gift: {fileID: 0}
   - kind: tent
-    displayName: "\uC904\uBB34\uB2AC \uCC9C\uB9C9"
+    displayName: "\uD150\uD2B8"
     preview: {fileID: 21300000, guid: 949abf108f33cb6438db3cd73c0865ad, type: 3}
     shelf: 1
     model: {fileID: 7101470666464297583, guid: 5fee314b48c8297438cb4dacfe9879e5, type: 3}
@@ -105,4 +105,34 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: 387a7f54bf4e6ed42a7a7e75a63e00cc, type: 3}
     shelf: 0
     model: {fileID: 2378879040874772567, guid: a33ac0b20d9307147aa20bc4207ed7fd, type: 3}
+    gift: {fileID: 0}
+  - kind: cottage
+    displayName: "\uACFC\uC218\uC6D0 \uC624\uB450\uB9C9"
+    preview: {fileID: 21300000, guid: 69e46392ff6e682429ff514a0f6235c7, type: 3}
+    shelf: 1
+    model: {fileID: 3678330219227524324, guid: 59f43f95fe73c404cb28af4f4a60ff0f, type: 3}
+    gift: {fileID: 0}
+  - kind: cypress
+    displayName: "\uCE68\uC5FD\uC218"
+    preview: {fileID: 21300000, guid: 79be43d4933834246a4f206a9aea2157, type: 3}
+    shelf: 0
+    model: {fileID: 3654007453273572830, guid: 99e60accb326a0a45b3e4bba77797030, type: 3}
+    gift: {fileID: 0}
+  - kind: planter
+    displayName: "\uB098\uBB34 \uD654\uB2E8"
+    preview: {fileID: 21300000, guid: c0351f6197a9ea74eb77630762d72bc9, type: 3}
+    shelf: 0
+    model: {fileID: 471326108914787242, guid: bb73463a5d546424bb6eed2d55c625e9, type: 3}
+    gift: {fileID: 0}
+  - kind: hammock
+    displayName: "\uD574\uBA39"
+    preview: {fileID: 21300000, guid: 64b9ac9fe1b88a04ebf8b902ca4b8990, type: 3}
+    shelf: 1
+    model: {fileID: 1594917412238674516, guid: f6bb924147ce47d4f9360ba401149691, type: 3}
+    gift: {fileID: 0}
+  - kind: wildflowers
+    displayName: "\uB4E4\uAF43"
+    preview: {fileID: 21300000, guid: f051e3a0fbaeb45458b7670d925a6613, type: 3}
+    shelf: 0
+    model: {fileID: 17952726106470228, guid: 3217d813340f15944936d8cc83befbe5, type: 3}
     gift: {fileID: 0}

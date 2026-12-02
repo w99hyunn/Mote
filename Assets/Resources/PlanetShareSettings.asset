@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f70b4bdbb672ba54081a25a1f0e9cebb, type: 3}
   m_Name: PlanetShareSettings
   m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetShareSettings
-  metaAppId: 
+  metaAppId: 1172428865261670

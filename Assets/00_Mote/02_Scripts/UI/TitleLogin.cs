@@ -13,7 +13,6 @@ namespace Mote.UI
         [SerializeField] private WelcomeHandlePanel welcome;
         [SerializeField] private ServerSettings serverSettings;
         [SerializeField] private CanvasGroup loginLogo;
-        [SerializeField] private CanvasGroup mainCanvasGroup;
         [SerializeField] private Button googleButton;
         [SerializeField] private Button gamesButton;
         [SerializeField] private Button guestButton;
@@ -26,11 +25,6 @@ namespace Mote.UI
         private bool pending;
         private int fadeVersion;
 
-        private const float LogoRevealStartAlpha = 0.70f;
-        [SerializeField] private Animator backgroundReveal;
-        [SerializeField] private Animator interfaceReveal;
-        private Task firstReveal;
-        private bool waitingForPassage;
         private Animation welcomeAnimation;
 
         private void Awake()
@@ -38,38 +32,21 @@ namespace Mote.UI
             welcome.TryGetComponent<Animation>(out var animation);
             welcomeAnimation = animation;
             menuGroup.alpha = loginLogo.alpha = 0f;
-            backgroundReveal.speed = interfaceReveal.speed = 0f;
-        }
-
-        private async Task RevealMainAsync()
-        {
-            await GameSupport.WaitUntilLoadedAsync();
-            if (!this) return;
-            await Awaitable.EndOfFrameAsync(destroyCancellationToken);
-            do
-            {
-                await Awaitable.NextFrameAsync(destroyCancellationToken);
-                // Preserve intermediate poses when a cold-start frame stalls.
-                float rate = Mathf.Min(1f, (1f / 30f) / Mathf.Max(.0001f, Time.unscaledDeltaTime));
-                backgroundReveal.speed = interfaceReveal.speed = rate;
-            }
-            while (backgroundReveal.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f ||
-                   interfaceReveal.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f);
-
-            backgroundReveal.speed = interfaceReveal.speed = 1f;
-            if (waitingForPassage) StartPassage();
-            Mote.Planet.MobileDevicePush.RequestPermission();
+            AllowMenuInput(false);
         }
 
         [SerializeField] private SceneScreen screen;
         private void Start()
         {
-            firstReveal = RevealMainAsync();
             screen.Preparation = RestoreLogin();
         }
 
         private async Task RestoreLogin()
         {
+            await GameSupport.WaitUntilLoadedAsync();
+            if (!this) return;
+            Mote.Planet.MobileDevicePush.RequestPermission();
+
             if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut)
             {
                 await ShowLoginOptions();
@@ -77,8 +54,6 @@ namespace Mote.UI
             }
             try
             {
-                BeginLogin();
-                if (!this) return;
                 await UnityServices.InitializeAsync();
                 if (!this) return;
                 var auth = AuthenticationService.Instance;
@@ -97,9 +72,10 @@ namespace Mote.UI
 
                 string profile = PlayerPrefs.GetString(AccountMenu.LastProfileKey, provider == "Guest" ? "guest" : "default");
                 if (auth.Profile != profile) SelectProfile(profile);
+                if (!auth.IsAuthorized && !auth.SessionTokenExists) return;
+                BeginLogin();
                 if (!auth.IsAuthorized)
                 {
-                    if (!auth.SessionTokenExists) return;
                     var options = new SignInOptions { CreateAccount = false };
                     try
                     {
@@ -140,15 +116,6 @@ namespace Mote.UI
         {
             pending = true;
             AllowMenuInput(false);
-            if (firstReveal != null && !firstReveal.IsCompleted)
-                waitingForPassage = true;
-            else
-                StartPassage();
-        }
-
-        private void StartPassage()
-        {
-            waitingForPassage = false;
             passage.Depart();
             skyFlight.CrossFadeInFixedTime(Departure, .06f);
             _ = FadeTo(0f, .12f);
@@ -164,16 +131,10 @@ namespace Mote.UI
 
         private async Task ShowLoginOptions()
         {
-            waitingForPassage = false;
             pending = true;
             AllowMenuInput(false);
             passage.Reveal();
             skyFlight.CrossFadeInFixedTime(Rest, .28f);
-            while (mainCanvasGroup.alpha < LogoRevealStartAlpha)
-            {
-                await Awaitable.NextFrameAsync();
-                if (!this) return;
-            }
             SetLoginOptionsVisible(true);
             buttonAnimator.Play("LoginButtons", 0, 0f);
             await FadeTo(1f, .20f);
@@ -240,8 +201,6 @@ namespace Mote.UI
             if (!this || Mote.Planet.PlanetApi.Player != response.playerId) return;
             AccountMenu.RememberLogin(provider, auth.Profile);
             Mote.Planet.MobileDevicePush.Login(response.playerId);
-            await firstReveal;
-            if (!this) return;
             await passage.CoverForArrival();
             if (!this) return;
             ++fadeVersion;
@@ -342,7 +301,6 @@ namespace Mote.UI
             try
             {
                 BeginLogin();
-                if (!this) return;
                 await UnityServices.InitializeAsync();
                 await authenticate();
                 if (!this) return;

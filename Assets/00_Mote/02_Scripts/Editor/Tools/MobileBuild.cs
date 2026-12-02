@@ -37,7 +37,7 @@ namespace Mote.EditorTools
         internal static string Extension(MobilePackage format) =>
             format == MobilePackage.Apk ? ".apk" : format == MobilePackage.AppBundle ? ".aab" : "";
 
-        internal static string Problem(MobilePackage format, string name, string[] scenes)
+        internal static string Problem(MobilePackage format, string name, string[] scenes, bool automaticCode)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)
                 return "편집 모드에서 컴파일 또는 빌드가 끝나면 실행할 수 있습니다.";
@@ -58,7 +58,9 @@ namespace Mote.EditorTools
             if (format == MobilePackage.Xcode)
                 return string.IsNullOrWhiteSpace(PlayerSettings.iOS.buildNumber) ? "iOS 빌드 번호를 입력하세요." : null;
 
-            if (PlayerSettings.Android.bundleVersionCode < 1) return "Android 버전 코드는 1 이상이어야 합니다.";
+            var versions = AndroidBuildVersions.instance;
+            string warning = versions.Warning(versions.Proposed(automaticCode));
+            if (warning != null) return warning;
             if (!PlayerSettings.Android.useCustomKeystore)
                 return format == MobilePackage.AppBundle ? "Google Play 배포용 키스토어를 Player Settings에서 설정하세요." : null;
             if (!File.Exists(PlayerSettings.Android.keystoreName) || string.IsNullOrWhiteSpace(PlayerSettings.Android.keyaliasName))
@@ -68,10 +70,10 @@ namespace Mote.EditorTools
             return null;
         }
 
-        internal static BuildReport Run(MobilePackage format, string name, bool development, bool launch)
+        internal static BuildReport Run(MobilePackage format, string name, bool development, bool launch, bool automaticCode)
         {
             var scenes = Scenes();
-            string problem = Problem(format, name, scenes);
+            string problem = Problem(format, name, scenes, automaticCode);
             if (problem != null) throw new InvalidOperationException(problem);
             if (launch && format != MobilePackage.Apk) throw new InvalidOperationException("기기 실행은 APK에서 지원합니다.");
             var root = OutputFolder(format);
@@ -93,14 +95,24 @@ namespace Mote.EditorTools
 
             bool bundle = EditorUserBuildSettings.buildAppBundle;
             bool export = EditorUserBuildSettings.exportAsGoogleAndroidProject;
+            var versions = AndroidBuildVersions.instance;
+            string package = AndroidBuildVersions.Package;
+            int previous = PlayerSettings.Android.bundleVersionCode;
+            int code = versions.Proposed(automaticCode);
+            bool succeeded = false;
             try
             {
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
                 EditorUserBuildSettings.buildAppBundle = format == MobilePackage.AppBundle;
-                return BuildPipeline.BuildPlayer(options);
+                PlayerSettings.Android.bundleVersionCode = code;
+                var report = BuildPipeline.BuildPlayer(options);
+                succeeded = report != null && report.summary.result == BuildResult.Succeeded;
+                if (succeeded) versions.Record(package, code);
+                return report;
             }
             finally
             {
+                if (!succeeded) PlayerSettings.Android.bundleVersionCode = previous;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = export;
             }
