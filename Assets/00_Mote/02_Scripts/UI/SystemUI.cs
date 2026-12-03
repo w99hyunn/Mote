@@ -42,6 +42,7 @@ namespace Mote.UI
         private int closedFrame = -1;
         private string defaultTitle;
         private string defaultBody;
+        internal static bool IsSceneTransitionVisible => current && current.loadingScreen.gameObject.activeInHierarchy;
         public static bool PopupCapturesInput => current && (current.visible || current.closedFrame == Time.frameCount);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
