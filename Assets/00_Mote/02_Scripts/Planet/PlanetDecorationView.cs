@@ -155,7 +155,7 @@ namespace Mote.Planet
                 child.SetParent(null);
                 Destroy(child.gameObject);
             }
-            foreach (var item in items) catalog.Draw(item, globe, placed, visiting);
+            foreach (var item in items) catalog.Draw(item, globe, placed, visiting || !string.IsNullOrEmpty(item.giftFrom));
         }
         internal void Draw(PlanetItem item) => catalog.Draw(item, globe, placed);
 

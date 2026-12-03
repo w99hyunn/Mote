@@ -298,9 +298,8 @@ namespace Mote.Planet
         internal async Task<string> ResolveHandle(string playerId)
         {
             if (model.Profiles.TryGetValue(playerId, out var cached)) return cached.handle;
-            var body = JsonUtility.ToJson(new ProfileIds { playerIds = new[] { playerId } });
-            var response = await PlanetApi.Send("social/lookup", "POST", body);
-            return JsonUtility.FromJson<ProfilesPage>(response).items.FirstOrDefault(p => p.playerId == playerId)?.handle;
+            var profiles = await PlanetApi.LookupProfiles(new[] { playerId });
+            return profiles.FirstOrDefault(p => p.playerId == playerId)?.handle;
         }
 
         private async Task LoadRoster(string player, int revision, bool reconcile)
@@ -328,10 +327,9 @@ namespace Mote.Planet
             var next = new Dictionary<string,SocialProfile>();
             for (int i = 0; i < ids.Length; i += 200)
             {
-                var body = JsonUtility.ToJson(new ProfileIds { playerIds = ids.Skip(i).Take(200).ToArray() });
-                var response = await PlanetApi.Send("social/lookup","POST",body);
+                var profiles = await PlanetApi.LookupProfiles(ids.Skip(i).Take(200).ToArray());
                 if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
-                foreach (var profile in JsonUtility.FromJson<ProfilesPage>(response).items)
+                foreach (var profile in profiles)
                     next[profile.playerId] = profile;
             }
             foreach (var change in requestChanges.Values)
@@ -411,7 +409,7 @@ namespace Mote.Planet
                 if (view == "chat") sendMessage.interactable = !string.IsNullOrWhiteSpace(input.text);
             });
             back.onClick.AddListener(() => Navigate(() => {
-                if ((view == "person" || view == "profile") && model.SearchResults != null) ShowSearchResults();
+                if ((view == "person" || view == "profile" || view == "chat") && model.SearchResults != null) ShowSearchResults();
                 else Open(inbox);
             }, true));
             myProfile.onClick.AddListener(() => Navigate(ShowProfile));
@@ -520,7 +518,6 @@ namespace Mote.Planet
             sendMessage.gameObject.SetActive(page == "chat");
             sendMessage.interactable = false;
             back.gameObject.SetActive(page!="list");
-            presentation.ScrollPosition=1;
         }
 
         private void SetStatus(string text) => presentation.SetStatus(text, connectionFailures == 0);
@@ -626,7 +623,6 @@ namespace Mote.Planet
                 }
                 if (!visibleRows.SequenceEqual(rows))
                 {
-                    float position = presentation.ScrollPosition;
                     presentation.ClearRows();
                     visibleRows.Clear();
                     visibleRows.AddRange(rows);
@@ -640,10 +636,8 @@ namespace Mote.Planet
                             card.ShowConversation(profile.handle, conversation?.text?.Replace('\n', ' ').Replace('\r', ' '),
                                 () => Navigate(() => Chat(profile)));
                         }
-                        else ShowFriendCard(profile, Relationship(profile), () => Navigate(() => Person(profile)));
+                        else ShowFriendRow(profile);
                     }
-                    Canvas.ForceUpdateCanvases();
-                    presentation.ScrollPosition=position;
                 }
                 string count = chats ? $"{rows.Count}개" : $"{friends.Length}명";
                 title.text=$"{(chats ? "대화" : "친구")}  <size={presentation.StatusFontSize:0}><voffset=4.6>{count}</voffset></size>";
@@ -800,7 +794,21 @@ namespace Mote.Planet
             input.SetTextWithoutNotify(lastQuery);
             SetStatus(model.SearchResults.Length == 0 ? "일치하는 아이디가 없어요." : "검색 결과 " + model.SearchResults.Length + "명");
             foreach (var profile in model.SearchResults)
-                ShowFriendCard(profile, Relationship(profile), () => Navigate(() => Person(profile)));
+                ShowFriendRow(profile);
+        }
+
+        private void ShowFriendRow(SocialProfile profile)
+        {
+            var relation = Relationship(profile);
+            if (relation == Relation.Friend) ShowConnectedFriend(profile);
+            else ShowFriendCard(profile, relation, () => Navigate(() => Person(profile)));
+        }
+
+        private void ShowConnectedFriend(SocialProfile profile)
+        {
+            presentation.CreateFriendCard().ShowFriend(profile.handle,
+                () => Navigate(() => Chat(profile)),
+                source => menu.VisitPlayer(profile.playerId, profile.handle, source));
         }
 
         private PlanetFriendCard ShowFriendCard(SocialProfile profile, Relation relation, Action inspect)
@@ -808,7 +816,7 @@ namespace Mote.Planet
             var card = presentation.CreateFriendCard();
             string state = profile.playerId == PlanetApi.Player ? "나" : relation switch {
                 Relation.Incoming => "받은 요청", Relation.Outgoing => "보낸 요청",
-                Relation.Friend when view == "search" => "친구", _ => ""
+                _ => ""
             };
             card.Show(profile.handle, state, relation == Relation.Incoming || relation == Relation.Outgoing, inspect);
             return card;
@@ -843,11 +851,14 @@ namespace Mote.Planet
             peer=p;
             shownRelationship=Relationship(p);
             Screen("person","친구 프로필",null);
+            if (shownRelationship == Relation.Friend)
+            {
+                ShowConnectedFriend(p);
+                return;
+            }
             var card = ShowFriendCard(p, shownRelationship, null);
             Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle, card.VisitButton);
-            if (shownRelationship == Relation.Friend)
-                card.SetActions("대화하기", () => Navigate(() => Chat(p)), "", null, visitPlanet);
-            else if (shownRelationship == Relation.Outgoing)
+            if (shownRelationship == Relation.Outgoing)
                 card.SetActions("", null, "요청 취소", () => ChangeRequest(p, Relation.None, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
             else
             {

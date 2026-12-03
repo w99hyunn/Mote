@@ -30,7 +30,7 @@ namespace Mote.UI
         private Func<string,System.Threading.Tasks.Task> saveHandle;
         private string originalHandle;
         private bool savingHandle;
-        private const string HandleHint = "영문 소문자, 숫자, 밑줄로 3~24자";
+        private const string HandleHint = "영문 소문자, 숫자, 밑줄로 3~12자";
 
         private static SystemUI current;
         private static Action<SystemUI> pendingPopup;
@@ -95,7 +95,7 @@ namespace Mote.UI
                 ui.saveHandle=save;
                 ui.savingHandle=false;
                 ui.handleField.interactable=ui.handleCancel.interactable=true;
-                ui.handleField.SetTextWithoutNotify(value);
+                ui.handleField.SetTextWithoutNotify(value.Length <= ui.handleField.characterLimit ? value : string.Empty);
                 ui.ValidateHandle();
                 ui.Open(ui.handleDialog,ui.handleCancel,null);
             });
@@ -105,7 +105,7 @@ namespace Mote.UI
             var value=handleField.text.Trim().TrimStart('@').ToLowerInvariant();
             handleHint.text=HandleHint;
             handleSave.interactable=!savingHandle && value!=originalHandle &&
-                System.Text.RegularExpressions.Regex.IsMatch(value,@"\A[a-z0-9_]{3,24}\z") &&
+                System.Text.RegularExpressions.Regex.IsMatch(value,@"\A[a-z0-9_]{3,12}\z") &&
                 !value.StartsWith("mote_",StringComparison.Ordinal);
         }
 

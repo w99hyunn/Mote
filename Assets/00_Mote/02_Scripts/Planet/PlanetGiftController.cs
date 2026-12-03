@@ -7,51 +7,86 @@ namespace Mote.Planet
 {
     public sealed class PlanetGiftController : MonoBehaviour
     {
+        [Serializable]
+        private sealed class GiftChoice
+        {
+            public string siteKind, availableText;
+            public MobileButton button;
+            public TMP_Text detail;
+            public GameObject arrow;
+        }
+
         [SerializeField] private PlanetMenu menu;
         [SerializeField] private PlanetView globe;
         [SerializeField] private PlanetDecorationCatalog catalog;
-        [SerializeField] private TMP_Text giftHint;
-        [SerializeField] private MobileButton[] giftChoices;
+        [SerializeField] private GiftChoice[] choices;
 
         internal void Refresh()
         {
-            for (int i = 0; i < giftChoices.Length; i++)
-                giftChoices[i].SetAvailable(!menu.IsBusy && OpenSlot(i) >= 0);
+            if (!menu.IsGiftPanelOpen) return;
+            foreach (var choice in choices)
+            {
+                int slot = FindSlot(choice.siteKind, out bool hasSite);
+                bool available = slot >= 0;
+                choice.detail.text = available ? choice.availableText : hasSite
+                    ? "이미 선물이 있어요" : catalog.NameOf(choice.siteKind) + "이 없어요";
+                choice.arrow.SetActive(available && !menu.IsBusy);
+                choice.button.SetAvailable(available && !menu.IsBusy);
+            }
         }
 
-        private int OpenSlot(int site) => Array.FindIndex(menu.CurrentPlanet.items, i=>i.kind==catalog[6+site].kind && string.IsNullOrEmpty(i.giftFrom));
-        internal void Open()
+        private int FindSlot(string kind, out bool hasSite)
         {
-            giftHint.text = OpenSlot(0)>=0 || OpenSlot(1)>=0 ? "열매를 놓을 자리를 골라 주세요." : "지금은 비어 있는 선물 자리가 없어요.";
-            menu.ShowGiftPanel();
+            var items = menu.CurrentPlanet.items;
+            hasSite = false;
+            for (int i = 0; i < items.Length; i++)
+            {
+                if (items[i].kind != kind) continue;
+                hasSite = true;
+                if (string.IsNullOrEmpty(items[i].giftFrom)) return i;
+            }
+            return -1;
         }
+
+        internal void Open() => menu.ShowGiftPanel();
+
         public void Give(int site) => menu.Run(async () =>
         {
-            int slot = OpenSlot(site);
+            var choice = choices[site];
+            int slot = FindSlot(choice.siteKind, out _);
             if (!menu.IsVisiting || slot < 0) return;
-            var targetDirection = menu.CurrentPlanet.items[slot].Direction;
-            giftHint.text = site == 0 ? "연못에 선물하는 중" : "언덕에 선물하는 중";
-            MobileButton.SetWorking(giftChoices[site], true);
-            try { await PlanetApi.LeaveGift(menu.CurrentPlanet.owner, menu.CurrentPlanet.revision, slot); }
-            finally
+            var planet = menu.CurrentPlanet;
+            var sender = PlanetApi.Player;
+            menu.ClosePanel();
+            globe.FocusPlace(planet.items[slot].Direction);
+            try
             {
-                try
+                await PlanetApi.LeaveGift(planet.owner, planet.revision, slot);
+            }
+            catch
+            {
+                if (this && menu.CurrentPlanet.owner == planet.owner)
                 {
-                    if (this) { var updated = await PlanetApi.Read(menu.CurrentPlanet.owner); if (this) menu.ApplyPlanet(updated); }
-                }
-                finally
-                {
-                    if (this)
+                    try
                     {
-                        MobileButton.SetWorking(giftChoices[site], false);
-                        if (menu.IsGiftPanelOpen) Open();
+                        var latest = await PlanetApi.Read(planet.owner);
+                        if (this && menu.CurrentPlanet.owner == planet.owner) menu.ApplyPlanet(latest);
+                    }
+                    finally
+                    {
+                        if (this && menu.CurrentPlanet.owner == planet.owner && !menu.HasPanel && !menu.IsTraveling)
+                            Open();
                     }
                 }
+                throw;
             }
-            if (!this) return;
-            globe.Face(targetDirection);
-            menu.ClosePanel();
-            SystemUI.ShowNotice("열매 선물", site==0 ? "연못에 사과등이 떠올랐어요." : "언덕에 사과 구름이 피어났어요.");
+
+            if (!this || menu.CurrentPlanet != planet) return;
+            // The gift endpoint sets this slot and increments the supplied revision atomically.
+            planet.items[slot].giftFrom = sender;
+            planet.revision++;
+            menu.ApplyPlanet(planet);
+            menu.ShowToast(choice.siteKind == "pond" ? "연못에 사과등을 띄웠어요" : "언덕에 사과 구름을 놓았어요");
         });
     }
 }

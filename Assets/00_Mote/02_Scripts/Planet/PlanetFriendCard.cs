@@ -14,6 +14,24 @@ namespace Mote.Planet
         [SerializeField] private GameObject arrow, actions;
         [SerializeField] private LayoutElement layout;
 
+        [SerializeField] private Button chatShortcut, visitShortcut;
+
+        internal void ShowFriend(string username, Action chat, Action<Button> travel)
+        {
+            handle.text = "@" + username;
+            symbol.sprite = friendsIcon;
+            state.transform.parent.gameObject.SetActive(false);
+            actions.SetActive(false);
+            arrow.SetActive(false);
+            open.enabled = false;
+            layout.preferredHeight = 110;
+            chatShortcut.gameObject.SetActive(true);
+            visitShortcut.gameObject.SetActive(true);
+            chatShortcut.onClick.AddListener(() => chat());
+            visitShortcut.onClick.AddListener(() => travel(visitShortcut));
+            gameObject.SetActive(true);
+        }
+
         internal Button VisitButton => visit;
 
         internal void Show(string username, string relation, bool request, Action inspect)

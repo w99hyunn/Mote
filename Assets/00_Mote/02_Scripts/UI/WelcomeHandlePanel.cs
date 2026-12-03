@@ -19,7 +19,7 @@ namespace Mote.UI
         private Action<string> completed;
         private string player;
         private bool saving;
-        private const string Guide = "영문 소문자, 숫자, 밑줄로 3~24자";
+        private const string Guide = "영문 소문자, 숫자, 밑줄로 3~12자";
         [Serializable] private class Request { public string value; public bool initial = true; }
 
         private void OnEnable()
@@ -51,7 +51,7 @@ namespace Mote.UI
         }
 
         private string Handle => input.text.Trim().TrimStart('@').ToLowerInvariant();
-        private bool Valid => Regex.IsMatch(Handle, @"\A[a-z0-9_]{3,24}\z") && !Handle.StartsWith("mote_", StringComparison.Ordinal);
+        private bool Valid => Regex.IsMatch(Handle, @"\A[a-z0-9_]{3,12}\z") && !Handle.StartsWith("mote_", StringComparison.Ordinal);
 
         private void Refresh()
         {

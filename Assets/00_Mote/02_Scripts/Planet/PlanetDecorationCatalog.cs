@@ -50,7 +50,7 @@ namespace Mote.Planet
         public int IndexOf(string kind) => Array.FindIndex(entries, entry => entry.kind == kind);
         public string NameOf(string kind) => Array.Find(entries, entry => entry.kind == kind).displayName ?? "장식";
 
-        public void Draw(PlanetItem item, PlanetView surface, Transform parent, bool visiting = false)
+        public void Draw(PlanetItem item, PlanetView surface, Transform parent, bool enablePicking = false)
         {
             int index = Array.FindIndex(entries, entry => entry.kind == item.kind);
             if (index < 0) return;
@@ -60,7 +60,7 @@ namespace Mote.Planet
             surface.PlaceOnSurface(model, direction, item.yaw);
             if (decoration.gift && !string.IsNullOrEmpty(item.giftFrom))
                 Instantiate(decoration.gift, model, false);
-            if (visiting)
+            if (enablePicking)
                 foreach (var collider in model.GetComponentsInChildren<MeshCollider>())
                     collider.enabled = true;
         }

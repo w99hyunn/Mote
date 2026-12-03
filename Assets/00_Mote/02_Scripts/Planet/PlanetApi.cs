@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
@@ -15,10 +17,11 @@ namespace Mote.Planet
         public float x, y, z;
         public Vector3 Direction => new Vector3(x,y,z);
     }
-    [Serializable] public class PlanetNote { public long seq; public string id, author, text; public PlanetItem place; }
+    [Serializable] public class PlanetNote { public long seq; public string id, author, authorHandle, text; public PlanetItem place; }
     [Serializable] public class PlanetData
     {
         public string owner;
+        [NonSerialized] internal Dictionary<string, string> handles;
         public int sky, terrain;
         public int revision;
         public PlanetItem[] items = Array.Empty<PlanetItem>();
@@ -94,6 +97,12 @@ namespace Mote.Planet
             }
             return r.downloadHandler.text;
         }
+        internal static async Task<SocialProfile[]> LookupProfiles(string[] playerIds)
+        {
+            var request = JsonUtility.ToJson(new ProfileIds { playerIds = playerIds });
+            return JsonUtility.FromJson<ProfilesPage>(await Send("social/lookup", "POST", request)).items;
+        }
+
         internal static async Task<SocialProfile[]> Search(string query) =>
             JsonUtility.FromJson<ProfilesPage>(await Send("social/search?q="+Uri.EscapeDataString(query),"GET")).items;
         internal static async Task<PlanetData> Read(string owner)
@@ -102,6 +111,25 @@ namespace Mote.Planet
             var planet = JsonUtility.FromJson<PlanetData>(await Send(Uri.EscapeDataString(owner), "GET"));
             if (planet == null || planet.owner != owner || Player != player)
                 throw new InvalidOperationException("행성을 불러오지 못했어요.");
+            var missing = planet.notes.Where(n => n.author != player && !string.IsNullOrEmpty(n.author) && string.IsNullOrEmpty(n.authorHandle))
+                .Select(n => n.author).Concat(planet.items.Select(item => item.giftFrom)
+                    .Where(id => !string.IsNullOrEmpty(id) && id != player)).Distinct().ToArray();
+            if (missing.Length > 0)
+            {
+                try
+                {
+                    planet.handles = new Dictionary<string, string>();
+                    for (int i = 0; i < missing.Length; i += 200)
+                    {
+                        foreach (var profile in await LookupProfiles(missing.Skip(i).Take(200).ToArray()))
+                            planet.handles[profile.playerId] = profile.handle;
+                    }
+                    foreach (var note in planet.notes)
+                        if (note.author != null && planet.handles.TryGetValue(note.author, out var handle)) note.authorHandle = handle;
+                }
+                catch (InvalidOperationException) { /* Keep the planet available if the profile lookup is offline. */ }
+                if (Player != player) throw new OperationCanceledException();
+            }
             if (owner == player)
             {
                 OwnPlanet = planet;

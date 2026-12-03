@@ -33,6 +33,7 @@ namespace Mote.Planet
 
         internal void LayoutPage(bool chat, bool profile)
         {
+            scroll.StopMovement();
             float anchorY = chat ? 0f : 1f;
             content.anchorMin = new Vector2(0f, anchorY);
             content.anchorMax = new Vector2(1f, anchorY);

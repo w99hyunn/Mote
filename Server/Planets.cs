@@ -73,7 +73,9 @@ internal static class Planets
         await using var cmd = new NpgsqlCommand("""
             SELECT revision, items, (
                 SELECT COALESCE(jsonb_agg(to_jsonb(n) ORDER BY n.seq DESC), '[]'::jsonb)
-                FROM (SELECT seq, id, author, place, encode(protected_body,'base64') AS cipher FROM mote.notes WHERE owner=$1 ORDER BY seq DESC LIMIT 30) n
+                FROM (SELECT note.seq, note.id, note.author, profile.handle, note.place, encode(note.protected_body,'base64') AS cipher
+                      FROM mote.notes note LEFT JOIN mote.profiles profile ON profile.player_id=note.author
+                      WHERE note.owner=$1 ORDER BY note.seq DESC LIMIT 30) n
             ) AS notes, sky, terrain FROM mote.planets WHERE owner=$1
             """, db);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
@@ -83,6 +85,7 @@ internal static class Planets
             items = JsonSerializer.Deserialize<Item[]>(row.GetString(1)),
             notes = JsonSerializer.Deserialize<JsonElement>(row.GetString(2)).EnumerateArray().Select(note => new {
                 seq = note.GetProperty("seq").GetInt64(), id = note.GetProperty("id").GetGuid(), author = note.GetProperty("author").GetString(),
+                authorHandle = note.GetProperty("handle").GetString(),
                 place = note.GetProperty("place").Deserialize<Item>(),
                 text = encryption.Open("notes", note.GetProperty("author").GetString()!, id, note.GetProperty("id").GetGuid(), Convert.FromBase64String(note.GetProperty("cipher").GetString()!)) }).ToArray() });
     }

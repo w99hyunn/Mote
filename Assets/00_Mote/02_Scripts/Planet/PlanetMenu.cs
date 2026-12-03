@@ -42,6 +42,7 @@ namespace Mote.Planet
             KeyboardViewport.Changed += ApplyBottomInset;
             ApplyBottomInset();
             globe.SurfaceTapped += Tap;
+            globe.TryTapDecoration += InspectGift;
             globe.DecorationHeld += WriteAt;
         }
         private void OnDisable()
@@ -50,6 +51,7 @@ namespace Mote.Planet
             screen.BackHandler = null;
             KeyboardViewport.Changed -= ApplyBottomInset;
             globe.SurfaceTapped -= Tap;
+            globe.TryTapDecoration -= InspectGift;
             globe.DecorationHeld -= WriteAt;
         }
         [SerializeField] private SceneScreen screen;
@@ -315,12 +317,32 @@ namespace Mote.Planet
                 lastHomeTap = Time.unscaledTime;
                 lastHomeDirection = n;
             }
-            if (!decorationController.Editing && currentPanel == null && !Visiting && !utilitiesOpen)
+        }
+
+        private bool InspectGift(int slot)
+        {
+            if (busy || HasPanel || UtilitiesOpen || decorationController.Editing || slot < 0 || slot >= data.items.Length) return false;
+            var item = data.items[slot];
+            if (string.IsNullOrEmpty(item.giftFrom)) return false;
+            lastHomeTap = -1f;
+            ShowGiftSender(data, item, ++giftTap);
+            return true;
+        }
+
+        private int giftTap;
+        private async void ShowGiftSender(PlanetData planet, PlanetItem item, int tap)
+        {
+            string handle = item.giftFrom == PlanetApi.Player ? PlanetApi.MyProfile?.handle : null;
+            if (handle == null) planet.handles?.TryGetValue(item.giftFrom, out handle);
+            if (string.IsNullOrEmpty(handle))
             {
-                var received = Array.Find(data.items,i=>!string.IsNullOrEmpty(i.giftFrom) && Vector3.Angle(i.Direction,n)<9f);
-                if (!string.IsNullOrEmpty(received.giftFrom))
-                    SystemUI.Confirm("도착한 열매", "선물을 남긴 친구의 행성에 가볼까요?", "답방하기", ()=>visitController.Load(received.giftFrom));
+                try { handle = await social.ResolveHandle(item.giftFrom); }
+                catch (InvalidOperationException) { }
+                if (!this || tap != giftTap || data != planet || HasPanel || UtilitiesOpen || IsTraveling || SystemUI.PopupCapturesInput) return;
+                if (string.IsNullOrEmpty(handle)) { ShowToast("선물한 사람을 확인할 수 없어요."); return; }
+                (planet.handles ??= new())[item.giftFrom] = handle;
             }
+            guestbookController.DisplayAt($"@{handle}님의 선물", item.Direction, planet.owner);
         }
 
 
@@ -342,7 +364,7 @@ namespace Mote.Planet
             Show(placeComposer);
             globe.FocusDecoration(slot, true);
         }
-        internal void ShowNoteRetryHint() => social.ShowToast("인사를 보내지 못했어요. 방명록에서 다시 보낼 수 있어요.");
+        internal void ShowToast(string message) => social.ShowToast(message);
         private void WriteAt(int index)
         {
             if (Visiting && !busy && !HasPanel && !utilitiesOpen && !IsTraveling &&
@@ -356,6 +378,6 @@ namespace Mote.Planet
         internal void ShowGiftPanel() => Show(giftSheet);
         internal void OpenGiftPanel() => giftController.Open();
         internal void ClosePanel() => Show(null);
-        internal void VisitFromGuestbook(string id) => visitController.Load(id);
+        internal void VisitFromGuestbook(string id, string handle) => visitController.Load(id, handle);
     }
 }

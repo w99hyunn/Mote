@@ -48,7 +48,7 @@ internal static class Social
         routes.MapPut("/me", async (Handle input, ClaimsPrincipal user, CancellationToken ct) =>
         {
             var name = (input.Value ?? "").Trim().TrimStart('@').ToLowerInvariant();
-            if (!Regex.IsMatch(name, @"\A[a-z0-9_]{3,24}\z") || name.StartsWith("mote_"))
+            if (!Regex.IsMatch(name, @"\A[a-z0-9_]{3,12}\z") || name.StartsWith("mote_"))
                 return Results.BadRequest();
             await using var cmd = db.CreateCommand("""
                 INSERT INTO mote.profiles(player_id,handle) VALUES ($1,$2)
