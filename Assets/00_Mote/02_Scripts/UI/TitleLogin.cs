@@ -43,17 +43,23 @@ namespace Mote.UI
 
         private async Task RestoreLogin()
         {
-            await GameSupport.WaitUntilLoadedAsync();
-            if (!this) return;
-            Mote.Planet.MobileDevicePush.RequestPermission();
-
-            if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut)
-            {
-                await ShowLoginOptions();
-                return;
-            }
+            bool fromSplash = !SystemUI.IsSceneTransitionVisible;
             try
             {
+                if (fromSplash)
+                {
+                    SetLoginButtonsVisible(false);
+                    menuGroup.alpha = loginLogo.alpha = 1f;
+                    BeginLogin(keepLogo: true);
+                    // Present the launch frame even when session restoration completes synchronously.
+                    await Awaitable.EndOfFrameAsync(destroyCancellationToken);
+                }
+
+                await GameSupport.WaitUntilLoadedAsync();
+                if (!this) return;
+                Mote.Planet.MobileDevicePush.RequestPermission();
+                if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut) return;
+
                 await UnityServices.InitializeAsync();
                 if (!this) return;
                 var auth = AuthenticationService.Instance;
@@ -73,7 +79,7 @@ namespace Mote.UI
                 string profile = PlayerPrefs.GetString(AccountMenu.LastProfileKey, provider == "Guest" ? "guest" : "default");
                 if (auth.Profile != profile) SelectProfile(profile);
                 if (!auth.IsAuthorized && !auth.SessionTokenExists) return;
-                BeginLogin();
+                if (!fromSplash) BeginLogin();
                 if (!auth.IsAuthorized)
                 {
                     var options = new SignInOptions { CreateAccount = false };
@@ -108,22 +114,25 @@ namespace Mote.UI
             }
             finally
             {
-                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf) await ShowLoginOptions();
+                if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf)
+                {
+                    if (fromSplash) await passage.CoverForArrival();
+                    if (this) await ShowLoginOptions();
+                }
             }
         }
 
-        private void BeginLogin()
+        private void BeginLogin(bool keepLogo = false)
         {
             pending = true;
             AllowMenuInput(false);
             passage.Depart();
             skyFlight.CrossFadeInFixedTime(Departure, .06f);
-            _ = FadeTo(0f, .12f);
+            if (!keepLogo) _ = FadeTo(0f, .12f);
         }
 
-        private void SetLoginOptionsVisible(bool visible)
+        private void SetLoginButtonsVisible(bool visible)
         {
-            loginLogo.gameObject.SetActive(visible);
             googleButton.gameObject.SetActive(visible);
             gamesButton.gameObject.SetActive(visible);
             guestButton.gameObject.SetActive(visible);
@@ -135,7 +144,8 @@ namespace Mote.UI
             AllowMenuInput(false);
             passage.Reveal();
             skyFlight.CrossFadeInFixedTime(Rest, .28f);
-            SetLoginOptionsVisible(true);
+            loginLogo.gameObject.SetActive(true);
+            SetLoginButtonsVisible(true);
             buttonAnimator.Play("LoginButtons", 0, 0f);
             await FadeTo(1f, .20f);
             if (!this) return;
@@ -207,7 +217,8 @@ namespace Mote.UI
             welcome.TryGetComponent<Animation>(out var animation);
             welcomeAnimation = animation;
             menuGroup.alpha = loginLogo.alpha = 0f;
-            SetLoginOptionsVisible(false);
+            loginLogo.gameObject.SetActive(false);
+            SetLoginButtonsVisible(false);
             passage.Reveal();
             skyFlight.CrossFadeInFixedTime(Rest, .28f);
             if (response.needsHandle)
