@@ -67,7 +67,13 @@ namespace Mote.Planet
         {
             var planet = menu.CurrentPlanet;
             var (notes, pending) = model.ReadVisibleNotes(planet);
-            view.Render(notes, pending, planet.owner ?? PlanetApi.Player, menu.VisitFromGuestbook, ConfirmDeleteNote, SendLocalNote, FocusPlace, catalog);
+            view.Render(notes, pending, planet.owner ?? PlanetApi.Player, ConfirmVisit, ConfirmDeleteNote, SendLocalNote, FocusPlace, catalog);
+        }
+
+        private void ConfirmVisit(string id, string handle)
+        {
+            SystemUI.Confirm("행성 방문", $"@{handle}님의 행성에 놀러 갈까요?", "방문하기",
+                () => menu.VisitFromGuestbook(id, handle));
         }
 
         private void FocusPlace(PlanetNote note)
@@ -79,7 +85,6 @@ namespace Mote.Planet
 
         private void ShowBubble(string text, PlanetItem place, string owner)
         {
-            if (showingPlace != null) StopCoroutine(showingPlace);
             var items = menu.CurrentPlanet.items;
             int slot = string.IsNullOrEmpty(place.id) ? -1 : Array.FindIndex(items, item => item.id == place.id);
             if (slot >= 0) place = items[slot];
@@ -87,6 +92,12 @@ namespace Mote.Planet
             if (slot >= 0) globe.FocusDecoration(slot, false);
             else if (direction.HasValue) globe.FocusPlace(direction.Value);
             else globe.ZoomToOverview();
+            DisplayAt(text, direction, owner);
+        }
+
+        internal void DisplayAt(string text, Vector3? direction, string owner)
+        {
+            if (showingPlace != null) StopCoroutine(showingPlace);
             showingPlace = StartCoroutine(view.DisplayBubble(text, direction, globe, () =>
                 menu.CurrentPlanet.owner == owner && !menu.HasPanel && !menu.IsTraveling && !SystemUI.PopupCapturesInput));
         }
@@ -145,7 +156,7 @@ namespace Mote.Planet
             await sending;
             if(!this || post.sender!=PlanetApi.Player || (menu.CurrentPlanet.owner ?? post.sender)!=post.target)return;
             if(menu.IsGuestbookOpen) DisplayNotes();
-            else if (post.failed && !string.IsNullOrEmpty(post.place.id)) menu.ShowNoteRetryHint();
+            else if (post.failed && !string.IsNullOrEmpty(post.place.id)) menu.ShowToast("인사를 보내지 못했어요. 방명록에서 다시 보낼 수 있어요.");
             if(!post.failed) RefreshNotes(post.target);
         }
     }

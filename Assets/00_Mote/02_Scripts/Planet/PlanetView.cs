@@ -44,6 +44,7 @@ namespace Mote.Planet
         }
         public event Action<Vector3> SurfaceTapped;
         public event Action<int> DecorationHeld;
+        internal event Func<int, bool> TryTapDecoration;
         [SerializeField] private Transform placedDecorations;
         internal Transform FocusedDecoration { get; private set; }
         private Transform focusModel;
@@ -246,13 +247,15 @@ namespace Mote.Planet
             if (Time.unscaledTime >= holdAt)
             {
                 holdAt = float.PositiveInfinity;
-                if (pressedDecoration && pressedDecoration.parent == placedDecorations && !SystemUI.PopupCapturesInput)
+                if (!SystemUI.PopupCapturesInput)
                 {
-                    consumedHold = true;
-                    DecorationHeld?.Invoke(pressedDecoration.GetSiblingIndex());
-                }
-                else if (!SystemUI.PopupCapturesInput)
                     grabbing = TryGrab?.Invoke(pressDirection, true) == true;
+                    if (!grabbing && pressedDecoration && pressedDecoration.parent == placedDecorations)
+                    {
+                        consumedHold = true;
+                        DecorationHeld?.Invoke(pressedDecoration.GetSiblingIndex());
+                    }
+                }
             }
             if (SystemUI.PopupCapturesInput) velocity = Vector2.zero;
             if (!pointer.HasValue && velocity.sqrMagnitude > .01f)
@@ -286,11 +289,19 @@ namespace Mote.Planet
             overviewRatio = Mathf.Min(halfHeight * .56f, width * .81f) / detailRadius;
         }
 
+        private Transform DecorationRoot(GameObject hit)
+        {
+            if (!placedDecorations || !hit || hit.transform == placedDecorations || !hit.transform.IsChildOf(placedDecorations)) return null;
+            var root = hit.transform;
+            while (root.parent != placedDecorations) root = root.parent;
+            return root;
+        }
+
         private bool TrySurface(PointerEventData e, out Vector3 direction)
         {
             var hit = e.pointerCurrentRaycast;
             direction = transform.InverseTransformPoint(hit.worldPosition).normalized;
-            return hit.gameObject == gameObject && !SystemUI.PopupCapturesInput;
+            return !SystemUI.PopupCapturesInput && (hit.gameObject == gameObject || DecorationRoot(hit.gameObject));
         }
 
         public void OnPointerDown(PointerEventData e)
@@ -316,13 +327,12 @@ namespace Mote.Planet
                 usedPinch = false;
                 consumedHold = false;
                 var hit = e.pointerCurrentRaycast.gameObject;
-                pressedDecoration = null;
-                if (placedDecorations && hit && hit.transform.IsChildOf(placedDecorations) && hit.transform != placedDecorations)
+                pressedDecoration = DecorationRoot(hit);
+                if (TrySurface(e, out pressDirection))
                 {
-                    pressedDecoration = hit.transform;
-                    while (pressedDecoration.parent != placedDecorations) pressedDecoration = pressedDecoration.parent;
+                    if (pressedDecoration) pressDirection = pressedDecoration.localPosition.normalized;
+                    holdAt = Time.unscaledTime + .45f;
                 }
-                if (TrySurface(e, out pressDirection) || pressedDecoration) holdAt = Time.unscaledTime + .45f;
             }
             velocity = Vector2.zero;
         }
@@ -334,7 +344,7 @@ namespace Mote.Planet
             holdAt = float.PositiveInfinity;
             if (grabbing || consumedHold) return;
             var start = e.pointerPressRaycast;
-            grabbing = start.gameObject == gameObject && TryGrab?.Invoke(transform.InverseTransformPoint(start.worldPosition).normalized, false) == true;
+            grabbing = (start.gameObject == gameObject || pressedDecoration) && TryGrab?.Invoke(pressDirection, false) == true;
         }
 
         public void OnDrag(PointerEventData e)
@@ -401,6 +411,13 @@ namespace Mote.Planet
         public void OnPointerClick(PointerEventData e)
         {
             if (TravelProgress.HasValue || e.button != PointerEventData.InputButton.Left || !e.eligibleForClick || e.dragging || !TrySurface(e, out var direction)) return;
+            var decoration = DecorationRoot(e.pointerCurrentRaycast.gameObject);
+            if (decoration != pressedDecoration) return;
+            if (decoration)
+            {
+                if (TryTapDecoration?.Invoke(decoration.GetSiblingIndex()) == true) return;
+                direction = decoration.localPosition.normalized;
+            }
             SurfaceTapped?.Invoke(direction);
         }
 
