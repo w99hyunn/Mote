@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Npgsql;
 
@@ -6,7 +7,7 @@ internal static class Social
 {
     internal record Handle(string Value, bool Initial = false);
     internal record Lookup(string[] PlayerIds);
-    internal record Message(Guid Id, string Text);
+    internal record Message(Guid Id, string Text, float[]? Viewpoint = null);
     internal record Profile(string PlayerId, string Handle, bool NeedsHandle = false);
     private record Member(string Id);
     private record Relationship(string Id, string Type, Member[] Members);
@@ -35,6 +36,7 @@ internal static class Social
                 UNIQUE(sender, message_id)
             );
             ALTER TABLE mote.messages ADD COLUMN IF NOT EXISTS sent_at timestamptz;
+            ALTER TABLE mote.messages ADD COLUMN IF NOT EXISTS protected_viewpoint bytea;
             ALTER TABLE mote.messages ALTER COLUMN sent_at SET DEFAULT CURRENT_TIMESTAMP;
             CREATE INDEX IF NOT EXISTS messages_pair_seq ON mote.messages
               (least(sender,recipient), greatest(sender,recipient), seq DESC);
@@ -122,7 +124,7 @@ internal static class Social
             var me = ctx.User.FindFirstValue("sub")!;
             if (peer == me || !(await AllowedPeers(ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                SELECT seq,sender,protected_body,message_id, (extract(epoch FROM sent_at)*1000)::bigint FROM mote.messages
+                SELECT seq,sender,protected_body,message_id, (extract(epoch FROM sent_at)*1000)::bigint,protected_viewpoint FROM mote.messages
                 WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
                   AND seq<$3 ORDER BY seq DESC LIMIT 50
                 """);
@@ -130,24 +132,49 @@ internal static class Social
             cmd.Parameters.AddWithValue(before ?? long.MaxValue);
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) items.Add(new { seq = reader.GetInt64(0), sender = reader.GetString(1), text = encryption.Open("messages", reader.GetString(1), reader.GetString(1) == me ? peer : me, reader.GetGuid(3), reader.GetFieldValue<byte[]>(2)), id = reader.GetGuid(3), sentAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4) });
+            while (await reader.ReadAsync(ct))
+            {
+                string sender = reader.GetString(1), recipient = sender == me ? peer : me;
+                var id = reader.GetGuid(3);
+                items.Add(new {
+                    seq = reader.GetInt64(0), sender, id,
+                    text = encryption.Open("messages", sender, recipient, id, reader.GetFieldValue<byte[]>(2)),
+                    sentAt = reader.IsDBNull(4) ? (long?)null : reader.GetInt64(4),
+                    viewpoint = reader.IsDBNull(5) ? null : JsonSerializer.Deserialize<float[]>(
+                        encryption.Open("viewpoint", sender, recipient, id, reader.GetFieldValue<byte[]>(5)))
+                });
+            }
             items.Reverse();
             return Results.Ok(new { items });
         });
-        routes.MapPost("/chat/{peer}", async (string peer, Message message, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        routes.MapPost("/chat/{peer}", (string peer, Message message, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+            WriteMessage(peer, message with { Viewpoint = null }, ctx, http, ct));
+        routes.MapPost("/chat/{peer}/invitation", (string peer, Message message, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        {
+            var pose = message.Viewpoint;
+            if (pose is not { Length: 5 } || !pose.All(float.IsFinite) || pose[4] is < 0 or > 1)
+                return Task.FromResult<IResult>(Results.BadRequest());
+            float norm = pose[0]*pose[0] + pose[1]*pose[1] + pose[2]*pose[2] + pose[3]*pose[3];
+            if (MathF.Abs(norm - 1f) > .001f) return Task.FromResult<IResult>(Results.BadRequest());
+            return WriteMessage(peer, message with { Text = "별자리 초대장" }, ctx, http, ct);
+        });
+
+        async Task<IResult> WriteMessage(string peer, Message message, HttpContext ctx, IHttpClientFactory http, CancellationToken ct)
         {
             var me = ctx.User.FindFirstValue("sub")!;
             if (message.Id == Guid.Empty || string.IsNullOrWhiteSpace(message.Text) || message.Text.Length > 1000) return Results.BadRequest();
             if (peer == me || !(await AllowedPeers(ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
-                WITH new_event AS (INSERT INTO mote.messages(sender,recipient,message_id,protected_body) VALUES ($1,$2,$3,$4)
+                WITH new_event AS (INSERT INTO mote.messages(sender,recipient,message_id,protected_body,protected_viewpoint) VALUES ($1,$2,$3,$4,$5)
                 ON CONFLICT(sender,message_id) DO NOTHING RETURNING recipient, seq::text AS event, 'message' AS kind)
                 """ + DevicePush.QueueNewEvent);
             cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
             cmd.Parameters.AddWithValue(message.Id); cmd.Parameters.AddWithValue(encryption.Seal("messages", me, peer, message.Id, message.Text.Trim()));
+            cmd.Parameters.AddWithValue(NpgsqlTypes.NpgsqlDbType.Bytea, message.Viewpoint == null ? (object)DBNull.Value :
+                encryption.Seal("viewpoint", me, peer, message.Id, JsonSerializer.Serialize(message.Viewpoint)));
             if (await cmd.ExecuteNonQueryAsync(ct) > 0) push.Wake();
             return Results.NoContent();
-        });
+        }
     }
 
     internal static async Task<Profile> EnsureProfile(NpgsqlDataSource db, string player, CancellationToken ct)

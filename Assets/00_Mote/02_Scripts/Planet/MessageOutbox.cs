@@ -10,15 +10,17 @@ namespace Mote.Planet
         internal readonly string id = Guid.NewGuid().ToString();
         internal readonly string sender, target, text;
         internal readonly PlanetItem place;
+        internal readonly float[] viewpoint;
         internal readonly long sentAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         internal bool failed, accepted;
 
-        internal LocalPost(string sender, string target, string text, PlanetItem place = default)
+        internal LocalPost(string sender, string target, string text, PlanetItem place = default, float[] viewpoint = null)
         {
             this.sender = sender;
             this.target = target;
             this.text = text;
             this.place = place;
+            this.viewpoint = viewpoint;
         }
     }
 
@@ -29,9 +31,9 @@ namespace Mote.Planet
         internal IEnumerable<LocalPost> For(string sender, string target) =>
             posts.Where(p => p.sender == sender && p.target == target);
 
-        internal LocalPost Add(string sender, string target, string text, PlanetItem place = default)
+        internal LocalPost Add(string sender, string target, string text, PlanetItem place = default, float[] viewpoint = null)
         {
-            var post = new LocalPost(sender,target,text,place);
+            var post = new LocalPost(sender,target,text,place,viewpoint);
             posts.Add(post);
             return post;
         }

@@ -73,6 +73,20 @@ namespace Mote.Planet
         internal void ZoomToOverview() => targetZoom = OverviewZoom;
         internal float? TravelProgress { get; private set; }
 
+        // Camera-relative rotation (including two-finger roll), then zoom within the device's range.
+        internal float[] CaptureViewpoint()
+        {
+            var pose = Quaternion.Inverse(viewCamera.transform.rotation) * transform.rotation;
+            return new[] { pose.x, pose.y, pose.z, pose.w, Mathf.InverseLerp(MinimumZoom, OverviewZoom, zoom) };
+        }
+
+        internal void ApplyViewpoint(float[] pose)
+        {
+            ResetGesture();
+            transform.rotation = viewCamera.transform.rotation * new Quaternion(pose[0], pose[1], pose[2], pose[3]).normalized;
+            zoom = targetZoom = Mathf.Lerp(MinimumZoom, OverviewZoom, pose[4]);
+        }
+
         internal void BeginTravel()
         {
             ResetGesture();

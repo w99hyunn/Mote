@@ -15,11 +15,11 @@ namespace Mote.Planet
     [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
     [Serializable] internal class ProfileIds { public string[] playerIds; }
     [Serializable] internal class HandleChange { public string value; }
-    [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, text; }
+    [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, text; public float[] viewpoint; }
     [Serializable] internal class ChatPage { public ChatEntry[] items; }
     [Serializable] internal class Conversation { public string peer,text; public long seq; }
     [Serializable] internal class InboxPage { public Conversation[] items; }
-    [Serializable] internal class ChatPost { public string id, text; }
+    [Serializable] internal class ChatPost { public string id, text; public float[] viewpoint; }
 
     public sealed class PlanetSocial : MonoBehaviour
     {
@@ -539,8 +539,13 @@ namespace Mote.Planet
         }
         private bool Current(int token) => this && isActiveAndEnabled && token==version;
 
-        public void Open(bool chats)
+        private float[] invitationDraft;
+
+        public void Open(bool chats) => Open(chats, null);
+
+        internal void Open(bool chats, float[] viewpoint)
         {
+            invitationDraft = viewpoint;
             lastQuery=null; model.SearchResults=null; inbox=chats;
             Screen("list",chats?"대화":"친구",chats?null:"@아이디");
             if(owner == PlanetApi.Player && friendsReady)
@@ -629,7 +634,13 @@ namespace Mote.Planet
                     foreach (var row in rows)
                     {
                         var profile = model.Profiles[row.id];
-                        if (chats)
+                        if (invitationDraft != null)
+                        {
+                            var draft = invitationDraft;
+                            presentation.CreateFriendCard().Show(profile.handle, "", false,
+                                () => ConfirmInvitation(profile, draft));
+                        }
+                        else if (chats)
                         {
                             model.Conversations.TryGetValue(row.id, out var conversation);
                             var card = presentation.CreateFriendCard();
@@ -641,6 +652,12 @@ namespace Mote.Planet
                 }
                 string count = chats ? $"{rows.Count}개" : $"{friends.Length}명";
                 title.text=$"{(chats ? "대화" : "친구")}  <size={presentation.StatusFontSize:0}><voffset=4.6>{count}</voffset></size>";
+                if (invitationDraft != null)
+                {
+                    title.text = "초대할 친구";
+                    SetStatus(friends.Length == 0 ? "친구를 추가하면 초대장을 보낼 수 있어요." : "");
+                    return;
+                }
                 SetStatus(chats && friends.Length == 0 ? "친구를 추가하면 대화를 시작할 수 있어요." : string.Empty);
         }
 
@@ -731,13 +748,26 @@ namespace Mote.Planet
             else Search(text);
         }
 
+        private void ConfirmInvitation(SocialProfile recipient, float[] draft)
+        {
+            Mote.UI.SystemUI.Confirm("별자리 초대장", $"@{recipient.handle}님에게 이 구도를 보낼까요?", "보내기", () =>
+            {
+                if (view != "list" || invitationDraft != draft || !AvailableFriends().Contains(recipient.playerId)) return;
+                invitationDraft = null;
+                Chat(recipient);
+                SendLocalChat(model.ChatOutbox.Add(PlanetApi.Player, recipient.playerId, "별자리 초대장", viewpoint: draft));
+            });
+        }
+
         private async void SendLocalChat(LocalPost post)
         {
             var sending=model.ChatOutbox.Send(post,p=>
             {
                 if(p.sender!=PlanetApi.Player)throw new InvalidOperationException();
-                return PlanetApi.Send("social/chat/"+Uri.EscapeDataString(p.target),"POST",
-                    JsonUtility.ToJson(new ChatPost{id=p.id,text=p.text}));
+                string route = "social/chat/" + Uri.EscapeDataString(p.target);
+                if (p.viewpoint != null) route += "/invitation";
+                return PlanetApi.Send(route, "POST",
+                    JsonUtility.ToJson(new ChatPost{id=p.id,text=p.text,viewpoint=p.viewpoint}));
             });
             DrawLatest(true);
             await sending;
@@ -993,7 +1023,7 @@ namespace Mote.Planet
             var local=before==0 ? model.ChatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
             SetStatus(list.Length==0 && local.Length==0?"첫 메시지를 보내 보세요.":"");
             if(list.Length==50)presentation.Row("이전 메시지",()=>{before=list[0].seq;Run(t=>Messages(t,false));});
-            presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat);
+            presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat, menu.OpenInvitation);
             if(before!=0)presentation.Row("최근 메시지",()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();
             presentation.ScrollPosition=bottom?0:position;

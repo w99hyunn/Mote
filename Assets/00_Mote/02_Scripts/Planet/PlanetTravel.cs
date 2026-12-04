@@ -93,7 +93,7 @@ namespace Mote.Planet
 
         internal async Task PlayAsync(
             Func<Task<(PlanetData planet, string handle)>> readDestination,
-            Action<PlanetData> applyPlanet)
+            Action<PlanetData> applyPlanet, float[] viewpoint = null)
         {
             var ct = destroyCancellationToken;
             using var blur = new PlanetTravelBlur(planetCamera, travelBlurMaterial);
@@ -110,6 +110,7 @@ namespace Mote.Planet
                 await Awaitable.EndOfFrameAsync(ct);
                 ct.ThrowIfCancellationRequested();
                 applyPlanet(planet);
+                if (viewpoint != null) globe.ApplyViewpoint(viewpoint);
                 switched = true;
                 if (planet.owner != PlanetApi.Player && !string.IsNullOrEmpty(handle))
                     ShowVisitedHandle(handle);

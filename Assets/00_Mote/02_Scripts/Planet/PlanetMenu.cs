@@ -20,6 +20,7 @@ namespace Mote.Planet
         [SerializeField] private UiPanelReveal giftSheet, utilityToggle;
         [SerializeField] private UiPanelReveal placeComposer;
         [SerializeField] private UiPanelReveal sharePanel;
+        [SerializeField] private PlanetShare share;
         [SerializeField] private Button placeDismiss;
         private PlanetData data = new();
         [SerializeField] private PlanetDecorationController decorationController;
@@ -91,6 +92,7 @@ namespace Mote.Planet
         {
             if (currentPanel == null) return false;
             if (busy) return true;
+            if (currentPanel == sharePanel && share.TryGoBack()) return true;
             if (currentPanel == placement) decorationController.Palette();
             else Close();
             return true;
@@ -164,6 +166,17 @@ namespace Mote.Planet
         [SerializeField] private PlanetSocial social;
         public void OpenFriends() { if (globe.TravelProgress.HasValue) return; Show(socialPanel); social.Open(false); }
         public void OpenChats() { if (globe.TravelProgress.HasValue) return; Show(socialPanel); social.Open(true); }
+        internal float[] CaptureViewpoint() => globe.CaptureViewpoint();
+
+        internal void ChooseInvitationRecipient(float[] viewpoint)
+        {
+            Show(socialPanel);
+            social.Open(true, viewpoint);
+        }
+
+        internal void OpenInvitation(string sender, float[] viewpoint) =>
+            visitController.Load(sender, viewpoint: viewpoint);
+
         public void VisitPlayer(string id, string handle, Button source) => visitController.Load(id, handle, source);
 
         private void Show(UiPanelReveal panel)

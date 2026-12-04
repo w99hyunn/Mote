@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Mote.UI
 {
-    public sealed class MobileButton : Button
+    public class MobileButton : Button
     {
         [SerializeField] private Animation pressFeedback;
         private const string Hold = "Hold";
