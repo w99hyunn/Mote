@@ -38,7 +38,9 @@ namespace Mote.Planet
         {
             public string cacheKey;
             public bool needsHandle;
+            public long adFreeSeconds;
         }
+        internal static double AdFreeUntil { get; set; }
         private static PlanetFavorites favorites;
         internal static PlanetFavorites Favorites => cachePlayer != null && cachePlayer == Player ? favorites : null;
         private static string cachePlayer, cacheKey;
@@ -47,6 +49,7 @@ namespace Mote.Planet
         {
             if (profile == null || OwnPlanet?.owner != profile.playerId) OwnPlanet = null;
             Identity = profile;
+            AdFreeUntil = Time.realtimeSinceStartupAsDouble + (profile?.adFreeSeconds ?? 0);
             cachePlayer = profile?.playerId;
             cacheKey = profile?.cacheKey;
             favorites = profile == null ? null : new PlanetFavorites(profile.playerId);

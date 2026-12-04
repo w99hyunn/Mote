@@ -8,6 +8,7 @@ namespace Mote.UI
         [SerializeField] private GameObject settings;
         [SerializeField] private Slider volume;
         [SerializeField] private Canvas[] underlayCanvases;
+        [SerializeField] private UnityEngine.Events.UnityEvent onUnderlayRestored;
         private int transition;
         private UiPanelReveal settingsReveal;
 
@@ -40,7 +41,8 @@ namespace Mote.UI
             if(settings && current == transition)
             {
                 settings.SetActive(false);
-                foreach(var canvas in underlayCanvases)canvas.enabled=true;
+                foreach (var canvas in underlayCanvases) canvas.enabled = true;
+                onUnderlayRestored.Invoke();
             }
         }
         public void SetVolume(float value) => AudioListener.volume = value;
