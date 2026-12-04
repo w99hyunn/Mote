@@ -22,9 +22,14 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _StarShape:
+        m_Texture: {fileID: 2800000, guid: 98b0b1eafa2f46d7bfcdf776fea5044f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _CloudBanks: 0
     - _Stars: 1
     m_Colors:
     - _Cloud: {r: 0.82, g: 0.86, b: 1, a: 1}
