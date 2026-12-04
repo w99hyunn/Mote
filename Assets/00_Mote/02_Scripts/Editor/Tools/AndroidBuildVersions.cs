@@ -22,18 +22,19 @@ namespace Mote.EditorTools
         internal static string Package => PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android);
         internal int Last(string package) => builds.Find(e => e.package == package)?.lastCode ?? 0;
 
-        internal int Proposed(bool automatic)
+        internal int Proposed(MobilePackage format, bool automatic)
         {
             int configured = PlayerSettings.Android.bundleVersionCode;
-            if (!automatic) return configured;
+            if (format != MobilePackage.AppBundle || !automatic) return configured;
             int last = Last(Package);
             return Math.Max(configured, last >= Maximum ? Maximum : last + 1);
         }
 
-        internal string Warning(int code)
+        internal string Warning(MobilePackage format, int code)
         {
-            int last = Last(Package);
             if (code < 1 || code > Maximum) return $"Android 버전 코드는 1부터 {Maximum:N0}까지 입력하세요.";
+            if (format != MobilePackage.AppBundle) return null;
+            int last = Last(Package);
             if (code > last) return null;
             if (last >= Maximum) return "이 앱은 Android 버전 코드 최댓값에 도달했습니다.";
             return $"이 앱의 마지막 빌드 코드는 {last}입니다. {last + 1} 이상의 번호를 사용하세요.";

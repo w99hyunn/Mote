@@ -112,15 +112,16 @@ namespace Mote.EditorTools
                         sceneSection.Add(new Label($"{i}   {Path.GetFileNameWithoutExtension(scenes[i])}") { tooltip = scenes[i] });
                     sceneSection.text = $"빌드 씬 ({scenes.Length})";
                 }
-                automaticCode.style.display = code.style.display = signing.style.display = android ? DisplayStyle.Flex : DisplayStyle.None;
+                automaticCode.style.display = format == MobilePackage.AppBundle ? DisplayStyle.Flex : DisplayStyle.None;
+                code.style.display = signing.style.display = android ? DisplayStyle.Flex : DisplayStyle.None;
                 string conflict = null;
                 if (android)
                 {
                     var versions = AndroidBuildVersions.instance;
-                    int proposed = versions.Proposed(automaticCode.value);
+                    int proposed = versions.Proposed(format, automaticCode.value);
                     if (code.value != proposed) code.SetValueWithoutNotify(proposed);
-                    code.SetEnabled(!automaticCode.value);
-                    conflict = versions.Warning(proposed);
+                    code.SetEnabled(format == MobilePackage.Apk || !automaticCode.value);
+                    conflict = versions.Warning(format, proposed);
                 }
                 codeWarning.style.display = conflict != null ? DisplayStyle.Flex : DisplayStyle.None;
                 codeWarning.text = conflict ?? "";
