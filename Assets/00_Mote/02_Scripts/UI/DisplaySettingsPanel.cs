@@ -2,6 +2,8 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Mote.UI
 {
@@ -15,20 +17,28 @@ namespace Mote.UI
 
         private const string DisplayKey = "Settings.MobileDisplay";
         private const string VolumeKey = "Settings.Volume";
-        private enum Row { FrameRate, Texture, KeepAwake }
+        // Keep the three previously saved quality indices unchanged.
+        private const int ShadowsOff = 3;
+        private enum Row { FrameRate, Texture, KeepAwake, Shadow, DistanceBlur }
 
         [Serializable]
         private struct Options
         {
-            public int fps, texture;
-            public bool keepAwake;
+            public int fps, texture, shadow;
+            public bool keepAwake, distanceBlur;
         }
 
         private static Options current;
+        internal static bool DistanceBlurEnabled => current.distanceBlur;
+        internal static event Action<bool> DistanceBlurChanged;
+        private static UniversalRenderPipelineAsset runtimePipeline;
+        private static RenderPipelineAsset originalPipeline;
+        private static float defaultShadowDistance;
         private Options pending;
         private CanvasGroup applyVisual;
         private bool HasChanges => pending.fps != current.fps || pending.texture != current.texture ||
-                                   pending.keepAwake != current.keepAwake;
+                                   pending.keepAwake != current.keepAwake || pending.shadow != current.shadow ||
+                                   pending.distanceBlur != current.distanceBlur;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Restore()
@@ -36,7 +46,7 @@ namespace Mote.UI
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumeKey, 1f));
             current = new Options
             {
-                fps = 60, texture = QualitySettings.globalTextureMipmapLimit
+                fps = 60, shadow = 1, distanceBlur = true, texture = QualitySettings.globalTextureMipmapLimit
             };
 
             // Older display saves share the fps and texture fields.
@@ -47,6 +57,7 @@ namespace Mote.UI
                 catch (ArgumentException) { /* Keep defaults for a damaged save. */ }
             }
             current.fps = current.fps >= 60 ? 60 : 30;
+            current.shadow = Mathf.Clamp(current.shadow, 0, ShadowsOff);
             current.texture = Mathf.Clamp(current.texture, 0, 2);
             ApplyToDevice();
         }
@@ -60,10 +71,36 @@ namespace Mote.UI
 
         private static void ApplyToDevice()
         {
+            var pipeline = (UniversalRenderPipelineAsset)GraphicsSettings.currentRenderPipeline;
+            bool shadowsEnabled = current.shadow != ShadowsOff;
+            int resolution = shadowsEnabled ? 1024 << current.shadow : pipeline.mainLightShadowmapResolution;
+            float enabledDistance = runtimePipeline ? defaultShadowDistance : pipeline.shadowDistance;
+            float distance = shadowsEnabled ? enabledDistance : 0f;
+            if (pipeline.mainLightShadowmapResolution != resolution || pipeline.shadowDistance != distance)
+            {
+                if (!runtimePipeline)
+                {
+                    originalPipeline = QualitySettings.renderPipeline;
+                    defaultShadowDistance = pipeline.shadowDistance;
+                    runtimePipeline = Instantiate(pipeline);
+                    QualitySettings.renderPipeline = runtimePipeline;
+                    Application.quitting += ReleasePipeline;
+                }
+                runtimePipeline.mainLightShadowmapResolution = resolution;
+                runtimePipeline.shadowDistance = distance;
+            }
             Application.targetFrameRate = current.fps;
             QualitySettings.globalTextureMipmapLimit = current.texture;
             if (Application.isMobilePlatform)
                 Screen.sleepTimeout = current.keepAwake ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+        }
+
+        private static void ReleasePipeline()
+        {
+            Application.quitting -= ReleasePipeline;
+            QualitySettings.renderPipeline = originalPipeline;
+            Destroy(runtimePipeline);
+            runtimePipeline = null;
         }
 
         private void Awake()
@@ -96,6 +133,8 @@ namespace Mote.UI
             {
                 case Row.FrameRate: pending.fps = pending.fps == 30 ? 60 : 30; break;
                 case Row.Texture: pending.texture = (pending.texture + direction + 3) % 3; break;
+                case Row.DistanceBlur: pending.distanceBlur = !pending.distanceBlur; break;
+                case Row.Shadow: pending.shadow = (pending.shadow + direction + 4) % 4; break;
                 case Row.KeepAwake: pending.keepAwake = !pending.keepAwake; break;
             }
             Refresh();
@@ -108,6 +147,8 @@ namespace Mote.UI
             applyVisual.alpha = apply.interactable ? 1f : 0.55f;
             values[(int)Row.FrameRate].text = pending.fps + " FPS";
             values[(int)Row.Texture].text = pending.texture switch { 0 => "높음", 1 => "보통", _ => "낮음" };
+            values[(int)Row.DistanceBlur].text = pending.distanceBlur ? "켜짐" : "꺼짐";
+            values[(int)Row.Shadow].text = pending.shadow switch { ShadowsOff => "끄기", 0 => "낮음", 1 => "보통", _ => "높음" };
             values[(int)Row.KeepAwake].text = pending.keepAwake ? "항상 켜짐" : "기기 설정";
         }
 
@@ -115,7 +156,9 @@ namespace Mote.UI
         private void Apply()
         {
             if (!HasChanges) return;
+            bool blurChanged = current.distanceBlur != pending.distanceBlur;
             current = pending;
+            if (blurChanged) DistanceBlurChanged?.Invoke(current.distanceBlur);
             ApplyToDevice();
             PlayerPrefs.SetString(DisplayKey, JsonUtility.ToJson(current));
             PlayerPrefs.Save();

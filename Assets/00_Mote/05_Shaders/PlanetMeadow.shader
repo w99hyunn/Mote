@@ -118,10 +118,8 @@ Shader "Mote/Planet Meadow"
                 float litFace = smoothstep(.035-halfWidth, .035+halfWidth, light);
                 // Colour can turn gently within each cel, as on painted wood.
                 litFace = .085 + .79*litFace + .125*saturate(.55+.67*light);
-                float attenuation = sun.shadowAttenuation;
-                float penumbra = max(.12, .7*fwidth(attenuation));
-                float sunlit = smoothstep(.48-penumbra, .48+penumbra, attenuation);
-                sunlit = lerp(sunlit, 1., GetMainLightShadowFade(i.world));
+                // Preserve filtered shadow coverage as the globe turns across shadow texels.
+                float sunlit = lerp(sun.shadowAttenuation, 1., GetMainLightShadowFade(i.world));
                 // Keep the round globe luminous on its unlit hemisphere.
                 // A cast shadow still picks up the local turf shade at noon.
                 float form = lerp(litFace, .79+.21*saturate(light*.7+.46), _Shore);
@@ -138,6 +136,19 @@ Shader "Mote/Planet Meadow"
                 #endif
                 return half4(paint,lerp(1.,i.color.a,_GroundCover));
             }
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthOnly"
+            Tags { "LightMode"="DepthOnly" }
+            ZWrite [_ZWrite]
+            ColorMask R
+            HLSLPROGRAM
+            #pragma vertex DepthVert
+            #pragma fragment DepthFrag
+            float4 DepthVert(Input v) : SV_POSITION { return TransformObjectToHClip(MeadowPosition(v)); }
+            half DepthFrag(float4 position : SV_POSITION) : SV_Target { return position.z; }
             ENDHLSL
         }
         Pass

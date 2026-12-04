@@ -112,6 +112,16 @@ namespace Mote.Planet
             velocity = Vector2.zero;
         }
 
+        internal void RevealArrival()
+        {
+            if (pointer.HasValue || TravelProgress.HasValue || focusTurn != null) return;
+            var restingPose = transform.rotation;
+            transform.rotation = Quaternion.AngleAxis(-23f, viewCamera.transform.up) * restingPose;
+            float restingZoom = targetZoom;
+            zoom = targetZoom = Mathf.Lerp(restingZoom, OverviewZoom, .55f);
+            focusTurn = StartCoroutine(RotateToPlace(restingPose, 1.55f, restingZoom));
+        }
+
         internal void FocusPlace(Vector3 localPoint)
         {
             StartFocusTurn(RotationForPlace(transform.TransformVector(localPoint), transform.position));
@@ -121,7 +131,8 @@ namespace Mote.Planet
         {
             CancelFocusTurn();
             velocity = Vector2.zero;
-            focusTurn = StartCoroutine(RotateToPlace(rotation));
+            float duration = Mathf.Lerp(.26f, .58f, Quaternion.Angle(transform.rotation, rotation) / 180f);
+            focusTurn = StartCoroutine(RotateToPlace(rotation, duration));
         }
 
         internal void FocusDecoration(int index, bool showSelection)
@@ -208,16 +219,20 @@ namespace Mote.Planet
             return Quaternion.FromToRotation(radial, aim - position) * transform.rotation;
         }
 
-        private System.Collections.IEnumerator RotateToPlace(Quaternion end)
+        private System.Collections.IEnumerator RotateToPlace(Quaternion end, float duration, float? endZoom = null)
         {
             var start = transform.rotation;
-            float duration = Mathf.Lerp(.26f, .58f, Quaternion.Angle(start, end) / 180f);
+            float startZoom = zoom;
             for (float t = 0; t < 1; t += Time.unscaledDeltaTime / duration)
             {
-                transform.rotation = Quaternion.Slerp(start, end, Mathf.SmoothStep(0, 1, t));
+                float progress = Mathf.SmoothStep(0, 1, t);
+                transform.rotation = Quaternion.Slerp(start, end, progress);
+                if (endZoom.HasValue)
+                    zoom = targetZoom = Mathf.Lerp(startZoom, endZoom.Value, progress);
                 yield return null;
             }
             transform.rotation = end;
+            if (endZoom.HasValue) zoom = targetZoom = endZoom.Value;
             focusTurn = null;
         }
 
@@ -441,6 +456,7 @@ namespace Mote.Planet
 
         private void ScaleBy(float factor)
         {
+            CancelFocusTurn();
             float logRatio = Mathf.Log(overviewRatio);
             targetZoom = Mathf.Clamp(targetZoom + Mathf.Log(factor) / logRatio, MinimumZoom, OverviewZoom);
         }
@@ -453,7 +469,9 @@ namespace Mote.Planet
 
         public void ToggleDistance()
         {
-            if (!TravelProgress.HasValue) targetZoom = targetZoom < .5f ? OverviewZoom : 0f;
+            if (TravelProgress.HasValue) return;
+            CancelFocusTurn();
+            targetZoom = targetZoom < .5f ? OverviewZoom : 0f;
         }
 
         private void OnDisable()
