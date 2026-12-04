@@ -64,8 +64,14 @@ namespace Mote.Planet
             SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             Shelf(0);
             Buttons();
+            screen.Preparation = PrepareArrival();
+        }
+
+        private async Task PrepareArrival()
+        {
             if (PlanetApi.Player != null)
-                screen.Preparation = Task.WhenAll(PrepareHome(), social.Warm());
+                await Task.WhenAll(PrepareHome(), social.Warm());
+            if (this && isActiveAndEnabled) globe.RevealArrival();
         }
 
         private async Task PrepareHome()

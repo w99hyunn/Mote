@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Mote.UI
 {
@@ -8,15 +10,28 @@ namespace Mote.UI
         [SerializeField] private EventSystem inputSystem;
         [SerializeField] private AudioListener audioListener;
         [SerializeField] private LoginUtilityPanel utilities;
+        [SerializeField] private Volume worldVolume;
+        private DepthOfField depthOfField;
         internal static SceneScreen Current { get; private set; }
         internal System.Func<bool> BackHandler { private get; set; }
 
         internal bool TryHandleBack() =>
             (utilities && utilities.isActiveAndEnabled && utilities.CloseTopPopup()) || BackHandler?.Invoke() == true;
 
-        protected virtual void OnEnable() => Current = this;
+        protected virtual void OnEnable()
+        {
+            Current = this;
+            if (worldVolume && worldVolume.profile.TryGet(out depthOfField))
+            {
+                SetDistanceBlur(DisplaySettingsPanel.DistanceBlurEnabled);
+                DisplaySettingsPanel.DistanceBlurChanged += SetDistanceBlur;
+            }
+        }
+
+        private void SetDistanceBlur(bool enabled) => depthOfField.active = enabled;
         protected virtual void OnDisable()
         {
+            DisplaySettingsPanel.DistanceBlurChanged -= SetDistanceBlur;
             if (Current == this) Current = null;
         }
 
