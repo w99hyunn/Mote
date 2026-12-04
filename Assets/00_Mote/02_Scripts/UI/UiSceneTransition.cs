@@ -4,42 +4,10 @@ namespace Mote.UI
 {
     public sealed class UiSceneTransition : MonoBehaviour
     {
-        [SerializeField] private Animator animator;
-        [SerializeField] private UnityEngine.UI.Image[] progressMarks;
-        [SerializeField] private TMPro.TMP_Text tipTitle;
-        [SerializeField] private TMPro.TMP_Text tipBody;
-        [SerializeField] private string[] tipTitles;
-        [SerializeField, TextArea] private string[] tipBodies;
-        private int tipIndex;
-        [SerializeField] private Animator tipAnimator;
-        private bool changingTip;
-        public void NextTip()
-        {
-            if(changingTip)return;
-            changingTip=true;
-            tipAnimator.Play("ChangeTip",tipAnimator.GetLayerIndex("TipTransition"),0);
-        }
-        public void ApplyNextTip()
-        {
-            tipIndex=(tipIndex+1)%tipTitles.Length;
-            tipTitle.text=tipTitles[tipIndex];
-            tipBody.text=tipBodies[tipIndex];
-        }
-        public void FinishTipChange()=>changingTip=false;
-        private bool finished;
+        [SerializeField] private LoginPassage passage;
         private bool loading;
-        private void SetProgress(float value)
-        {
-            for(int i=0;i<progressMarks.Length;i++)
-                progressMarks[i].fillAmount=Mathf.Clamp01(value*progressMarks.Length-i);
-        }
-        public void OnFadeFinished()=>finished=true;
-        private async Awaitable PlayAsync(string state)
-        {
-            finished=false;animator.Play(state,0,0);
-            while(!finished)await Awaitable.NextFrameAsync(destroyCancellationToken);
-        }
-        internal async Awaitable LoadAsync(string scene)
+
+        internal async Awaitable LoadAsync(string scene, LoginPassage coveredPassage)
         {
             if(loading)return;
             loading=true;
@@ -50,22 +18,16 @@ namespace Mote.UI
             bool didSuspend = false;
             try
             {
-                SetProgress(0);
-                await PlayAsync("Cover");
-                var operation=SceneManager.LoadSceneAsync(scene,LoadSceneMode.Additive);
-                operation.allowSceneActivation=false;
-                while(operation.progress<.9f)
-                {
-                    SetProgress(operation.progress);
-                    await Awaitable.NextFrameAsync(destroyCancellationToken);
-                }
+                passage.Depart(coveredPassage);
+                await passage.CoverForArrival(accelerate: false);
+                await Awaitable.EndOfFrameAsync(destroyCancellationToken);
                 // Additive activation overlaps both screens for a frame; hand input/audio over first.
                 if (outgoing)
                 {
                     suspended = outgoing.Suspend();
                     didSuspend = true;
                 }
-                operation.allowSceneActivation=true;
+                var operation = SceneManager.LoadSceneAsync(scene, LoadSceneMode.Additive);
                 await Awaitable.FromAsyncOperation(operation,destroyCancellationToken);
                 for(int i=0;i<SceneManager.sceneCount;i++)
                 {
@@ -80,8 +42,8 @@ namespace Mote.UI
                 if (incoming && incoming.gameObject.scene == SceneManager.GetActiveScene())
                     await incoming.PrepareForRevealAsync();
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
-                SetProgress(1);
-                await PlayAsync("Reveal");
+                passage.Reveal();
+                while (passage.enabled) await Awaitable.NextFrameAsync(destroyCancellationToken);
             }
             finally {
                 if (didSuspend && outgoing) outgoing.Restore(suspended);

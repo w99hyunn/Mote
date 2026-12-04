@@ -19,21 +19,23 @@ namespace Mote.UI
             passageSurface.material = passageInk;
         }
 
-        internal void Depart()
+        internal void Depart(LoginPassage coveredPassage = null)
         {
-            startedAt = Time.unscaledTime;
-            coverage = reveal = 0f;
+            // A restored login hands the already covered frame to the persistent System canvas.
+            startedAt = coveredPassage ? coveredPassage.startedAt : Time.unscaledTime;
+            coverage = coveredPassage ? coveredPassage.coverage : 0f;
+            reveal = 0f;
             arriving = revealing = false;
-            passageInk.SetFloat(Clock, 0f);
-            passageInk.SetFloat(Fill, 0f);
+            passageInk.SetFloat(Clock, Time.unscaledTime - startedAt);
+            passageInk.SetFloat(Fill, Mathf.SmoothStep(0f, 1f, coverage));
             passageInk.SetFloat(Clear, 0f);
             enabled = true;
             passageSurface.enabled = true;
         }
 
-        internal async Awaitable CoverForArrival()
+        internal async Awaitable CoverForArrival(bool accelerate = true)
         {
-            arriving = true;
+            arriving = accelerate;
             while (passageSurface.enabled && coverage < 1f)
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
         }
