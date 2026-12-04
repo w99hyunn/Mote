@@ -54,11 +54,6 @@ namespace Mote.UI
 
                 await GameSupport.WaitUntilLoadedAsync();
                 if (!this) return;
-                if (fromSplash)
-                {
-                    await PresentLaunchLogo();
-                    BeginLogin(keepLogo: true);
-                }
                 Mote.Planet.MobileDevicePush.RequestPermission();
                 if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut) return;
 
@@ -81,6 +76,11 @@ namespace Mote.UI
                 string profile = PlayerPrefs.GetString(AccountMenu.LastProfileKey, provider == "Guest" ? "guest" : "default");
                 if (auth.Profile != profile) SelectProfile(profile);
                 if (!auth.IsAuthorized && !auth.SessionTokenExists) return;
+                if (fromSplash)
+                {
+                    await PresentLaunchLogo();
+                    BeginLogin(keepLogo: true);
+                }
                 if (!auth.IsAuthorized)
                 {
                     var options = new SignInOptions { CreateAccount = false };
@@ -117,7 +117,7 @@ namespace Mote.UI
             {
                 if (this && gameObject.activeSelf && !welcome.gameObject.activeSelf)
                 {
-                    if (fromSplash) await passage.CoverForArrival();
+                    if (fromSplash && pending) await passage.CoverForArrival();
                     if (this) await ShowLoginOptions();
                 }
             }
