@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Profile;
@@ -71,26 +72,56 @@ namespace Mote.EditorTools
         }
 
 #if UNITY_ANDROID
-        private static void InstallAndLaunch(string apk, string package)
+        // Unity 6000.6 exposes its Run Device picker and user-scoped launch only inside the Android editor module.
+        private static string[] GetRunDevices()
         {
-            var adb = UnityEditor.Android.ADB.GetInstance();
-            // Pin all commands to the same device, even if another device connects mid-install.
-            var serial = adb.Run(new[] { "get-serialno" }, "Android 기기 확인").Trim();
-            adb.Run(new[] { "-s", serial, "install", "-r", "--user", "0", "\"" + apk + "\"" }, "기본 사용자에 APK 설치");
-            LaunchInstalledApp(adb, serial, package);
+            const BindingFlags editorSetting = BindingFlags.Static | BindingFlags.NonPublic;
+            string selected = (string)typeof(EditorUserBuildSettings)
+                .GetProperty("androidCurrentDeploymentTargetId", editorSetting).GetValue(null);
+            if (string.IsNullOrEmpty(selected) || selected == "__builtin__target_default")
+            {
+                // Wireless ADB can be ready before the Editor refreshes its Run Device list.
+                var listing = UnityEditor.Android.ADB.GetInstance().Run(new[] { "devices" }, "Android 기기 확인");
+                var online = listing.Split('\n')
+                    .Select(line => line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries))
+                    .Where(fields => fields.Length == 2 && fields[1] == "device")
+                    .Select(fields => fields[0]).ToArray();
+                if (online.Length == 1) return online;
+            }
+            var module = typeof(UnityEditor.Android.ADB).Assembly;
+            var tools = module.GetType("UnityEditor.Android.AndroidDeployTools", true);
+            var context = tools.GetMethod("GetContext", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, null);
+            var getTargets = context.GetType().GetMethod("Get").MakeGenericMethod(typeof(System.Collections.IList));
+            var targets = (System.Collections.IList)getTargets.Invoke(context, new object[] { "DeploymentTargets" });
+            if (targets.Count == 0) throw new InvalidOperationException("Unity Run Device에서 실행할 기기를 선택하세요.");
+            var id = targets[0].GetType().GetField("id");
+            return targets.Cast<object>().Select(target => (string)id.GetValue(target)).ToArray();
         }
 
-        private static void LaunchInstalledApp(UnityEditor.Android.ADB adb, string serial, string package)
+        private static void InstallAndLaunch(string apk, string package, string[] devices)
         {
-            const string main = "android.intent.action.MAIN";
-            const string launcher = "android.intent.category.LAUNCHER";
-            string component = adb.Run(new[] { "-s", serial, "shell", "cmd", "package", "resolve-activity",
-                "--components", "--user", "0", "-a", main, "-c", launcher, "-p", package }, "런처 화면 확인").Trim();
-            if (!component.StartsWith(package + "/", StringComparison.Ordinal) || component.Any(char.IsWhiteSpace))
-                throw new InvalidOperationException($"기본 사용자에서 {package}의 런처 화면을 찾을 수 없습니다.");
+            var adb = UnityEditor.Android.ADB.GetInstance();
+            var deviceType = typeof(UnityEditor.Android.AndroidDevice);
+            var optionsType = deviceType.Assembly.GetType("UnityEditor.Android.AndroidApplicationLaunchOptions", true);
+            var launchOptions = Activator.CreateInstance(optionsType, true);
+            optionsType.GetField("UserId").SetValue(launchOptions, "0");
+            var launch = deviceType.GetMethod("Launch", BindingFlags.Instance | BindingFlags.NonPublic,
+                null, new[] { typeof(string), typeof(string), optionsType }, null);
 
-            adb.Run(new[] { "-s", serial, "shell", "am", "start", "--user", "0",
-                "-a", main, "-c", launcher, "-n", component }, "앱 실행");
+            foreach (var serial in devices)
+            {
+                adb.Run(new[] { "-s", serial, "install", "-r", "-d", "--user", "0", "\"" + apk + "\"" }, "기본 사용자에 APK 설치");
+                string component = adb.Run(new[] { "-s", serial, "shell", "cmd", "package", "resolve-activity",
+                    "--components", "--user", "0", "-a", "android.intent.action.MAIN", "-c",
+                    "android.intent.category.LAUNCHER", "-p", package }, "런처 화면 확인").Trim();
+                if (!component.StartsWith(package + "/", StringComparison.Ordinal) || component.Any(char.IsWhiteSpace))
+                    throw new InvalidOperationException($"기본 사용자에서 {package}의 런처 화면을 찾을 수 없습니다.");
+
+                var device = new UnityEditor.Android.AndroidDevice(adb, serial);
+                string result = (string)launch.Invoke(device, new object[] { package, component.Substring(package.Length + 1), launchOptions });
+                if (result.Contains("Error:") || result.Contains("Exception"))
+                    throw new InvalidOperationException(result);
+            }
         }
 #endif
 
@@ -100,6 +131,9 @@ namespace Mote.EditorTools
             string problem = Problem(format, name, scenes, automaticCode);
             if (problem != null) throw new InvalidOperationException(problem);
             if (launch && format != MobilePackage.Apk) throw new InvalidOperationException("기기 실행은 APK에서 지원합니다.");
+#if UNITY_ANDROID
+            var devices = launch ? GetRunDevices() : Array.Empty<string>();
+#endif
             var root = OutputFolder(format);
             var stem = name + "-" + DateTime.Now.ToString("yyyyMMdd-HHmmss");
             string path = Path.Combine(root, stem + Extension(format));
@@ -134,7 +168,7 @@ namespace Mote.EditorTools
                 {
                     if (format == MobilePackage.AppBundle) versions.Record(package, code);
 #if UNITY_ANDROID
-                    if (launch) InstallAndLaunch(report.summary.outputPath, package);
+                    if (launch) InstallAndLaunch(report.summary.outputPath, package, devices);
 #endif
                 }
                 return report;

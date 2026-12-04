@@ -14,6 +14,15 @@ namespace Mote.Planet
         [SerializeField] private TMP_Text header;
         [SerializeField] private Button editButton;
         [SerializeField] private RectTransform bottomArea;
+        [SerializeField] private Image bannerSlot;
+        [SerializeField] private RectTransform bannerSafeArea;
+        [SerializeField] private GameObject bannerSpace;
+
+        public void SetBannerVisible(bool visible)
+        {
+            bannerSpace.SetActive(visible);
+            bannerSlot.gameObject.SetActive(visible);
+        }
         [SerializeField] private UiPanelReveal[] shelves;
         [SerializeField] private Button[] shelfTabs;
         [SerializeField] private TMP_Text dockAction;
@@ -122,13 +131,14 @@ namespace Mote.Planet
 
         private void OnRectTransformDimensionsChange()
         {
-            if (bottomArea && isActiveAndEnabled) ApplyBottomInset();
+            if (bottomArea && bannerSafeArea && isActiveAndEnabled) ApplyBottomInset();
         }
 
         private void ApplyBottomInset()
         {
             float safeBottom = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
             float keyboard = currentPanel && !SystemUI.PopupCapturesInput ? KeyboardViewport.BottomFraction : 0f;
+            KeyboardViewport.SetBottom(bannerSafeArea, safeBottom);
             KeyboardViewport.SetBottom(bottomArea, Mathf.Max(safeBottom, keyboard));
         }
         internal void Run(Func<Task> work)
@@ -191,6 +201,7 @@ namespace Mote.Planet
             decorationController.EndGrab(false);
             ResetDockPress();
             currentPanel = panel;
+            bannerSlot.enabled = panel == null;
             ApplyBottomInset();
             if (panel == null) SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             utilitiesOpen = false;
