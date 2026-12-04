@@ -59,7 +59,7 @@ namespace Mote.EditorTools
                 return string.IsNullOrWhiteSpace(PlayerSettings.iOS.buildNumber) ? "iOS 빌드 번호를 입력하세요." : null;
 
             var versions = AndroidBuildVersions.instance;
-            string warning = versions.Warning(versions.Proposed(automaticCode));
+            string warning = versions.Warning(format, versions.Proposed(format, automaticCode));
             if (warning != null) return warning;
             if (!PlayerSettings.Android.useCustomKeystore)
                 return format == MobilePackage.AppBundle ? "Google Play 배포용 키스토어를 Player Settings에서 설정하세요." : null;
@@ -74,11 +74,23 @@ namespace Mote.EditorTools
         private static void InstallAndLaunch(string apk, string package)
         {
             var adb = UnityEditor.Android.ADB.GetInstance();
-            // Pin both commands to the same device, even if another device connects mid-install.
+            // Pin all commands to the same device, even if another device connects mid-install.
             var serial = adb.Run(new[] { "get-serialno" }, "Android 기기 확인").Trim();
             adb.Run(new[] { "-s", serial, "install", "-r", "--user", "0", "\"" + apk + "\"" }, "기본 사용자에 APK 설치");
+            LaunchInstalledApp(adb, serial, package);
+        }
+
+        private static void LaunchInstalledApp(UnityEditor.Android.ADB adb, string serial, string package)
+        {
+            const string main = "android.intent.action.MAIN";
+            const string launcher = "android.intent.category.LAUNCHER";
+            string component = adb.Run(new[] { "-s", serial, "shell", "cmd", "package", "resolve-activity",
+                "--components", "--user", "0", "-a", main, "-c", launcher, "-p", package }, "런처 화면 확인").Trim();
+            if (!component.StartsWith(package + "/", StringComparison.Ordinal) || component.Any(char.IsWhiteSpace))
+                throw new InvalidOperationException($"기본 사용자에서 {package}의 런처 화면을 찾을 수 없습니다.");
+
             adb.Run(new[] { "-s", serial, "shell", "am", "start", "--user", "0",
-                "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", package }, "앱 실행");
+                "-a", main, "-c", launcher, "-n", component }, "앱 실행");
         }
 #endif
 
@@ -109,18 +121,18 @@ namespace Mote.EditorTools
             var versions = AndroidBuildVersions.instance;
             string package = AndroidBuildVersions.Package;
             int previous = PlayerSettings.Android.bundleVersionCode;
-            int code = versions.Proposed(automaticCode);
+            int code = versions.Proposed(format, automaticCode);
             bool succeeded = false;
             try
             {
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
                 EditorUserBuildSettings.buildAppBundle = format == MobilePackage.AppBundle;
-                PlayerSettings.Android.bundleVersionCode = code;
+                if (format == MobilePackage.AppBundle) PlayerSettings.Android.bundleVersionCode = code;
                 var report = BuildPipeline.BuildPlayer(options);
                 succeeded = report != null && report.summary.result == BuildResult.Succeeded;
                 if (succeeded)
                 {
-                    versions.Record(package, code);
+                    if (format == MobilePackage.AppBundle) versions.Record(package, code);
 #if UNITY_ANDROID
                     if (launch) InstallAndLaunch(report.summary.outputPath, package);
 #endif
@@ -129,7 +141,7 @@ namespace Mote.EditorTools
             }
             finally
             {
-                if (!succeeded) PlayerSettings.Android.bundleVersionCode = previous;
+                if (!succeeded && format == MobilePackage.AppBundle) PlayerSettings.Android.bundleVersionCode = previous;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = export;
             }
