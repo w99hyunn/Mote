@@ -58,8 +58,11 @@ Shader "Mote/UI/Starsea Sky"
                 comet(uv,aspect,.48,-.04,.88,1.01,marks);
                 comet(uv,aspect,.68,.49,.50,.83,marks);
                 // Shift the original gradient vertically, pinning its top and bottom colors.
-                float height = uv.y + .25 * uv.y * (1. - uv.y) * sin(_Clock * 1.05);
-                float light = .16 + .77 * height + .11 * sin(4. * uv.x + 3. * height);
+                float interior = 4. * uv.y * (1. - uv.y);
+                float phase = _Clock * 2.5 + .85 * uv.x;
+                float drift = .20 * sin(phase - .85);
+                float height = saturate(uv.y + interior * drift);
+                float light = .16 + .77 * smoothstep(.12, .88, height) + .11 * sin(4. * uv.x + 3. * height);
                 float3 gold = lerp(ink(float3(.99,.77,.35)), ink(float3(1.,.95,.68)), saturate(light));
                 float alpha=fill;
                 float3 col=gold*fill;
