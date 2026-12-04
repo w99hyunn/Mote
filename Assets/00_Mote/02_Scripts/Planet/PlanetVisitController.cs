@@ -136,7 +136,7 @@ namespace Mote.Planet
 
         public void ReturnHome() => Load(PlanetApi.Player, null, view.HomeButton);
 
-        internal void Load(string id, string handle = null, Button source = null) => menu.Run(async () =>
+        internal void Load(string id, string handle = null, Button source = null, float[] viewpoint = null) => menu.Run(async () =>
         {
             menu.ClosePanel();
             MobileButton.SetWorking(source, true);
@@ -147,7 +147,7 @@ namespace Mote.Planet
                     menu.ApplyPlanet(planet);
                     guestbook.ClearMessage();
                     view.ClearDestination();
-                });
+                }, viewpoint);
             }
             finally
             {

@@ -76,11 +76,12 @@ namespace Mote.Planet
             requestToast.Play();
         }
 
-        internal void RenderChat(ChatEntry[] entries, LocalPost[] pending, string player, Action<LocalPost> resend)
+        internal void RenderChat(ChatEntry[] entries, LocalPost[] pending, string player, Action<LocalPost> resend, Action<string, float[]> openInvitation)
         {
             DateTime? lastDate = null;
-            void AddMessage(string body, bool mine, long sentAt, Action retry)
+            void AddMessage(string body, string sender, long sentAt, Action retry, float[] viewpoint)
             {
+                bool mine = sender == player;
                 string time = string.Empty;
                 if (sentAt > 0)
                 {
@@ -94,12 +95,13 @@ namespace Mote.Planet
                     }
                     time = localTime.ToString("HH:mm");
                 }
-                Instantiate(messageBubble, content, false).Bind(body, mine, time, retry);
+                Instantiate(messageBubble, content, false).Bind(body, mine, time, retry,
+                    viewpoint is { Length: 5 } ? () => openInvitation(sender, viewpoint) : null);
             }
             foreach (var entry in entries)
-                AddMessage(entry.text, entry.sender == player, entry.sentAt, null);
+                AddMessage(entry.text, entry.sender, entry.sentAt, null, entry.viewpoint);
             foreach (var post in pending.OrderBy(post => post.failed))
-                AddMessage(post.text, true, post.sentAt, post.failed ? () => resend(post) : (Action)null);
+                AddMessage(post.text, post.sender, post.sentAt, post.failed ? () => resend(post) : (Action)null, post.viewpoint);
         }
     }
 }

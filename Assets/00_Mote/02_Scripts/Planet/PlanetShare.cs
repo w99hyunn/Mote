@@ -19,8 +19,34 @@ namespace Mote.Planet
         [SerializeField] private Canvas signatureCanvas;
         [SerializeField] private TMP_Text signature;
         [SerializeField] private RawImage preview;
+        [SerializeField] private HoldableButton invite;
+        [SerializeField] private Button sharePhoto, dismissBubble;
+        [SerializeField] private GameObject photoDestinations, invitationHint;
+        private float[] invitationView;
         private Texture2D photo;
         private string filename;
+
+        private void Awake()
+        {
+            invite.onClick.AddListener(() => menu.ChooseInvitationRecipient(invitationView));
+            invite.Held += () => ShowBubble(invitationHint);
+            sharePhoto.onClick.AddListener(() => ShowBubble(photoDestinations.activeSelf ? null : photoDestinations));
+            dismissBubble.onClick.AddListener(() => ShowBubble(null));
+        }
+
+        private void ShowBubble(GameObject bubble)
+        {
+            photoDestinations.SetActive(bubble == photoDestinations);
+            invitationHint.SetActive(bubble == invitationHint);
+            dismissBubble.gameObject.SetActive(bubble != null);
+        }
+
+        internal bool TryGoBack()
+        {
+            if (!dismissBubble.gameObject.activeSelf) return false;
+            ShowBubble(null);
+            return true;
+        }
 
         public void Open()
         {
@@ -39,6 +65,9 @@ namespace Mote.Planet
                 try
                 {
                     ReleasePhoto();
+                    invitationView = owner == PlanetApi.Player ? menu.CaptureViewpoint() : null;
+                    invite.gameObject.SetActive(invitationView != null);
+                    ShowBubble(null);
                     photo = Capture(handle);
                     preview.texture = photo;
                     filename = handle + "-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff") + ".png";
@@ -87,6 +116,7 @@ namespace Mote.Planet
 
         private void Share(bool story)
         {
+            ShowBubble(null);
             if (!photo) return;
             try
             {
@@ -127,7 +157,11 @@ namespace Mote.Planet
         private static extern int MoteSharePlanet(string path, int story, string appId);
 #endif
 
-        private void OnDisable() => ReleasePhoto();
+        private void OnDisable()
+        {
+            ShowBubble(null);
+            ReleasePhoto();
+        }
         private void ReleasePhoto()
         {
             preview.texture = null;
