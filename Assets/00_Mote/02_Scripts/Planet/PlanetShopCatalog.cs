@@ -10,6 +10,7 @@ namespace Mote.Planet
         public sealed class Item
         {
             public string productId, category, title, description, displayPrice;
+            public UnityEngine.Purchasing.ProductType productType = UnityEngine.Purchasing.ProductType.Consumable;
             public Sprite illustration;
         }
 
