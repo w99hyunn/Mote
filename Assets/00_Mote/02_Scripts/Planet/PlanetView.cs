@@ -42,6 +42,7 @@ namespace Mote.Planet
             var heading = Quaternion.FromToRotation(Vector3.up, direction) * Quaternion.AngleAxis(yaw, Vector3.up);
             model.SetLocalPositionAndRotation(position, Quaternion.FromToRotation(direction, normal) * heading);
         }
+        internal event Action<Vector2> Turned;
         public event Action<Vector3> SurfaceTapped;
         public event Action<int> DecorationHeld;
         internal event Func<int, bool> TryTapDecoration;
@@ -242,7 +243,10 @@ namespace Mote.Planet
             Vector3 axis = viewCamera.transform.right * delta.x + viewCamera.transform.up * delta.y;
             float degrees = axis.magnitude;
             if (degrees > 0f)
+            {
                 transform.rotation = Quaternion.AngleAxis(degrees, axis / degrees) * transform.rotation;
+                Turned?.Invoke(new Vector2(-delta.y, delta.x));
+            }
         }
 
         internal void Twist(Vector2 previousAxis, Vector2 axis, Camera camera)

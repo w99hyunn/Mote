@@ -27,6 +27,22 @@ namespace Mote.Planet
         private Transform framedModel;
         private Button[] skyChoices, terrainChoices;
         private Color skyCardColor;
+        private static readonly int StarDrift = Shader.PropertyToID("_StarDrift");
+        private static readonly int Stars = Shader.PropertyToID("_Stars");
+        private MaterialPropertyBlock skyProperties;
+        private Vector2 starOffset;
+        private bool hasStars;
+
+        private void OnDestroy() => globe.Turned -= ShiftStars;
+
+        private void ShiftStars(Vector2 degrees)
+        {
+            // One quarter turn shifts the distant sky by 0.45 percent of the view height.
+            starOffset += degrees * .00005f;
+            skyRenderer.GetPropertyBlock(skyProperties);
+            skyProperties.SetVector(StarDrift, new Vector4(starOffset.x, starOffset.y, 0f, 0f));
+            skyRenderer.SetPropertyBlock(skyProperties);
+        }
 
         internal Button SaveButton(bool placing) => placing ? placementSave : save;
         internal Vector3 DirectionAt(int index) => placed.GetChild(index).localPosition.normalized;
@@ -96,6 +112,17 @@ namespace Mote.Planet
         {
             var sky = catalog.Sky(index);
             skyRenderer.sharedMaterial = sky.material;
+            bool showStars = sky.material.HasProperty(Stars) && sky.material.GetFloat(Stars) > 0f;
+            if (showStars != hasStars)
+            {
+                hasStars = showStars;
+                if (showStars)
+                {
+                    skyProperties ??= new MaterialPropertyBlock();
+                    globe.Turned += ShiftStars;
+                }
+                else globe.Turned -= ShiftStars;
+            }
             cloudLayer.enabled = sky.cloudMaterial != null;
             if (cloudLayer.enabled) cloudLayer.sharedMaterial = sky.cloudMaterial;
         }

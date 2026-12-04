@@ -36,7 +36,7 @@ namespace Mote.UI
             bool changed=current!=index;
             current=index;
             Show(index);
-            if(changed)reveal.RefreshContent(0);
+            if(changed && !reveal.IsLeaving)reveal.ReplayState("Refresh0");
         }
         private void Show(int index)
         {
