@@ -70,6 +70,18 @@ namespace Mote.EditorTools
             return null;
         }
 
+#if UNITY_ANDROID
+        private static void InstallAndLaunch(string apk, string package)
+        {
+            var adb = UnityEditor.Android.ADB.GetInstance();
+            // Pin both commands to the same device, even if another device connects mid-install.
+            var serial = adb.Run(new[] { "get-serialno" }, "Android 기기 확인").Trim();
+            adb.Run(new[] { "-s", serial, "install", "-r", "--user", "0", "\"" + apk + "\"" }, "기본 사용자에 APK 설치");
+            adb.Run(new[] { "-s", serial, "shell", "am", "start", "--user", "0",
+                "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", "-p", package }, "앱 실행");
+        }
+#endif
+
         internal static BuildReport Run(MobilePackage format, string name, bool development, bool launch, bool automaticCode)
         {
             var scenes = Scenes();
@@ -88,8 +100,7 @@ namespace Mote.EditorTools
                 targetGroup = Group(format),
                 locationPathName = path,
                 scenes = scenes,
-                options = (development ? BuildOptions.Development : BuildOptions.None) |
-                          (launch ? BuildOptions.AutoRunPlayer : BuildOptions.None)
+                options = development ? BuildOptions.Development : BuildOptions.None
             };
             if (format == MobilePackage.Xcode) return BuildPipeline.BuildPlayer(options);
 
@@ -107,7 +118,13 @@ namespace Mote.EditorTools
                 PlayerSettings.Android.bundleVersionCode = code;
                 var report = BuildPipeline.BuildPlayer(options);
                 succeeded = report != null && report.summary.result == BuildResult.Succeeded;
-                if (succeeded) versions.Record(package, code);
+                if (succeeded)
+                {
+                    versions.Record(package, code);
+#if UNITY_ANDROID
+                    if (launch) InstallAndLaunch(report.summary.outputPath, package);
+#endif
+                }
                 return report;
             }
             finally
