@@ -105,7 +105,8 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         Guid device = reader.GetGuid(1);
         string player = reader.GetString(2), owner = reader.GetString(3), kind = reader.GetString(5);
         var packet = reader.GetFieldValue<byte[]>(4);
-        bool recent = reader.GetDateTime(6) > DateTime.UtcNow.AddHours(-24);
+        DateTime created = reader.GetDateTime(6);
+        bool recent = created > DateTime.UtcNow.AddHours(-24);
         int options = reader.GetInt32(7);
         string eventId = reader.GetString(8);
         await reader.CloseAsync();
@@ -149,9 +150,25 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
                 },
                 Data = data
             };
-            try { await messaging.SendAsync(message, ct); }
-            catch (FirebaseMessagingException e) when (e.MessagingErrorCode == MessagingErrorCode.Unregistered)
-            { invalid = true; }
+            var sendStarted = DateTime.UtcNow;
+            try
+            {
+                await messaging.SendAsync(message, ct);
+                log.LogInformation("FCM accepted {Kind} push. Queue to send: {QueueMs} ms, FCM request: {SendMs} ms",
+                    kind, (long)(sendStarted - created).TotalMilliseconds, (long)(DateTime.UtcNow - sendStarted).TotalMilliseconds);
+            }
+            catch (FirebaseMessagingException e) when (e.MessagingErrorCode is
+                MessagingErrorCode.Unregistered or MessagingErrorCode.SenderIdMismatch)
+            {
+                invalid = true;
+                log.LogInformation("Removing unusable push registration ({Code})", e.MessagingErrorCode);
+            }
+            catch (FirebaseMessagingException e)
+            {
+                // The lease schedules this job's retry. Other devices can be served immediately.
+                log.LogWarning("FCM deferred {Kind} push ({Code}, {ApiError})", kind, e.MessagingErrorCode, e.ErrorCode);
+                return true;
+            }
         }
         await using var done = db.CreateCommand(invalid
             ? "DELETE FROM mote.push_devices WHERE id=$1 AND player=$2"

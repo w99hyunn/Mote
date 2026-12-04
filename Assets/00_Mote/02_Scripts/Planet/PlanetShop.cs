@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -18,11 +19,12 @@ namespace Mote.Planet
         private Product product;
         private bool connecting, purchasing;
         private readonly System.Threading.SemaphoreSlim verification = new(1, 1);
-        private bool historyReady;
+        private bool historyReady, productsReady;
         private TaskCompletionSource<Orders> restoreHistory;
         private PendingOrder unverified;
         private double expires;
-        [Serializable] private class Claim { public string token; }
+        [Serializable] private class Claim { public string token, productId; }
+        [Serializable] private class History { public long purchaseCount, remainingSeconds; }
         [Serializable] private class Access { public long remainingSeconds; }
 
         private void Start()
@@ -76,20 +78,22 @@ namespace Mote.Planet
 
         private void Connected()
         {
-            store.FetchProducts(new List<ProductDefinition> { new ProductDefinition(Pass, ProductType.Consumable) });
+            var catalog = Resources.Load<PlanetShopCatalog>("PlanetShopCatalog");
+            store.FetchProducts(catalog.items.Select(item => new ProductDefinition(item.productId, item.productType)).ToList());
         }
-        private void Disconnected(StoreConnectionFailureDescription reason) { connecting = purchasing = historyReady = false; product = null; RestoreFailed(); Changed?.Invoke(); }
-        private void ProductsFailed(ProductFetchFailed reason) { connecting = false; product = null; RestoreFailed(); Changed?.Invoke(); }
+        private void Disconnected(StoreConnectionFailureDescription reason) { connecting = purchasing = historyReady = productsReady = false; product = null; RestoreFailed(); Changed?.Invoke(); }
+        private void ProductsFailed(ProductFetchFailed reason) { connecting = productsReady = false; product = null; RestoreFailed(); Changed?.Invoke(); }
         private void Products(List<Product> products)
         {
             connecting = false;
+            productsReady = products.Count > 0;
             product = products.Find(item => item.definition.id == Pass);
             Changed?.Invoke();
             store.FetchPurchases();
         }
         private void Fetched(Orders orders)
         {
-            historyReady = product != null;
+            historyReady = productsReady;
             if (!historyReady) { RestoreFailed(); return; }
             if (restoreHistory?.TrySetResult(orders) == true) return;
             foreach (var order in orders.PendingOrders) Verify(order);
@@ -107,6 +111,7 @@ namespace Mote.Planet
         {
             if (player == null || player != PlanetApi.Player || purchasing || restoreHistory != null)
                 throw new InvalidOperationException();
+            bool incomplete = false;
             if (Application.platform == RuntimePlatform.Android)
             {
                 var pending = new TaskCompletionSource<Orders>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -114,24 +119,30 @@ namespace Mote.Planet
                 try
                 {
                     if (store == null) InitializeStore();
-                    else if (product == null) Connect();
+                    else if (!productsReady) Connect();
                     else store.FetchPurchases();
                     if (await Task.WhenAny(pending.Task, Task.Delay(20000)) != pending.Task)
                         throw new TimeoutException();
                     var orders = await pending.Task;
-                    foreach (var order in orders.PendingOrders)
-                        if (BelongsTo(order, player)) await Grant(order, player);
+                    foreach (var order in orders.PendingOrders.Cast<Order>().Concat(orders.ConfirmedOrders))
+                    {
+                        if (!BelongsTo(order, player)) continue;
+                        try { await Grant(order, player); }
+                        catch (OperationCanceledException) { throw; }
+                        catch (Exception) { incomplete = true; }
+                    }
                 }
                 finally { restoreHistory = null; }
             }
 
             if (!this || player != PlanetApi.Player) throw new OperationCanceledException();
             var revision = expires;
-            var access = JsonUtility.FromJson<Access>(await PlanetApi.Send("shop/pass", "GET"));
+            var access = JsonUtility.FromJson<History>(await PlanetApi.Send("shop/history", "GET"));
             if (!this || player != PlanetApi.Player) throw new OperationCanceledException();
             if (expires == revision) ApplyAccess(access.remainingSeconds);
-            return expires > Time.realtimeSinceStartupAsDouble
-                ? "광고 제거 이용권이 적용되어 있어요." : "복구할 구매 내역이 없어요.";
+            if (incomplete) return "일부 구매를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
+            return access.purchaseCount > 0
+                ? $"구매 내역 {access.purchaseCount}건을 확인했어요." : "복구할 구매 내역이 없어요.";
         }
         private void Failed(FailedOrder order)
         {
@@ -199,7 +210,14 @@ namespace Mote.Planet
         internal void Choose(string id)
         {
             if (id != Pass || purchasing || expires > Time.realtimeSinceStartupAsDouble) return;
-            if (unverified != null) { Verify(unverified); return; }
+            if (unverified != null)
+            {
+                if (!BelongsTo(unverified, PlanetApi.Player)) return;
+                purchasing = true;
+                Changed?.Invoke();
+                Verify(unverified);
+                return;
+            }
             if (product == null || !product.availableToPurchase)
             {
                 Connect();
@@ -231,23 +249,27 @@ namespace Mote.Planet
             catch (Exception) { purchasing = false; Changed?.Invoke(); SystemUI.ShowNotice("상점", "결제창을 열지 못했어요. 다시 시도해 주세요."); }
         }
 
-        private static bool BelongsTo(PendingOrder order, string player) =>
-            player != null && order.Info.Google?.ObfuscatedAccountId == BillingAccount(player) &&
-            System.Linq.Enumerable.Any(order.CartOrdered.Items(), item => item.Product.definition.id == Pass);
+        private static bool BelongsTo(Order order, string player) =>
+            player != null && order.Info.Google?.ObfuscatedAccountId == BillingAccount(player);
 
-        private async Task Grant(PendingOrder order, string player)
+        private async Task Grant(Order order, string player)
         {
             await verification.WaitAsync();
             try
             {
                 if (!this || PlanetApi.Player != player) throw new OperationCanceledException();
-                unverified = order;
-                var claim = JsonUtility.ToJson(new Claim { token = order.Info.Google.PurchaseToken });
+                var pendingOrder = order as PendingOrder;
+                if (pendingOrder != null) unverified = pendingOrder;
+                var item = order.CartOrdered.Items().Single();
+                var claim = JsonUtility.ToJson(new Claim { token = order.Info.Google.PurchaseToken, productId = item.Product.definition.storeSpecificId });
                 var access = JsonUtility.FromJson<Access>(await PlanetApi.Send("shop/google", "POST", claim));
                 if (!this || PlanetApi.Player != player) throw new OperationCanceledException();
                 ApplyAccess(access.remainingSeconds);
-                unverified = null;
-                store.ConfirmPurchase(order);
+                if (pendingOrder != null)
+                {
+                    if (unverified == pendingOrder) unverified = null;
+                    store.ConfirmPurchase(pendingOrder);
+                }
             }
             finally { verification.Release(); }
         }
@@ -263,7 +285,7 @@ namespace Mote.Planet
             }
             catch (Exception)
             {
-                if (this && purchasing) SystemUI.ShowNotice("상점", "구매 확인을 마치지 못했어요. 상점에서 다시 확인해 주세요.");
+                if (this && purchasing) SystemUI.ShowNotice("상점", "스토어에서 구매를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
             }
             finally { purchasing = false; if (this) Changed?.Invoke(); }
         }
