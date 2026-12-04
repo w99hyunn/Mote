@@ -13,7 +13,7 @@ namespace Mote.Planet
         [SerializeField] private UiPanelReveal dock, utilities, shade, decorate, visit, journal, placement;
         [SerializeField] private TMP_Text header;
         [SerializeField] private Button editButton;
-        [SerializeField] private RectTransform bottomArea;
+        [SerializeField] private RectTransform bottomArea, panelArea, settingsContent;
         [SerializeField] private Image bannerSlot;
         [SerializeField] private RectTransform bannerSafeArea;
         [SerializeField] private GameObject bannerSpace;
@@ -22,6 +22,7 @@ namespace Mote.Planet
         {
             bannerSpace.SetActive(visible);
             bannerSlot.gameObject.SetActive(visible);
+            ApplyBottomInset();
         }
         [SerializeField] private UiPanelReveal[] shelves;
         [SerializeField] private Button[] shelfTabs;
@@ -115,7 +116,15 @@ namespace Mote.Planet
         [SerializeField] private Animator hudFocus;
         private static readonly int FocusMotion = Animator.StringToHash("Focus motion");
         private static readonly int FocusSpeed = Animator.StringToHash("FocusSpeed");
+        private static readonly int SettingsReturn = Animator.StringToHash("Settings return");
         private bool hudHidden;
+
+        public void RevealAfterSettings()
+        {
+            hudHidden = false;
+            hudFocus.Play(SettingsReturn, 0, 0f);
+            hudFocus.Update(0f);
+        }
 
         private void LateUpdate()
         {
@@ -123,9 +132,12 @@ namespace Mote.Planet
             if (hudHidden != focused)
             {
                 hudHidden = focused;
-                float progress = Mathf.Clamp01(hudFocus.GetCurrentAnimatorStateInfo(0).normalizedTime);
+                var state = hudFocus.GetCurrentAnimatorStateInfo(0);
                 hudFocus.SetFloat(FocusSpeed, focused ? 1f : -.85f);
-                hudFocus.Play(FocusMotion, 0, progress);
+                if (state.shortNameHash == SettingsReturn)
+                    hudFocus.CrossFadeInFixedTime(FocusMotion, .09f, 0, 0f);
+                else
+                    hudFocus.Play(FocusMotion, 0, Mathf.Clamp01(state.normalizedTime));
             }
         }
 
@@ -134,12 +146,24 @@ namespace Mote.Planet
             if (bottomArea && bannerSafeArea && isActiveAndEnabled) ApplyBottomInset();
         }
 
-        private void ApplyBottomInset()
+        internal void ApplyBottomInset()
         {
             float safeBottom = Screen.safeArea.yMin / Mathf.Max(1, Screen.height);
             float keyboard = currentPanel && !SystemUI.PopupCapturesInput ? KeyboardViewport.BottomFraction : 0f;
             KeyboardViewport.SetBottom(bannerSafeArea, safeBottom);
-            KeyboardViewport.SetBottom(bottomArea, Mathf.Max(safeBottom, keyboard));
+            float bottom = Mathf.Max(safeBottom, keyboard);
+            KeyboardViewport.SetBottom(bottomArea, bottom);
+            // Panels share the same usable screen, including while expanding or opening the keyboard.
+            float bannerTop = bannerSlot.gameObject.activeSelf
+                ? safeBottom + bannerSlot.rectTransform.offsetMax.y / ((RectTransform)bottomArea.parent).rect.height
+                : 0f;
+            float inset = Mathf.Max(0f, bannerTop - bottom);
+            var min = panelArea.offsetMin;
+            min.y = inset * ((RectTransform)bottomArea.parent).rect.height;
+            panelArea.offsetMin = min;
+            var settingsMin = settingsContent.offsetMin;
+            settingsMin.y = bannerTop * ((RectTransform)settingsContent.parent).rect.height;
+            settingsContent.offsetMin = settingsMin;
         }
         internal void Run(Func<Task> work)
         {
@@ -201,7 +225,6 @@ namespace Mote.Planet
             decorationController.EndGrab(false);
             ResetDockPress();
             currentPanel = panel;
-            bannerSlot.enabled = panel == null;
             ApplyBottomInset();
             if (panel == null) SetTab(dockSelections, dockGlyphs, selectedInk, -1);
             utilitiesOpen = false;
@@ -209,6 +232,7 @@ namespace Mote.Planet
             SetShown(utilities, false);
             SetShown(utilityToggle, panel == null);
             SetShown(giftSheet, panel == giftSheet);
+            SetShown(shopPanel, panel == shopPanel);
             SetShown(shade, panel != null && panel != placement && panel != placeComposer);
             if (panel == decorate && !decorate.gameObject.activeSelf)
                 for (int i = 0; i < shelves.Length; i++)
@@ -241,6 +265,12 @@ namespace Mote.Planet
             reveal.StopInteraction();
             await reveal.HideAsync();
             if (target && reveal.IsClosed) target.SetActive(false);
+        }
+
+        [SerializeField] private UiPanelReveal shopPanel;
+        internal void OpenShop()
+        {
+            if (!globe.TravelProgress.HasValue) Show(shopPanel);
         }
 
         public void ToggleUtilities()

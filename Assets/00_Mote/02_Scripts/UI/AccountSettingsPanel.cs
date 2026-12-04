@@ -16,7 +16,9 @@ namespace Mote.UI
         [SerializeField] private Image copyIcon;
         [SerializeField] private Sprite copySymbol, checkSymbol;
 
-        [SerializeField] private Button linkGoogle, linkGames, withdraw;
+        [SerializeField] private Button linkGoogle, linkGames, withdraw, restore;
+        [SerializeField] private Mote.Planet.PlanetShop shop;
+        private bool restoring;
         [SerializeField] private Animator providerTransition;
         [SerializeField] private CanvasGroup providerResults;
         private static readonly int Checking = Animator.StringToHash("Base Layer.Checking");
@@ -31,6 +33,7 @@ namespace Mote.UI
 
         private void Awake()
         {
+            restore.onClick.AddListener(RestorePurchases);
             withdraw.onClick.AddListener(ConfirmWithdrawal);
             copy.onClick.AddListener(CopyUid);
             linkGoogle.onClick.AddListener(() => Link(false));
@@ -40,10 +43,34 @@ namespace Mote.UI
 
         private bool withdrawing;
 
+        private async void RestorePurchases()
+        {
+            var id = player;
+            if (restoring || withdrawing || linking || id == null) return;
+            restoring = true;
+            restore.interactable = false;
+            MobileButton.SetWorking(restore, true);
+            string message;
+            try { message = await shop.Restore(id); }
+            catch (OperationCanceledException) { return; }
+            catch (Exception) { message = "구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."; }
+            finally
+            {
+                if (this)
+                {
+                    restoring = false;
+                    MobileButton.SetWorking(restore, false);
+                    restore.interactable = player != null;
+                }
+            }
+            if (this && isActiveAndEnabled && id == Mote.Planet.PlanetApi.Player)
+                SystemUI.ShowNotice("구매 내역 복구", message);
+        }
+
         private void ConfirmWithdrawal()
         {
             var id = player;
-            if (withdrawing || linking || id == null || id != Mote.Planet.PlanetApi.Player) return;
+            if (restoring || withdrawing || linking || id == null || id != Mote.Planet.PlanetApi.Player) return;
             SystemUI.Confirm("회원 탈퇴", "내 행성과 친구 목록, 대화와 방명록이\n영구 삭제돼요. 탈퇴할까요?", "탈퇴하기", () => Withdraw(id));
         }
 
@@ -106,6 +133,7 @@ namespace Mote.UI
             linkGames.gameObject.SetActive(false);
             uid.text = id ?? "로그인 후 확인";
             copy.interactable = id != null;
+            restore.interactable = id != null && !restoring && !withdrawing && !linking;
             withdraw.interactable = id != null && !linking && !withdrawing;
             copyIcon.sprite = copySymbol;
             if (id == null)
@@ -168,7 +196,7 @@ namespace Mote.UI
 
         private async void Link(bool games)
         {
-            if(withdrawing || linking || verified == null || SystemUI.PopupCapturesInput) return;
+            if(restoring || withdrawing || linking || verified == null || SystemUI.PopupCapturesInput) return;
             var auth = AuthenticationService.Instance;
             string id = player;
             if(!auth.IsAuthorized || auth.PlayerId != id) return;

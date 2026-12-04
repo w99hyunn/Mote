@@ -10,6 +10,7 @@ namespace Mote.Planet
         [SerializeField] private LevelPlayBannerAdBehaviour banner;
         [SerializeField] private Image surface;
         [SerializeField] private LayoutElement reservedSpace;
+        [SerializeField] private PlanetMenu menu;
 
         private static volatile bool sdkReady;
         private Canvas slotCanvas;
@@ -102,6 +103,7 @@ namespace Mote.Planet
             slot.sizeDelta = new Vector2(width - availableWidth, height);
             slot.anchoredPosition = new Vector2(slot.anchoredPosition.x, bottomInset + dockHeight * 0.5f + 4f * unitsPerDp + height * (slot.pivot.y - 0.5f));
             reservedSpace.preferredHeight = bottomInset + dockHeight;
+            menu.ApplyBottomInset();
             fits = slot.rect.width * scale >= 320f * density;
             var center = RectTransformUtility.WorldToScreenPoint(null, slot.TransformPoint(slot.rect.center));
             // LevelPlay 9.7.1 Android writes custom offsets directly to FrameLayout pixel margins.

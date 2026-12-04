@@ -17,6 +17,8 @@ namespace Mote.UI
         [SerializeField] private Category[] categories;
         [SerializeField] private UiPanelReveal reveal;
         [SerializeField] private TMPro.TMP_Text heading;
+        [SerializeField] private Animator panelAnimator;
+        private static readonly int SelectedTab = Animator.StringToHash("SelectedTab");
         private int current;
         private void Awake()
         {
@@ -40,6 +42,7 @@ namespace Mote.UI
         }
         private void Show(int index)
         {
+            panelAnimator.SetFloat(SelectedTab, index);
             heading.text=categories[index].title;
             for(int i=0;i<categories.Length;i++)
             {
