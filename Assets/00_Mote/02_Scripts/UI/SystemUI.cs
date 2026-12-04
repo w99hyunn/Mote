@@ -69,12 +69,12 @@ namespace Mote.UI
             if (current == this) current = null;
         }
 
-        public static async Awaitable LoadSceneAsync(string scene)
+        public static async Awaitable LoadSceneAsync(string scene, LoginPassage coveredPassage = null)
         {
             pendingPopup = null;
             await GameSupport.WaitUntilLoadedAsync();
             if (current.visible) current.Dismiss();
-            await current.loadingScreen.LoadAsync(scene);
+            await current.loadingScreen.LoadAsync(scene, coveredPassage);
         }
 
         private static void Present(Action<SystemUI> request)

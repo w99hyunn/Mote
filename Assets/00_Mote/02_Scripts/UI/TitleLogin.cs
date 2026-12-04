@@ -50,13 +50,15 @@ namespace Mote.UI
                 {
                     SetLoginButtonsVisible(false);
                     menuGroup.alpha = loginLogo.alpha = 1f;
-                    BeginLogin(keepLogo: true);
-                    // Present the launch frame even when session restoration completes synchronously.
-                    await Awaitable.EndOfFrameAsync(destroyCancellationToken);
                 }
 
                 await GameSupport.WaitUntilLoadedAsync();
                 if (!this) return;
+                if (fromSplash)
+                {
+                    await PresentLaunchLogo();
+                    BeginLogin(keepLogo: true);
+                }
                 Mote.Planet.MobileDevicePush.RequestPermission();
                 if (PlayerPrefs.GetString(AccountMenu.LastProviderKey) == AccountMenu.SignedOut) return;
 
@@ -79,7 +81,6 @@ namespace Mote.UI
                 string profile = PlayerPrefs.GetString(AccountMenu.LastProfileKey, provider == "Guest" ? "guest" : "default");
                 if (auth.Profile != profile) SelectProfile(profile);
                 if (!auth.IsAuthorized && !auth.SessionTokenExists) return;
-                if (!fromSplash) BeginLogin();
                 if (!auth.IsAuthorized)
                 {
                     var options = new SignInOptions { CreateAccount = false };
@@ -104,7 +105,7 @@ namespace Mote.UI
                     if (hasGoogle == hasGames) return;
                     provider = hasGoogle ? "Google" : "GPGS";
                 }
-                if (this) await ShowEntryAsync(provider);
+                if (this) await ShowEntryAsync(provider, enterOnRestore: fromSplash);
             }
             catch (OperationCanceledException) when (!this) { }
             catch (Exception ex)
@@ -119,6 +120,28 @@ namespace Mote.UI
                     if (fromSplash) await passage.CoverForArrival();
                     if (this) await ShowLoginOptions();
                 }
+            }
+        }
+
+        private async Awaitable PresentLaunchLogo()
+        {
+            const float displaySeconds = .5f;
+            var token = destroyCancellationToken;
+            // Start counting after the loaded scene has drawn its first foreground frame.
+            double lastRenderedAt = -1d;
+            double visibleSeconds = 0d;
+            while (visibleSeconds < displaySeconds)
+            {
+                await Awaitable.EndOfFrameAsync(token);
+                if (!Application.isEditor && !Application.isFocused)
+                    lastRenderedAt = -1d;
+                else if (UnityEngine.Rendering.OnDemandRendering.willCurrentFrameRender)
+                {
+                    double now = Time.unscaledTimeAsDouble;
+                    if (lastRenderedAt >= 0d) visibleSeconds += Math.Min(now - lastRenderedAt, .1d);
+                    lastRenderedAt = now;
+                }
+                await Awaitable.NextFrameAsync(token);
             }
         }
 
@@ -175,7 +198,7 @@ namespace Mote.UI
             menuGroup.blocksRaycasts = allowed;
         }
 
-        private async Task ShowEntryAsync(string provider)
+        private async Task ShowEntryAsync(string provider, bool enterOnRestore = false)
         {
             var endpoint = serverSettings.Endpoint;
             var auth = AuthenticationService.Instance;
@@ -213,9 +236,12 @@ namespace Mote.UI
             Mote.Planet.MobileDevicePush.Login(response.playerId);
             await passage.CoverForArrival();
             if (!this) return;
+            if (enterOnRestore && !response.needsHandle)
+            {
+                await SystemUI.LoadSceneAsync("InGame", passage);
+                return;
+            }
             ++fadeVersion;
-            welcome.TryGetComponent<Animation>(out var animation);
-            welcomeAnimation = animation;
             menuGroup.alpha = loginLogo.alpha = 0f;
             loginLogo.gameObject.SetActive(false);
             SetLoginButtonsVisible(false);
