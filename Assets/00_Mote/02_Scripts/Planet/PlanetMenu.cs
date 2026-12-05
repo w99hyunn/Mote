@@ -128,6 +128,8 @@ namespace Mote.Planet
 
         private void LateUpdate()
         {
+            float overview = Mathf.InverseLerp(0f, .8f, globe.OverviewAmount);
+            screen.SetDistanceBlurWeight(1f - Mathf.SmoothStep(0f, 1f, overview));
             bool focused = globe.IsNavigating && (currentPanel == null || currentPanel == placement) && !SystemUI.PopupCapturesInput;
             if (hudHidden != focused)
             {

@@ -12,6 +12,8 @@ namespace Mote.UI
         [SerializeField] private LoginUtilityPanel utilities;
         [SerializeField] private Volume worldVolume;
         private DepthOfField depthOfField;
+        private float distanceBlurRadius, distanceBlurWeight = 1f;
+        private bool distanceBlurEnabled;
         internal static SceneScreen Current { get; private set; }
         internal System.Func<bool> BackHandler { private get; set; }
 
@@ -21,14 +23,35 @@ namespace Mote.UI
         protected virtual void OnEnable()
         {
             Current = this;
-            if (worldVolume && worldVolume.profile.TryGet(out depthOfField))
+            if (worldVolume && worldVolume.profile.TryGet<DepthOfField>(out var effect))
             {
+                if (depthOfField != effect) distanceBlurRadius = effect.gaussianMaxRadius.value;
+                depthOfField = effect;
                 SetDistanceBlur(DisplaySettingsPanel.DistanceBlurEnabled);
                 DisplaySettingsPanel.DistanceBlurChanged += SetDistanceBlur;
             }
         }
 
-        private void SetDistanceBlur(bool enabled) => depthOfField.active = enabled;
+        private void SetDistanceBlur(bool enabled)
+        {
+            distanceBlurEnabled = enabled;
+            ApplyDistanceBlur();
+        }
+
+        internal void SetDistanceBlurWeight(float weight)
+        {
+            if (distanceBlurWeight == weight) return;
+            distanceBlurWeight = weight;
+            ApplyDistanceBlur();
+        }
+
+        private void ApplyDistanceBlur()
+        {
+            if (!depthOfField) return;
+            depthOfField.active = distanceBlurEnabled && distanceBlurWeight > 0f;
+            if (depthOfField.active)
+                depthOfField.gaussianMaxRadius.value = distanceBlurRadius * distanceBlurWeight;
+        }
         protected virtual void OnDisable()
         {
             DisplaySettingsPanel.DistanceBlurChanged -= SetDistanceBlur;
