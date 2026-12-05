@@ -1,3 +1,4 @@
+using Mote.UI;
 using System;
 using TMPro;
 using UnityEngine;
@@ -41,8 +42,8 @@ namespace Mote.Planet
             openPlanet = open;
             bool mine = writer == PlanetApi.Player;
             authorHandle = handle;
-            author.text = placeName != null ? placeName + "에서 남긴 인사"
-                : mine ? "내가 남긴 인사" : writer == owner ? "행성 주인의 인사" : "방문자의 인사";
+            author.text = placeName != null ? MoteLocalization.Get("GreetingAt", placeName)
+                : mine ? MoteLocalization.Get("OwnGreeting") : writer == owner ? MoteLocalization.Get("OwnerGreeting") : MoteLocalization.Get("VisitorGreeting");
             bool canVisit = !string.IsNullOrEmpty(handle) && !mine && writer != owner;
             visitLabel.text = canVisit ? "@" + handle : string.Empty;
             visit.gameObject.SetActive(canVisit);

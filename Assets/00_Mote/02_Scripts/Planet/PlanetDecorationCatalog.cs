@@ -1,5 +1,7 @@
 using System;
+using Mote.UI;
 using UnityEngine;
+using UnityEngine.Localization;
 
 namespace Mote.Planet
 {
@@ -14,6 +16,9 @@ namespace Mote.Planet
             public string kind;
             public bool requiresPurchase;
             public string displayName;
+            [SerializeField] private LocalizedString localizedName;
+            internal LocalizedString NameReference => localizedName;
+            public string Name => localizedName != null && !localizedName.IsEmpty ? localizedName.GetLocalizedString() : displayName;
             public Sprite preview;
             public Shelf shelf;
             public GameObject model;
@@ -24,6 +29,9 @@ namespace Mote.Planet
         public struct SkyPreset
         {
             public string displayName;
+            [SerializeField] private LocalizedString localizedName;
+            internal LocalizedString NameReference => localizedName;
+            public string Name => localizedName != null && !localizedName.IsEmpty ? localizedName.GetLocalizedString() : displayName;
             public Material material;
             public Material cloudMaterial;
             public Sprite preview;
@@ -33,6 +41,9 @@ namespace Mote.Planet
         public struct TerrainPreset
         {
             public string displayName;
+            [SerializeField] private LocalizedString localizedName;
+            internal LocalizedString NameReference => localizedName;
+            public string Name => localizedName != null && !localizedName.IsEmpty ? localizedName.GetLocalizedString() : displayName;
             public Sprite preview;
             [Range(0, 2)] public int waterLayout;
         }
@@ -49,7 +60,7 @@ namespace Mote.Planet
         [SerializeField] private Decoration[] entries;
         public Decoration this[int index] => entries[index];
         public int IndexOf(string kind) => Array.FindIndex(entries, entry => entry.kind == kind);
-        public string NameOf(string kind) => Array.Find(entries, entry => entry.kind == kind).displayName ?? "장식";
+        public string NameOf(string kind) => Array.Find(entries, entry => entry.kind == kind).Name ?? MoteLocalization.Get("Decoration");
 
         public void Draw(PlanetItem item, PlanetView surface, Transform parent, bool enablePicking = false)
         {

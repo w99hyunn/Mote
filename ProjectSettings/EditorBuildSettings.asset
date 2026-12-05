@@ -15,4 +15,6 @@ EditorBuildSettings:
     path: Assets/00_Mote/01_Scenes/Production/InGame.unity
     guid: 54e1895377c7d48478da318f6f6f2bcc
   m_configObjects:
+    com.unity.addressableassets: {fileID: 11400000, guid: e351d1b90f4e12149a77b7534708bcf3, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
+    com.unity.localization.settings: {fileID: 11400000, guid: 8b3eb73230152de459981c63676eb651, type: 2}

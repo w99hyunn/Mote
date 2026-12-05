@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4db626ad063b13545924a9839ac5fa83, type: 3}
+  m_Name: Mote Fonts
+  m_EditorClassIdentifier: Unity.Localization.Editor::UnityEditor.Localization.AssetTableCollection
+  m_SharedTableData: {fileID: 11400000, guid: 2cd49be5f65ce154dbe63c51bd7e9ca7, type: 2}
+  m_Tables:
+  - {fileID: 11400000, guid: 6cdd9c0267c73bf42a3e4f0a92a19b51, type: 2}
+  - {fileID: 11400000, guid: af3b4f02e21315248995c87e10d235ce, type: 2}
+  - {fileID: 11400000, guid: 623cf6c6af27d1942a1163682ad82dda, type: 2}
+  m_Extensions: []
+  m_Group: Asset Table
+  references:
+    version: 2
+    RefIds: []

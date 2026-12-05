@@ -30,7 +30,7 @@ namespace Mote.UI
         private Func<string,System.Threading.Tasks.Task> saveHandle;
         private string originalHandle;
         private bool savingHandle;
-        private const string HandleHint = "영문 소문자, 숫자, 밑줄로 3~12자";
+        private static string HandleHint => MoteLocalization.Get("HandleRules");
 
         private static SystemUI current;
         private static Action<SystemUI> pendingPopup;
@@ -40,8 +40,6 @@ namespace Mote.UI
         [SerializeField] private Animation exitToast;
         private int revision;
         private int closedFrame = -1;
-        private string defaultTitle;
-        private string defaultBody;
         internal static bool IsSceneTransitionVisible => current && current.loadingScreen.gameObject.activeInHierarchy;
         public static bool PopupCapturesInput => current && (current.visible || current.closedFrame == Time.frameCount);
 
@@ -57,8 +55,6 @@ namespace Mote.UI
             current = this;
             handleField.onValueChanged.AddListener(_ => ValidateHandle());
             handleSave.onClick.AddListener(SaveHandle);
-            defaultTitle = noticeTitle.text;
-            defaultBody = noticeBody.text;
             var request = pendingPopup;
             pendingPopup = null;
             request?.Invoke(this);
@@ -127,7 +123,7 @@ namespace Mote.UI
                 savingHandle=false;
                 handleField.interactable=handleCancel.interactable=true;
                 ValidateHandle();
-                handleHint.text=e is InvalidOperationException ? e.Message : "저장하지 못했어요. 다시 시도해 주세요.";
+                handleHint.text=e is InvalidOperationException ? e.Message : MoteLocalization.Get("SaveFailed");
             }
             finally { if (this) MobileButton.SetWorking(handleSave, false); }
         }
@@ -135,7 +131,7 @@ namespace Mote.UI
         public static void ShowLanguage() => Present(ui => ui.Open(ui.language, ui.languageButton, null));
 
         public static void ShowNotices() =>
-            Present(ui => ui.OpenNotice(ui.defaultTitle, ui.defaultBody));
+            Present(ui => ui.OpenNotice(MoteLocalization.Get("Notices"), MoteLocalization.Get("NoNotices")));
 
         public static void ShowNotice(string title, string message) =>
             Present(ui => ui.OpenNotice(title, message));

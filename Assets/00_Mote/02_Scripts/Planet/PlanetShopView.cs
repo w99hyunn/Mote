@@ -1,3 +1,4 @@
+using Mote.UI;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -23,7 +24,6 @@ namespace Mote.Planet
             foreach (var section in catalog.items.GroupBy(item => item.category))
             {
                 var heading = Instantiate(sectionTemplate, content, false);
-                heading.text = section.Key;
                 heading.gameObject.SetActive(false);
                 var cards = new List<PlanetShopCard>();
                 foreach (var item in section)
@@ -66,6 +66,7 @@ namespace Mote.Planet
             bool hasItems = false;
             foreach (var (heading, cards) in sections)
             {
+                heading.text = cards[0].Item.Category;
                 bool hasVisibleCards = false;
                 foreach (var card in cards)
                 {
@@ -78,8 +79,8 @@ namespace Mote.Planet
                 hasItems |= hasVisibleCards;
             }
 
-            status.text = shop.VisibilityFailed ? "상점 연결을 다시 시도하고 있어요."
-                : shop.VisibilityLoaded ? "현재 판매 중인 상품이 없어요." : "상품을 불러오는 중이에요.";
+            status.text = shop.VisibilityFailed ? MoteLocalization.Get("ShopRetry")
+                : shop.VisibilityLoaded ? MoteLocalization.Get("ShopEmpty") : MoteLocalization.Get("ShopLoading");
             status.gameObject.SetActive(!hasItems);
         }
     }

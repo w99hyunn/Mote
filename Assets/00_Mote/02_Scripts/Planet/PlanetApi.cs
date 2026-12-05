@@ -1,3 +1,4 @@
+using Mote.UI;
 using System;
 using System.Linq;
 using System.Collections.Generic;
@@ -78,7 +79,7 @@ namespace Mote.Planet
 
         internal static async Task<string> Send(string path, string method, string body = null)
         {
-            if (Player == null || Endpoint == null) throw new InvalidOperationException("타이틀에서 로그인한 뒤 이용할 수 있어요.");
+            if (Player == null || Endpoint == null) throw new InvalidOperationException(MoteLocalization.Get("LoginOnTitle"));
             using var r = new UnityWebRequest(new Uri(Endpoint, "/api/planets/" + path), method);
             r.downloadHandler = new DownloadHandlerBuffer();
             r.SetRequestHeader("Authorization", "Bearer " + AuthenticationService.Instance.AccessToken);
@@ -94,12 +95,12 @@ namespace Mote.Planet
             if (r.result != UnityWebRequest.Result.Success)
             {
                 if(path.StartsWith("social/"))
-                    throw new InvalidOperationException(r.responseCode==409?"이미 사용 중인 아이디예요.":
-                        r.responseCode==400?"아이디나 입력한 내용을 확인해 주세요.":
-                        r.responseCode==403?"친구가 된 후에 대화할 수 있어요.":"소셜 서버에 연결할 수 없어요.");
-                throw new InvalidOperationException(r.responseCode == 404 ? "행성을 찾을 수 없어요. 주소를 확인해 주세요." :
-                    r.responseCode == 409 ? "다른 기기에서 행성이 바뀌었어요. 창을 닫고 다시 열어 주세요." :
-                    "서버에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.");
+                    throw new InvalidOperationException(r.responseCode==409?MoteLocalization.Get("HandleTaken"):
+                        r.responseCode==400?MoteLocalization.Get("CheckHandle"):
+                        r.responseCode==403?MoteLocalization.Get("ChatRequiresFriend"):MoteLocalization.Get("SocialServerUnavailable"));
+                throw new InvalidOperationException(r.responseCode == 404 ? MoteLocalization.Get("PlanetMissing") :
+                    r.responseCode == 409 ? MoteLocalization.Get("PlanetChangedElsewhere") :
+                    MoteLocalization.Get("ServerUnavailable"));
             }
             return r.downloadHandler.text;
         }
@@ -116,7 +117,7 @@ namespace Mote.Planet
             var player = Player;
             var planet = JsonUtility.FromJson<PlanetData>(await Send(Uri.EscapeDataString(owner), "GET"));
             if (planet == null || planet.owner != owner || Player != player)
-                throw new InvalidOperationException("행성을 불러오지 못했어요.");
+                throw new InvalidOperationException(MoteLocalization.Get("PlanetLoadFailed"));
             var missing = planet.notes.Where(n => n.author != player && !string.IsNullOrEmpty(n.author) && string.IsNullOrEmpty(n.authorHandle))
                 .Select(n => n.author).Concat(planet.items.Select(item => item.giftFrom)
                     .Where(id => !string.IsNullOrEmpty(id) && id != player)).Distinct().ToArray();

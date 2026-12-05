@@ -79,7 +79,7 @@ namespace Mote.Planet
                 var item = catalog[i];
                 var columns = shelfContents[(int)item.shelf];
                 var card = Instantiate(shelfCard, columns.GetChild(nextColumn[(int)item.shelf]++ % columns.childCount), false);
-                card.Bind(item.displayName, item.preview, () => selectTool(index));
+                card.Bind(item.displayName, item.NameReference, item.preview, () => selectTool(index));
             }
 
             skyChoices = new Button[catalog.SkyCount];
@@ -89,7 +89,7 @@ namespace Mote.Planet
                 var sky = catalog.Sky(i);
                 var columns = shelfContents[3];
                 var card = Instantiate(shelfCard, columns.GetChild(i % columns.childCount), false);
-                skyChoices[i] = card.Bind(sky.displayName, sky.preview, () => chooseSky(index));
+                skyChoices[i] = card.Bind(sky.displayName, sky.NameReference, sky.preview, () => chooseSky(index));
             }
             terrainChoices = new Button[catalog.TerrainCount];
             var terrainColumns = shelfContents[4];
@@ -98,7 +98,7 @@ namespace Mote.Planet
                 int index = i;
                 var preset = catalog.Terrain(i);
                 var card = Instantiate(shelfCard, terrainColumns.GetChild(i % terrainColumns.childCount), false);
-                terrainChoices[i] = card.Bind(preset.displayName, preset.preview, () => chooseTerrain(index));
+                terrainChoices[i] = card.Bind(preset.displayName, preset.NameReference, preset.preview, () => chooseTerrain(index));
             }
             if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;
         }

@@ -16,15 +16,16 @@ namespace Mote.Planet
         {
             Item = item;
             illustration.sprite = item.illustration;
-            title.text = item.title;
-            description.text = item.description;
+            title.text = item.Title;
+            description.text = item.Description;
             purchase.onClick.AddListener(() => choose(item.productId));
         }
 
         internal void Display(string label, bool available, string detail)
         {
             price.text = label;
-            description.text = detail ?? Item.description;
+            title.text = Item.Title;
+            description.text = detail ?? Item.Description;
             purchase.interactable = available;
         }
     }

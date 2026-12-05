@@ -1,3 +1,4 @@
+using Mote.UI;
 using System;
 using System.Linq;
 using TMPro;
@@ -90,7 +91,7 @@ namespace Mote.Planet
                     {
                         var divider = Instantiate(chatDateDivider, content, false);
                         divider.text = localTime.ToString(localTime.Year == DateTime.Today.Year
-                            ? "M월 d일" : "yyyy년 M월 d일");
+                            ? "MMM d" : "d", MoteLocalization.Culture);
                         lastDate = localTime.Date;
                     }
                     time = localTime.ToString("HH:mm");

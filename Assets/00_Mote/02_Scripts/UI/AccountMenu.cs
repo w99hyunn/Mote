@@ -17,7 +17,7 @@ namespace Mote.UI
         }
 
         public void ConfirmLogout() =>
-            SystemUI.Confirm("로그아웃", "로그아웃하시겠습니까?", "로그아웃", Logout);
+            SystemUI.Confirm(MoteLocalization.Get("Logout"), MoteLocalization.Get("RegardingLogout"), MoteLocalization.Get("Logout"), Logout);
 
         private async void Logout()
         {

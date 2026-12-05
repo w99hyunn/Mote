@@ -57,7 +57,7 @@ namespace Mote.Planet
             string owner = menu.CurrentPlanet.owner;
             if (favorites.Contains(owner))
             {
-                SystemUI.Confirm("즐겨찾기 해제", $"{handle} 행성을 즐겨찾기에서 뺄까요?", "해제", () =>
+                SystemUI.Confirm(MoteLocalization.Get("RemoveFavorite"), MoteLocalization.Get("RemoveFavoriteQuestion", handle), MoteLocalization.Get("Unfavorite"), () =>
                 {
                     if (this && PlanetApi.Favorites == favorites && !menu.IsTraveling && menu.CurrentPlanet.owner == owner)
                         ChangeFavorite(favorites, owner, handle, false);
@@ -81,7 +81,7 @@ namespace Mote.Planet
             catch (Exception)
             {
                 if (!this || favorites != PlanetApi.Favorites) return;
-                social.ShowToast(selected ? "즐겨찾기에 추가하지 못했어요." : "즐겨찾기를 해제하지 못했어요.");
+                social.ShowToast(selected ? MoteLocalization.Get("AddFavoriteFailed") : MoteLocalization.Get("RemoveFavoriteFailed"));
                 _ = ReloadFavorites();
             }
             finally
@@ -101,7 +101,7 @@ namespace Mote.Planet
             if (menu.IsTraveling) return;
             view.ResetEntry();
             myHandle = PlanetApi.MyProfile is { } identity ? "@" + identity.handle : null;
-            view.ShowAddress(myHandle ?? (PlanetApi.Player == null ? "로그인 후 확인할 수 있어요" : ""));
+            view.ShowAddress(myHandle ?? (PlanetApi.Player == null ? MoteLocalization.Get("AddressAfterLogin") : ""));
             menu.ShowVisitPanel();
             view.ShowFavorites(PlanetApi.Favorites?.Planets ?? Array.Empty<PlanetFavorite>(), menu.CurrentPlanet.owner, VisitFavorite);
             _ = ReloadFavorites();
@@ -166,7 +166,7 @@ namespace Mote.Planet
             {
                 var matches=await PlanetApi.Search(id);
                 var target=Array.Find(matches,p=>string.Equals("@"+p.handle,id,StringComparison.OrdinalIgnoreCase));
-                if(target==null)throw new InvalidOperationException("해당 아이디를 찾을 수 없어요.");
+                if(target==null)throw new InvalidOperationException(MoteLocalization.Get("HandleNotFound"));
                 id=target.playerId;
                 handle=target.handle;
             }

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Localization-Assets-zh-Hans
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Localization-Assets-zh-Hans
+  m_GUID: dba907f142a58b54aafd0ea88383a733
+  m_SerializeEntries:
+  - m_GUID: 0bb6bf1650bc0854b912680316899785
+    m_Address: GmarketSans Digits (zh-Hans) SDF
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-zh-Hans
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 1
+  m_Settings: {fileID: 11400000, guid: 5dfcb449f13b42b4f9459eee559a46b8, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: d1f65be657b3bbf42a4743aa33315831, type: 2}
+    - {fileID: 11400000, guid: 5de97792e4d5f9c4ea0f9341f3ece058, type: 2}
+    - {fileID: 11400000, guid: 92ef86dd6848ab042af5a2e903022c90, type: 2}

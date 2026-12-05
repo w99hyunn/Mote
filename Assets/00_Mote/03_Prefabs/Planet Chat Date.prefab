@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1743445616654297509}
   - component: {fileID: 788166725172682290}
   - component: {fileID: 8836441350551437159}
+  - component: {fileID: 3745299177660699912}
   m_Layer: 0
   m_Name: Planet Chat Date
   m_TagString: Untagged
@@ -162,6 +163,20 @@ MonoBehaviour:
   m_LayoutPriority: 1
   m_MaxWidth: -1
   m_MaxHeight: -1
+--- !u!114 &3745299177660699912
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1544612251260237862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: abdd13043b5e456418506ebf69f47d18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.LocaleTextFont
+  label: {fileID: 788166725172682290}
+  fixedLocale: 
 --- !u!1 &5278365950707830793
 GameObject:
   m_ObjectHideFlags: 0

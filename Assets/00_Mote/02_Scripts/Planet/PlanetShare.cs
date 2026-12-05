@@ -59,7 +59,7 @@ namespace Mote.Planet
                     handle = await social.ResolveHandle(owner);
                 if (!this || owner != (menu.CurrentPlanet.owner ?? PlanetApi.Player) || menu.IsTraveling) return;
                 if (string.IsNullOrWhiteSpace(handle))
-                    throw new InvalidOperationException("행성 아이디를 확인할 수 없어요.");
+                    throw new InvalidOperationException(MoteLocalization.Get("PlanetHandleMissing"));
                 handle = "@" + handle.TrimStart('@');
                 menu.ShowShare();
                 try
@@ -121,12 +121,12 @@ namespace Mote.Planet
             try
             {
 #if UNITY_EDITOR
-                string path = UnityEditor.EditorUtility.SaveFilePanel("공유 이미지 저장", "", filename, "png");
+                string path = UnityEditor.EditorUtility.SaveFilePanel(MoteLocalization.Get("SaveSharedImage"), "", filename, "png");
                 if (!string.IsNullOrEmpty(path)) File.WriteAllBytes(path, photo.EncodeToPNG());
 #elif UNITY_ANDROID || UNITY_IOS
                 string appId = settings.MetaAppId;
                 if (story && (string.IsNullOrEmpty(appId) || !System.Text.RegularExpressions.Regex.IsMatch(appId, @"\A[0-9]+\z")))
-                    throw new InvalidOperationException("Instagram 스토리 공유를 준비 중이에요. 이미지 공유를 이용해 주세요.");
+                    throw new InvalidOperationException(MoteLocalization.Get("InstagramPending"));
                 string path = Path.Combine(Application.temporaryCachePath, "MoteShares", filename);
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
                 foreach (string old in Directory.EnumerateFiles(Path.GetDirectoryName(path), "*.png"))
@@ -138,17 +138,17 @@ namespace Mote.Planet
 #else
                 bool opened = MoteSharePlanet(path, story ? 1 : 0, appId ?? "") != 0;
 #endif
-                if (!opened) throw new InvalidOperationException(story ? "Instagram 앱을 설치한 뒤 다시 시도해 주세요." : "공유 메뉴를 열 수 없어요.");
+                if (!opened) throw new InvalidOperationException(story ? MoteLocalization.Get("InstallInstagram") : MoteLocalization.Get("ShareMenuFailed"));
 #else
                 string path = Path.Combine(Application.persistentDataPath, filename);
                 File.WriteAllBytes(path, photo.EncodeToPNG());
-                SystemUI.ShowNotice("이미지 저장", path);
+                SystemUI.ShowNotice(MoteLocalization.Get("ImageSavedTitle"), path);
 #endif
             }
             catch (Exception ex)
             {
                 Debug.LogWarning("Planet share: " + ex.GetType().Name);
-                SystemUI.ShowNotice("행성 공유", ex is InvalidOperationException ? ex.Message : "이미지를 공유할 수 없어요. 다시 시도해 주세요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("SharePlanet"), ex is InvalidOperationException ? ex.Message : MoteLocalization.Get("ShareFailed"));
             }
         }
 

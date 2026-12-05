@@ -72,7 +72,7 @@ namespace Mote.Planet
 
         private void ConfirmVisit(string id, string handle)
         {
-            SystemUI.Confirm("행성 방문", $"@{handle}님의 행성에 놀러 갈까요?", "방문하기",
+            SystemUI.Confirm(MoteLocalization.Get("VisitPlanet"), MoteLocalization.Get("VisitHandle", handle), MoteLocalization.Get("VisitAction"),
                 () => menu.VisitFromGuestbook(id, handle));
         }
 
@@ -106,7 +106,7 @@ namespace Mote.Planet
         {
             string owner = menu.CurrentPlanet.owner;
             if (menu.IsBusy || owner == null || owner != PlanetApi.Player || seq <= 0) return;
-            SystemUI.Confirm("방명록 삭제", "이 글을 삭제할까요?", "삭제", () => menu.Run(async () =>
+            SystemUI.Confirm(MoteLocalization.Get("DeleteGuestbook"), MoteLocalization.Get("DeleteEntryQuestion"), MoteLocalization.Get("Delete"), () => menu.Run(async () =>
             {
                 if (owner != PlanetApi.Player || owner != menu.CurrentPlanet.owner) return;
                 model.Deleting = seq;
@@ -156,7 +156,7 @@ namespace Mote.Planet
             await sending;
             if(!this || post.sender!=PlanetApi.Player || (menu.CurrentPlanet.owner ?? post.sender)!=post.target)return;
             if(menu.IsGuestbookOpen) DisplayNotes();
-            else if (post.failed && !string.IsNullOrEmpty(post.place.id)) menu.ShowToast("인사를 보내지 못했어요. 방명록에서 다시 보낼 수 있어요.");
+            else if (post.failed && !string.IsNullOrEmpty(post.place.id)) menu.ShowToast(MoteLocalization.Get("GreetingFailed"));
             if(!post.failed) RefreshNotes(post.target);
         }
     }
