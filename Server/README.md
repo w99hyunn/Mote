@@ -31,10 +31,23 @@ Google 버튼을 누르면 기본 브라우저에서 계정을 선택합니다. 
 | `ConnectionStrings__Planets` | 기존 Neon 연결 문자열 |
 | `Google__ClientId`, `Google__ClientSecret` | 기존 Google 웹 OAuth 클라이언트 ID와 비밀키 |
 | `Google__RedirectUri` | `https://server-mote.openfr.kr/api/auth/google/callback` |
+| `Shop__Decorations__<상품ID>__Kind` | Google Play 상품 ID에 대응하는 신규 장식 `kind`입니다. 기존 무료 장식 ID는 사용할 수 없습니다. |
 | `SocialEncryption__ActiveKey`, `SocialEncryption__Keys__1` | 사용 중인 키 번호와 실제 키. 과거 키가 있으면 해당 번호도 모두 유지 |
 | `Logging__LogLevel__Default` | 기본 로그 수준. 예: `Information` |
 
 첫 전환에서는 기존 서비스와 같은 값을 환경 파일에 옮긴 뒤 새 버전을 배포합니다. 서비스 재시작 후 공개 주소의 `POST /api/auth/login`이 인증 없이 `401`을 반환하는지 확인하고, 실제 로그인과 기존 메시지 조회까지 확인합니다. 기존 JSON에 담긴 비밀과 환경 파일의 복구 사본은 권한이 제한된 비밀 저장소에 보관합니다. 빈 Git 템플릿으로는 실제 비밀값을 복원할 수 없습니다.
+
+### 유료 꾸미기 상품
+
+Google Play의 일회성 상품 ID를 `PlanetShopCatalog`에 `NonConsumable`로 추가합니다. 지급할 장식은 같은 `kind`로 `PlanetDecorationCatalog`에 추가하고 `Requires Purchase`를 활성화합니다. 서버에서 상품 ID와 장식 `kind`를 연결합니다.
+
+### 상점 상품 노출 변경
+
+Google Play Console의 **수익 창출 → 제품 → 일회성 제품 → 구매 옵션 및 혜택**에서 구입 옵션을 활성화하거나 비활성화합니다. 서버는 Play Developer API의 `oneTimeProducts.list`에서 활성 구입 옵션을 확인하고, 앱은 기기에서 구매 가능한 상품만 표시합니다. Play Billing 서비스 계정에 해당 앱의 일회성 제품 조회 권한이 필요합니다.
+
+앱은 상점을 열 때와 열린 동안 10초마다 확인하며, 서버의 상품 상태 캐시는 15초입니다. Play API에서 변경된 상태를 반환하면 서버 재시작이나 앱 업데이트 없이 반영됩니다. 구매 복구와 이미 시작된 결제를 처리할 수 있도록 상품 ID와 지급 대상의 연결은 보존합니다.
+
+서버는 보유 중인 유료 장식이 있을 때 Play Developer API의 Voided Purchases를 15분마다 조회합니다. 환불된 구매의 장식 권한을 회수하고, 같은 장식에 대한 다른 유효 구매가 없으면 행성에서도 제거합니다. Play Billing 서비스 계정에 Voided Purchases API 조회 권한이 필요합니다.
 
 ## 소셜 데이터 암호화
 

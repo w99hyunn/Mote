@@ -76,7 +76,7 @@ namespace Mote.Planet
             if (held)
             {
                 int kind = catalog.IndexOf(model.Items[index].kind);
-                if (kind < 0) return false;
+                if (kind < 0 || !CanPlace(kind)) return false;
                 Editing = true;
                 SelectTool(kind);
                 lastPlaced = index;
@@ -157,12 +157,20 @@ namespace Mote.Planet
         public void SelectTool(int index)
         {
             if (!Editing || busy) return;
+            if (index >= 0 && !CanPlace(index))
+            {
+                SystemUI.ShowNotice("꾸미기", "상점에서 구매한 뒤 배치할 수 있어요.");
+                return;
+            }
             tool = index;
             lastPlaced = -1;
             view.SetTitle(index < 0 ? "장식 제거" : catalog[index].displayName);
             menu.ShowPlacement();
             view.ShowPlacementHint(tool < 0 ? "제거할 장식을 눌러 주세요" : "빈 곳을 눌러 배치");
         }
+
+        private bool CanPlace(int index) => !catalog[index].requiresPurchase ||
+            PlanetApi.OwnedDecorations.Contains(catalog[index].kind);
 
         private void Tap(Vector3 n)
         {
@@ -183,6 +191,7 @@ namespace Mote.Planet
                     Buttons();
                     return;
                 }
+                if (!CanPlace(tool)) return;
                 var item = new PlanetItem { id=System.Guid.NewGuid().ToString(), kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
                 RememberEdit(model.Items.Count);
                 lastPlaced = model.Items.Count;
