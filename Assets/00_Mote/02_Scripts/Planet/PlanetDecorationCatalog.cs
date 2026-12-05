@@ -12,6 +12,7 @@ namespace Mote.Planet
         public struct Decoration
         {
             public string kind;
+            public bool requiresPurchase;
             public string displayName;
             public Sprite preview;
             public Shelf shelf;

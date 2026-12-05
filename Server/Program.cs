@@ -59,7 +59,10 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 builder.Services.AddSingleton<DevicePush>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DevicePush>());
+builder.Services.AddHostedService<ShopRefunds>();
 builder.Services.AddSingleton<SocialEncryption>();
+builder.Services.AddSingleton(new ShopProducts(builder.Configuration));
+builder.Services.AddSingleton<PlayShopAvailability>();
 builder.Services.AddDataProtection();
 builder.Services.AddHttpClient("Google");
 builder.Services.AddHttpClient("PlayBilling").RemoveAllLoggers();
@@ -91,6 +94,7 @@ app.MapPost("/api/auth/login", async (ClaimsPrincipal player, Npgsql.NpgsqlDataS
 {
     var profile = await Social.EnsureProfile(db, player.FindFirstValue("sub")!, ct);
     return Results.Ok(new { profile.PlayerId, profile.Handle, profile.NeedsHandle, cacheKey = encryption.CacheKey(profile.PlayerId),
-        adFreeSeconds = await AdFreeShop.Remaining(db, profile.PlayerId, ct) });
+        adFreeSeconds = await AdFreeShop.Remaining(db, profile.PlayerId, ct),
+        ownedDecorations = await AdFreeShop.OwnedDecorations(db, profile.PlayerId, ct) });
 }).RequireAuthorization();
 app.Run();

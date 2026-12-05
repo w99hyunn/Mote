@@ -90,10 +90,13 @@ internal static class Planets
                 text = encryption.Open("notes", note.GetProperty("author").GetString()!, id, note.GetProperty("id").GetGuid(), Convert.FromBase64String(note.GetProperty("cipher").GetString()!)) }).ToArray() });
     }
 
+    internal static bool IsFreeDecoration(string kind) => kind is
+        "tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers";
+
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {
         if (layout.Terrain is < 0 or > 2 || layout.Sky is < 0 or > 3 || layout.Items == null || layout.Items.Any(i =>
-            i == null || i.Kind is not ("tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers") ||
+            i == null || string.IsNullOrWhiteSpace(i.Kind) ||
             i.Yaw is < 0 or >= 360 || i.Yaw % 45 != 0 ||
             i.Id == Guid.Empty || Math.Abs(i.X*i.X+i.Y*i.Y+i.Z*i.Z-1) > .015f) ||
             layout.Items.Where(i => i.Id.HasValue).GroupBy(i => i.Id).Any(g => g.Count() > 1)) return Results.BadRequest();
@@ -107,13 +110,19 @@ internal static class Planets
                     WHERE old->>'GiftFrom' IS NOT NULL AND old - 'GiftFrom' - 'Yaw' - 'Id'=incoming.item - 'GiftFrom' - 'Yaw' - 'Id' LIMIT 1
                 ), '{}'::jsonb) ORDER BY incoming.pos), '[]'::jsonb)
                 FROM jsonb_array_elements($1) WITH ORDINALITY incoming(item,pos)
-            ) WHERE owner=$2 AND revision=$3
+            ) WHERE owner=$2 AND revision=$3 AND NOT EXISTS (
+                SELECT 1 FROM unnest($6::text[]) AS required(kind)
+                WHERE NOT EXISTS (SELECT 1 FROM mote.shop_decoration_grants g
+                    WHERE g.player_id=$2 AND g.kind=required.kind)
+            )
             """);
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Jsonb, Value = JsonSerializer.Serialize(layout.Items) });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = user.FindFirstValue("sub")! });
         cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = layout.Revision });
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)layout.Sky ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)layout.Terrain ?? DBNull.Value });
+        cmd.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = layout.Items.Select(i => i.Kind)
+            .Where(kind => !IsFreeDecoration(kind)).Distinct(StringComparer.Ordinal).ToArray() });
         return await cmd.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Results.Conflict();
     }
 
