@@ -185,22 +185,22 @@ namespace Mote.Planet
             if (PlanetApi.OwnedDecorations == ownership && access.ownedDecorations != null)
                 PlanetApi.OwnedDecorations = access.ownedDecorations;
             Changed?.Invoke();
-            if (incomplete) return "일부 구매를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
+            if (incomplete) return MoteLocalization.Get("SomePurchasesMissing");
             return access.purchaseCount > 0
-                ? $"구매 내역 {access.purchaseCount}건을 확인했어요." : "복구할 구매 내역이 없어요.";
+                ? MoteLocalization.Get("PurchasesVerified", access.purchaseCount) : MoteLocalization.Get("NoPurchases");
         }
         private void Failed(FailedOrder order)
         {
             purchasing = false;
             Changed?.Invoke();
             if (order.FailureReason != PurchaseFailureReason.UserCancelled)
-                SystemUI.ShowNotice("상점", "결제를 완료하지 못했어요. 다시 시도해 주세요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("PaymentFailed"));
         }
         private void Deferred(DeferredOrder order)
         {
             purchasing = false;
             Changed?.Invoke();
-            SystemUI.ShowNotice("상점", "스토어에서 결제 승인을 기다리고 있어요.");
+            SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("AwaitingStore"));
         }
         private void Confirmed(Order order)
         {
@@ -303,9 +303,9 @@ namespace Mote.Planet
             string price = products[item.productId].metadata.localizedPriceString;
             bool active = pass && remaining > 0;
             bool owned = IsOwned(item.productId);
-            string label = active ? "이용 중" : owned ? "보유 중" : purchasing ? "확인 중" : unverified != null ? "구매 확인" : price;
+            string label = active ? MoteLocalization.Get("InUse") : owned ? MoteLocalization.Get("Owned") : purchasing ? MoteLocalization.Get("Checking") : unverified != null ? MoteLocalization.Get("VerifyPurchase") : price;
             card.Display(label, IsSupported(item.productId) && !owned && !active && !purchasing,
-                active ? $"{DateTime.Now.AddSeconds(remaining):yyyy.MM.dd HH:mm}까지" : null);
+                active ? MoteLocalization.Get("ValidUntil", DateTime.Now.AddSeconds(remaining)) : null);
         }
 
         internal void Choose(string id)
@@ -323,13 +323,13 @@ namespace Mote.Planet
             if (!products.TryGetValue(id, out var product) || !product.availableToPurchase)
             {
                 RefreshStoreProducts();
-                SystemUI.ShowNotice("상점", "지금은 스토어에 연결할 수 없어요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("StoreUnavailable"));
                 return;
             }
             if (!historyReady || restoreHistory != null)
             {
                 store.FetchPurchases();
-                SystemUI.ShowNotice("상점", "구매 내역을 확인한 뒤 다시 시도해 주세요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("CheckPurchasesRetry"));
                 return;
             }
             Buy(product);
@@ -348,7 +348,7 @@ namespace Mote.Planet
             purchasing = true;
             Changed?.Invoke();
             try { store.PurchaseProduct(product); }
-            catch (Exception) { purchasing = false; Changed?.Invoke(); SystemUI.ShowNotice("상점", "결제창을 열지 못했어요. 다시 시도해 주세요."); }
+            catch (Exception) { purchasing = false; Changed?.Invoke(); SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("CheckoutFailed")); }
         }
 
         private static bool BelongsTo(Order order, string player) =>
@@ -384,11 +384,11 @@ namespace Mote.Planet
             try
             {
                 await Grant(order, player);
-                if (purchasing) SystemUI.ShowNotice("상점", "구매한 상품을 적용했어요.");
+                if (purchasing) SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("PurchaseApplied"));
             }
             catch (Exception)
             {
-                if (this && purchasing) SystemUI.ShowNotice("상점", "스토어에서 구매를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+                if (this && purchasing) SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("PurchaseUnverified"));
             }
             finally { purchasing = false; if (this) Changed?.Invoke(); }
         }

@@ -80,7 +80,7 @@ namespace Mote.Planet
                 Editing = true;
                 SelectTool(kind);
                 lastPlaced = index;
-                view.ShowPlacementHint("끌어서 이동");
+                view.ShowPlacementHint(MoteLocalization.Get("DragToMove"));
                 Buttons();
             }
             grabbed = index;
@@ -159,14 +159,14 @@ namespace Mote.Planet
             if (!Editing || busy) return;
             if (index >= 0 && !CanPlace(index))
             {
-                SystemUI.ShowNotice("꾸미기", "상점에서 구매한 뒤 배치할 수 있어요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("Decorate"), MoteLocalization.Get("BuyBeforePlace"));
                 return;
             }
             tool = index;
             lastPlaced = -1;
-            view.SetTitle(index < 0 ? "장식 제거" : catalog[index].displayName);
+            view.SetTitle(index < 0 ? MoteLocalization.Get("RemoveDecoration") : catalog[index].Name);
             menu.ShowPlacement();
-            view.ShowPlacementHint(tool < 0 ? "제거할 장식을 눌러 주세요" : "빈 곳을 눌러 배치");
+            view.ShowPlacementHint(tool < 0 ? MoteLocalization.Get("TapRemove") : MoteLocalization.Get("TapPlace"));
         }
 
         private bool CanPlace(int index) => !catalog[index].requiresPurchase ||
@@ -187,7 +187,7 @@ namespace Mote.Planet
                 if (near >= 0)
                 {
                     lastPlaced = near;
-                    view.ShowPlacementHint(catalog.NameOf(model.Items[near].kind) + " 선택됨");
+                    view.ShowPlacementHint(MoteLocalization.Get("DecorationSelected", catalog.NameOf(model.Items[near].kind)));
                     Buttons();
                     return;
                 }

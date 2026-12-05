@@ -29,7 +29,7 @@ namespace Mote.Planet
                 int slot = FindSlot(choice.siteKind, out bool hasSite);
                 bool available = slot >= 0;
                 choice.detail.text = available ? choice.availableText : hasSite
-                    ? "이미 선물이 있어요" : catalog.NameOf(choice.siteKind) + "이 없어요";
+                    ? MoteLocalization.Get("GiftAlreadyPlaced") : MoteLocalization.Get("GiftSiteMissing", catalog.NameOf(choice.siteKind));
                 choice.arrow.SetActive(available && !menu.IsBusy);
                 choice.button.SetAvailable(available && !menu.IsBusy);
             }
@@ -86,7 +86,7 @@ namespace Mote.Planet
             planet.items[slot].giftFrom = sender;
             planet.revision++;
             menu.ApplyPlanet(planet);
-            menu.ShowToast(choice.siteKind == "pond" ? "연못에 사과등을 띄웠어요" : "언덕에 사과 구름을 놓았어요");
+            menu.ShowToast(choice.siteKind == "pond" ? MoteLocalization.Get("LanternGiftPlaced") : MoteLocalization.Get("CloudGiftPlaced"));
         });
     }
 }

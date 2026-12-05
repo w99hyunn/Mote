@@ -402,7 +402,6 @@ GameObject:
   - component: {fileID: 5258003696589292752}
   - component: {fileID: 8551750113441638703}
   - component: {fileID: 7852359973874210818}
-  - component: {fileID: 1817699808510314343}
   - component: {fileID: 4815033668221345148}
   - component: {fileID: 6067217136940538089}
   m_Layer: 5
@@ -550,29 +549,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiModuleButton
   icon: {fileID: 4002258321889079984}
   label: {fileID: 6106412765581319203}
---- !u!114 &1817699808510314343
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8110775211230054863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3d9d8305f1283a9418a0624b8b9f6f77, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.ButtonActionIcon
-  module: {fileID: 7852359973874210818}
-  label: {fileID: 6106412765581319203}
-  confirm: {fileID: 21300000, guid: 9ffe4f97271c2bd4db1816c71459a580, type: 2}
-  cancel: {fileID: 21300000, guid: f99d60056e619c5428ed4cb6999db6fa, type: 2}
-  back: {fileID: 21300000, guid: fbdfe08f79615814b8f155acfa45120b, type: 2}
-  sort: {fileID: 21300000, guid: 8ddbc371d191f744797e58b16b1bc083, type: 2}
-  equip: {fileID: 21300000, guid: 8dad5f94375fa284a87c36cab096b58f, type: 2}
-  use: {fileID: 21300000, guid: fb731f5f07c462f448c5882d20430c54, type: 2}
-  exit: {fileID: 21300000, guid: 49b6843fdd47bac4ab283ee22b6fbb09, type: 2}
-  bag: {fileID: 21300000, guid: 512baf10952f31840b644e748d445918, type: 2}
-  craft: {fileID: 21300000, guid: ce1d773c1d6ce14409ccc38015a9e9b6, type: 2}
 --- !u!95 &4815033668221345148
 Animator:
   serializedVersion: 7

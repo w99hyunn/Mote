@@ -53,7 +53,7 @@ namespace Mote.UI
             string message;
             try { message = await shop.Restore(id); }
             catch (OperationCanceledException) { return; }
-            catch (Exception) { message = "구매 내역을 확인하지 못했어요. 잠시 후 다시 시도해 주세요."; }
+            catch (Exception) { message = MoteLocalization.Get("RestoreFailed"); }
             finally
             {
                 if (this)
@@ -64,14 +64,14 @@ namespace Mote.UI
                 }
             }
             if (this && isActiveAndEnabled && id == Mote.Planet.PlanetApi.Player)
-                SystemUI.ShowNotice("구매 내역 복구", message);
+                SystemUI.ShowNotice(MoteLocalization.Get("RestorePurchases"), message);
         }
 
         private void ConfirmWithdrawal()
         {
             var id = player;
             if (restoring || withdrawing || linking || id == null || id != Mote.Planet.PlanetApi.Player) return;
-            SystemUI.Confirm("회원 탈퇴", "내 행성과 친구 목록, 대화와 방명록이\n영구 삭제돼요. 탈퇴할까요?", "탈퇴하기", () => Withdraw(id));
+            SystemUI.Confirm(MoteLocalization.Get("DeleteAccount"), MoteLocalization.Get("DeleteAccountQuestion"), MoteLocalization.Get("DeleteAccountAction"), () => Withdraw(id));
         }
 
         private async void Withdraw(string id)
@@ -92,7 +92,7 @@ namespace Mote.UI
                     withdrawing = false;
                     MobileButton.SetWorking(withdraw, false);
                     if (isActiveAndEnabled) OnEnable();
-                    SystemUI.ShowNotice("회원 탈퇴", "탈퇴를 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
+                    SystemUI.ShowNotice(MoteLocalization.Get("DeleteAccount"), MoteLocalization.Get("DeleteAccountFailed"));
                 }
                 return;
             }
@@ -131,14 +131,14 @@ namespace Mote.UI
             }
             linkGoogle.gameObject.SetActive(false);
             linkGames.gameObject.SetActive(false);
-            uid.text = id ?? "로그인 후 확인";
+            uid.text = id ?? MoteLocalization.Get("CheckAfterLogin");
             copy.interactable = id != null;
             restore.interactable = id != null && !restoring && !withdrawing && !linking;
             withdraw.interactable = id != null && !linking && !withdrawing;
             copyIcon.sprite = copySymbol;
             if (id == null)
             {
-                google.text = playGames.text = "로그인 필요";
+                google.text = playGames.text = MoteLocalization.Get("LoginRequired");
                 PresentProviders(false);
                 return;
             }
@@ -163,7 +163,7 @@ namespace Mote.UI
             {
                 if (!this || version != token) return;
                 if (verified != null) ShowLinks(verified);
-                else google.text = playGames.text = "확인 실패";
+                else google.text = playGames.text = MoteLocalization.Get("CheckFailed");
                 PresentProviders(false);
             }
         }
@@ -189,7 +189,7 @@ namespace Mote.UI
 
         private void ShowProvider(Button button, TMP_Text status, bool linked)
         {
-            status.text = linked ? "연동됨" : "";
+            status.text = linked ? MoteLocalization.Get("Linked") : "";
             button.gameObject.SetActive(!linked);
             button.interactable = !linking && !withdrawing;
         }
@@ -206,7 +206,7 @@ namespace Mote.UI
             linkGames.interactable = linkGoogle.interactable = false;
             var activeButton = games ? linkGames : linkGoogle;
             activeButton.gameObject.SetActive(false);
-            (games ? playGames : google).text = "연동 중";
+            (games ? playGames : google).text = MoteLocalization.Get("Linking");
             try
             {
                 string credential = games ? await GoogleCredentials.PlayGames() :
@@ -227,11 +227,11 @@ namespace Mote.UI
                 if(this && token == version)
                 {
                     string message = ex is PlatformNotSupportedException
-                        ? (games ? "Google Play Games는 Android에서 연동할 수 있어요." : "이 기기에서는 Google 연동을 지원하지 않아요.")
+                        ? (games ? MoteLocalization.Get("AndroidGamesLink") : MoteLocalization.Get("GoogleLinkUnavailable"))
                         : ex is RequestFailedException error && error.ErrorCode == AuthenticationErrorCodes.AccountAlreadyLinked
-                            ? "이미 다른 플레이어에 연동된 계정이에요."
-                            : "계정을 연동하지 못했어요. 다시 시도해 주세요.";
-                    SystemUI.ShowNotice("계정 연동",message);
+                            ? MoteLocalization.Get("AlreadyLinked")
+                            : MoteLocalization.Get("LinkFailed");
+                    SystemUI.ShowNotice(MoteLocalization.Get("LinkAccount"),message);
                 }
             }
             finally

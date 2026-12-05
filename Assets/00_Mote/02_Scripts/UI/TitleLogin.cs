@@ -110,7 +110,7 @@ namespace Mote.UI
             catch (OperationCanceledException) when (!this) { }
             catch (Exception ex)
             {
-                if (this) SystemUI.ShowNotice("로그인 실패", "로그인을 완료하지 못했어요. 다시 시도해 주세요.");
+                if (this) SystemUI.ShowNotice(MoteLocalization.Get("SignInFailed"), MoteLocalization.Get("SignInRetry"));
                 Debug.LogWarning($"Login restore failed: {ex.GetType().Name}");
             }
             finally
@@ -216,14 +216,14 @@ namespace Mote.UI
                 PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);
                 PlayerPrefs.SetString(AccountMenu.LastProviderKey, AccountMenu.SignedOut);
                 PlayerPrefs.Save();
-                if (this) SystemUI.ShowNotice("회원 탈퇴", "탈퇴가 완료된 계정이에요.");
+                if (this) SystemUI.ShowNotice(MoteLocalization.Get("DeleteAccount"), MoteLocalization.Get("DeletedAccount"));
                 return;
             }
             if (!this) return;
             if (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success)
             {
                 Debug.LogWarning($"Mote login request failed: HTTP {request.responseCode} ({request.result})");
-                throw new InvalidOperationException("로그인 서버 요청에 실패했어요.");
+                throw new InvalidOperationException(MoteLocalization.Get("SignInServerFailed"));
             }
             var response = JsonUtility.FromJson<Mote.Planet.PlanetApi.LoginProfile>(request.downloadHandler.text);
             if (response == null || response.playerId != auth.PlayerId)
@@ -280,8 +280,8 @@ namespace Mote.UI
         public void GuestLogin()
         {
             if (pending || SystemUI.PopupCapturesInput) return;
-            SystemUI.Confirm("게스트 로그인", "앱을 삭제하거나 기기를 바꾸면\n게스트 데이터를 복구할 수 없어요.",
-                "계속하기", () => SignIn("Guest", SignInGuest));
+            SystemUI.Confirm(MoteLocalization.Get("GuestTitle"), MoteLocalization.Get("GuestWarning"),
+                MoteLocalization.Get("Continue"), () => SignIn("Guest", SignInGuest));
         }
 
         public void GoogleLogin()
@@ -315,7 +315,7 @@ namespace Mote.UI
         }
 
         private static void ShowAndroidNotice() =>
-            SystemUI.ShowNotice("로그인", "Android 기기에서 로그인할 수 있어요.");
+            SystemUI.ShowNotice(MoteLocalization.Get("SignIn"), MoteLocalization.Get("AndroidSignIn"));
 
         private static async Task SignInGuest()
         {
@@ -348,7 +348,7 @@ namespace Mote.UI
             {
                 if (!this) return;
                 Debug.LogWarning($"Login failed ({provider}): {ex.GetType().Name}");
-                SystemUI.ShowNotice("로그인 실패", "로그인을 완료하지 못했어요. 다시 시도해 주세요.");
+                SystemUI.ShowNotice(MoteLocalization.Get("SignInFailed"), MoteLocalization.Get("SignInRetry"));
             }
             finally
             {

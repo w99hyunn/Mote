@@ -1,3 +1,4 @@
+using Mote.UI;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -42,7 +43,7 @@ namespace Mote.Planet
                 refreshing = Enqueue(async () =>
                 {
                     var page = JsonUtility.FromJson<Page>(await PlanetApi.Send("me/favorites", "GET"));
-                    if (page?.planets == null) throw new InvalidOperationException("즐겨찾기를 불러오지 못했어요.");
+                    if (page?.planets == null) throw new InvalidOperationException(MoteLocalization.Get("FavoritesLoadFailed"));
                     confirmed = new List<PlanetFavorite>(page.planets);
                     HasSnapshot = true;
                     Rebuild();

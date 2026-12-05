@@ -389,7 +389,6 @@ GameObject:
   - component: {fileID: 602704043631307005}
   - component: {fileID: 6152691122188456893}
   - component: {fileID: 6247486515588051849}
-  - component: {fileID: 2085865001926406934}
   - component: {fileID: 2327223649378136036}
   - component: {fileID: 5065595598415970035}
   m_Layer: 5
@@ -537,29 +536,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.UiModuleButton
   icon: {fileID: 3671946282936312654}
   label: {fileID: 3385217139904959580}
---- !u!114 &2085865001926406934
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5130868318674675035}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3d9d8305f1283a9418a0624b8b9f6f77, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Mote.UI.ButtonActionIcon
-  module: {fileID: 6247486515588051849}
-  label: {fileID: 3385217139904959580}
-  confirm: {fileID: 21300000, guid: 9ffe4f97271c2bd4db1816c71459a580, type: 2}
-  cancel: {fileID: 21300000, guid: f99d60056e619c5428ed4cb6999db6fa, type: 2}
-  back: {fileID: 21300000, guid: fbdfe08f79615814b8f155acfa45120b, type: 2}
-  sort: {fileID: 21300000, guid: 8ddbc371d191f744797e58b16b1bc083, type: 2}
-  equip: {fileID: 21300000, guid: 8dad5f94375fa284a87c36cab096b58f, type: 2}
-  use: {fileID: 21300000, guid: fb731f5f07c462f448c5882d20430c54, type: 2}
-  exit: {fileID: 21300000, guid: 49b6843fdd47bac4ab283ee22b6fbb09, type: 2}
-  bag: {fileID: 21300000, guid: 512baf10952f31840b644e748d445918, type: 2}
-  craft: {fileID: 21300000, guid: ce1d773c1d6ce14409ccc38015a9e9b6, type: 2}
 --- !u!95 &2327223649378136036
 Animator:
   serializedVersion: 7
@@ -594,6 +570,7 @@ Animation:
   m_Animation: {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
   m_Animations:
   - {fileID: 7400000, guid: e7a94fe987fa71446825228617ec67d0, type: 2}
+  - {fileID: 0}
   - {fileID: 0}
   m_WrapMode: 0
   m_PlayAutomatically: 0

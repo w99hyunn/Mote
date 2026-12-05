@@ -1,0 +1,1152 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: Mote UI Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: Mote UI
+  m_TableCollectionNameGuidString: d235bef2448644f4db7e6784801155cb
+  m_Entries:
+  - m_Id: 2085310464
+    m_Key: Language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059201
+    m_Key: Korean
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059202
+    m_Key: English
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059203
+    m_Key: Japanese
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059204
+    m_Key: ChineseSimplified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059205
+    m_Key: ChineseTraditional
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059206
+    m_Key: Settings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059207
+    m_Key: Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059208
+    m_Key: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059209
+    m_Key: Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059210
+    m_Key: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059211
+    m_Key: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059212
+    m_Key: Notices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059213
+    m_Key: NoNotices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059214
+    m_Key: ExitQuestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059215
+    m_Key: ExitBack
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059216
+    m_Key: GoVisit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059217
+    m_Key: Hi
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059218
+    m_Key: Welcome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059219
+    m_Key: Logout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059220
+    m_Key: RegardingLogout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059221
+    m_Key: HandleRules
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059222
+    m_Key: ChooseHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059223
+    m_Key: Handle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059224
+    m_Key: NewHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059225
+    m_Key: ChangeHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059226
+    m_Key: GoogleSignIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059227
+    m_Key: GuestSignIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059228
+    m_Key: Start
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059229
+    m_Key: Account
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059230
+    m_Key: LinkAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059231
+    m_Key: Link
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059232
+    m_Key: Linked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059233
+    m_Key: Linking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059234
+    m_Key: LinkFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059235
+    m_Key: AlreadyLinked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2123059236
+    m_Key: CheckFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253504
+    m_Key: LoginRequired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253505
+    m_Key: CheckAfterLogin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253506
+    m_Key: RestorePurchases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253507
+    m_Key: RestoreFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253508
+    m_Key: DeleteAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253509
+    m_Key: DeleteAccountQuestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253510
+    m_Key: DeleteAccountAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253511
+    m_Key: DeleteAccountFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253512
+    m_Key: DeletedAccount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253513
+    m_Key: SignIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253514
+    m_Key: SignInFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253515
+    m_Key: SignInRetry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253516
+    m_Key: GuestWarning
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253517
+    m_Key: GuestTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253518
+    m_Key: Continue
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253519
+    m_Key: SaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253520
+    m_Key: ReservedHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253521
+    m_Key: AndroidSignIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253522
+    m_Key: AndroidGamesLink
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253523
+    m_Key: GoogleLinkUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253524
+    m_Key: Sound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253525
+    m_Key: Volume
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253526
+    m_Key: DisplayPerformance
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253527
+    m_Key: Graphics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253528
+    m_Key: Shadows
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253529
+    m_Key: Textures
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253530
+    m_Key: DistanceBlur
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253531
+    m_Key: FrameRate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253532
+    m_Key: KeepScreenAwake
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253533
+    m_Key: On
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253534
+    m_Key: Off
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253535
+    m_Key: TurnOff
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253536
+    m_Key: AlwaysOn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253537
+    m_Key: DeviceDefault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253538
+    m_Key: High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253539
+    m_Key: Medium
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253540
+    m_Key: Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253541
+    m_Key: ApplyChanges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253542
+    m_Key: SettingsSaved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253543
+    m_Key: ChangesCancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253544
+    m_Key: Notifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253545
+    m_Key: AllNotifications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253546
+    m_Key: NotificationTypes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253547
+    m_Key: MessagePreview
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253548
+    m_Key: ShowMessage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253549
+    m_Key: ShowSender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253550
+    m_Key: PlayerUid
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253551
+    m_Key: Menu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253552
+    m_Key: List
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253553
+    m_Key: Shop
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253554
+    m_Key: Share
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253555
+    m_Key: SharePlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253556
+    m_Key: ShareImage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253557
+    m_Key: InstagramStory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253558
+    m_Key: Decorate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253559
+    m_Key: DecoratePlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253560
+    m_Key: PlaceDecoration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253561
+    m_Key: Remove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253562
+    m_Key: RemoveDecoration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253563
+    m_Key: Rotate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253564
+    m_Key: ZoomOut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253565
+    m_Key: Revert
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253566
+    m_Key: RevertChanges
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253567
+    m_Key: MyPlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253568
+    m_Key: FriendsPlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253569
+    m_Key: MyPlanetAddress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253570
+    m_Key: FriendsPlanetAddress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253571
+    m_Key: ReturnToPlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253572
+    m_Key: Visit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253573
+    m_Key: VisitPlanet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253574
+    m_Key: VisitAction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253575
+    m_Key: VisitHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253576
+    m_Key: Gift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253577
+    m_Key: FruitGift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253578
+    m_Key: AppleCloud
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253579
+    m_Key: AppleLantern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253580
+    m_Key: FloatAtPond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253581
+    m_Key: PlaceAtHill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253582
+    m_Key: Nature
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253583
+    m_Key: Sky
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253584
+    m_Key: Waterside
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253585
+    m_Key: RestArea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253586
+    m_Key: SortDefault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253587
+    m_Key: SortQuantity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253588
+    m_Key: SortName
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253589
+    m_Key: SortType
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253590
+    m_Key: Guestbook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253591
+    m_Key: DeleteGuestbook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253592
+    m_Key: DeleteEntryQuestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253593
+    m_Key: Delete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253594
+    m_Key: LeaveEntry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253595
+    m_Key: LeaveGreeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253596
+    m_Key: NoGreetings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253597
+    m_Key: WriteSomething
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253598
+    m_Key: VisitorGreeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253599
+    m_Key: OwnGreeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253600
+    m_Key: OwnerGreeting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253601
+    m_Key: GreetingAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253602
+    m_Key: PostGreetingAt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253603
+    m_Key: GreetingFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253604
+    m_Key: Resend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253605
+    m_Key: Retry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253606
+    m_Key: TryAgain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253607
+    m_Key: ConnectionFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253608
+    m_Key: Friends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253609
+    m_Key: Chat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253610
+    m_Key: Message
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253611
+    m_Key: MyProfile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253612
+    m_Key: FriendProfile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253613
+    m_Key: IncomingRequests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253614
+    m_Key: OutgoingRequests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253615
+    m_Key: FriendRequest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253616
+    m_Key: CancelRequest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253617
+    m_Key: Decline
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253618
+    m_Key: Accept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253619
+    m_Key: SearchFriends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253620
+    m_Key: FriendHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253621
+    m_Key: AtHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253622
+    m_Key: Copy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253623
+    m_Key: CopyHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253624
+    m_Key: CopiedHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253625
+    m_Key: ConstellationInvite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253626
+    m_Key: ConstellationExplanation
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253627
+    m_Key: Send
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253628
+    m_Key: NoMatchingHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253629
+    m_Key: Me
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253630
+    m_Key: FirstMessage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253631
+    m_Key: OlderMessages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253632
+    m_Key: RecentMessages
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253633
+    m_Key: NoAds30Days
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253634
+    m_Key: AdRemovalPass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253635
+    m_Key: Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253636
+    m_Key: AgeRating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253637
+    m_Key: ProductName
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253638
+    m_Key: ProductCategory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253639
+    m_Key: ProductDescription
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253640
+    m_Key: ProductPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253641
+    m_Key: Tree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253642
+    m_Key: Meadow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253643
+    m_Key: TwinLakes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253644
+    m_Key: BendingStream
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253645
+    m_Key: ClearDay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253646
+    m_Key: ApricotSunset
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253647
+    m_Key: StarryNight
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253648
+    m_Key: PuffyClouds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253649
+    m_Key: FlowerPatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253650
+    m_Key: StonePile
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253651
+    m_Key: WoodenBench
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253652
+    m_Key: Tent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253653
+    m_Key: GardenLantern
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253654
+    m_Key: LotusPond
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253655
+    m_Key: CloudHill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253656
+    m_Key: GrassPatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253657
+    m_Key: Butterfly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253658
+    m_Key: Dragonfly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253659
+    m_Key: OrchardHut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253660
+    m_Key: Conifer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253661
+    m_Key: WoodenPlanter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253662
+    m_Key: Hammock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253663
+    m_Key: Wildflowers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253664
+    m_Key: Decoration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253665
+    m_Key: DragToMove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253666
+    m_Key: BuyBeforePlace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253667
+    m_Key: TapRemove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253668
+    m_Key: TapPlace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253669
+    m_Key: DecorationSelected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253670
+    m_Key: GiftAlreadyPlaced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253671
+    m_Key: GiftSiteMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253672
+    m_Key: LanternGiftPlaced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253673
+    m_Key: CloudGiftPlaced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253674
+    m_Key: GiftSenderUnknown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253675
+    m_Key: GiftFrom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253676
+    m_Key: ChooseLanguage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253677
+    m_Key: SignInServerFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253678
+    m_Key: SaveResultMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253679
+    m_Key: ReturnToMote
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253680
+    m_Key: CloseBrowserTab
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253681
+    m_Key: SignInCancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253682
+    m_Key: SignInUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253683
+    m_Key: ReturnToMoteRetry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253684
+    m_Key: LoginOnTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253685
+    m_Key: HandleTaken
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253686
+    m_Key: CheckHandle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253687
+    m_Key: ChatRequiresFriend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253688
+    m_Key: SocialServerUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253689
+    m_Key: PlanetMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253690
+    m_Key: PlanetChangedElsewhere
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253691
+    m_Key: ServerUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253692
+    m_Key: PlanetLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253693
+    m_Key: FavoritesLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253694
+    m_Key: PlanetHandleMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253695
+    m_Key: SaveSharedImage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253696
+    m_Key: InstagramPending
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253697
+    m_Key: InstallInstagram
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253698
+    m_Key: ShareMenuFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253699
+    m_Key: ImageSavedTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253700
+    m_Key: ShareFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253701
+    m_Key: SomePurchasesMissing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253702
+    m_Key: PurchasesVerified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253703
+    m_Key: NoPurchases
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253704
+    m_Key: PaymentFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253705
+    m_Key: AwaitingStore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253706
+    m_Key: InUse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253707
+    m_Key: Owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253708
+    m_Key: Checking
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253709
+    m_Key: VerifyPurchase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253710
+    m_Key: ValidUntil
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253711
+    m_Key: StoreUnavailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253712
+    m_Key: CheckPurchasesRetry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253713
+    m_Key: CheckoutFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253714
+    m_Key: PurchaseApplied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253715
+    m_Key: PurchaseUnverified
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253716
+    m_Key: ShopRetry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253717
+    m_Key: ShopEmpty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253718
+    m_Key: ShopLoading
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253719
+    m_Key: SignInFirst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253720
+    m_Key: IncomingCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253721
+    m_Key: RequestFrom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253722
+    m_Key: NewRequest
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253723
+    m_Key: ConnectRetry
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253724
+    m_Key: ChatCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253725
+    m_Key: FriendCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253726
+    m_Key: InviteFriends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253727
+    m_Key: AddToInvite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253728
+    m_Key: AddToChat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253729
+    m_Key: ProfileFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253730
+    m_Key: ProfileFriends
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253731
+    m_Key: ProfileDecorations
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253732
+    m_Key: SignInAgain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253733
+    m_Key: SendInviteTo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253734
+    m_Key: SearchResults
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253735
+    m_Key: FriendRequestFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253736
+    m_Key: RemoveFavorite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253737
+    m_Key: RemoveFavoriteQuestion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253738
+    m_Key: Unfavorite
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253739
+    m_Key: AddFavoriteFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253740
+    m_Key: RemoveFavoriteFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253741
+    m_Key: AddressAfterLogin
+    m_Metadata:
+      m_Items: []
+  - m_Id: 2127253742
+    m_Key: HandleNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1060392095744
+    m_Key: QuitTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1060425650176
+    m_Key: Quit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1060425650177
+    m_Key: PlayGamesSignIn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1060425650178
+    m_Key: Passes
+    m_Metadata:
+      m_Items: []
+  - m_Id: 66419514101760
+    m_Key: DisplayLanguage
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 6208645419260444770
+  references:
+    version: 2
+    RefIds:
+    - rid: 6208645419260444770
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1796475377668

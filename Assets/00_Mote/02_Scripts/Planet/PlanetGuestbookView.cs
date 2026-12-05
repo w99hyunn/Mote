@@ -31,7 +31,7 @@ namespace Mote.Planet
         {
             if (!samePlace) placeMessage.text = "";
             placePreview.sprite = decoration.preview;
-            placeHeading.text = decoration.displayName + "에 인사 남기기";
+            placeHeading.text = MoteLocalization.Get("PostGreetingAt", decoration.Name);
             placeMessage.ActivateInputField();
         }
 

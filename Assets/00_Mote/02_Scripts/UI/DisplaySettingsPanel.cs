@@ -1,6 +1,8 @@
 using System;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -12,7 +14,7 @@ namespace Mote.UI
         [SerializeField] private TMP_Text[] values;
         [SerializeField] private Button[] previous, next;
         [SerializeField] private Button apply, revert;
-        [SerializeField] private TMP_Text applyLabel, status;
+        [SerializeField] private TMP_Text status;
         [SerializeField] private Slider volume;
 
         private const string DisplayKey = "Settings.MobileDisplay";
@@ -35,6 +37,7 @@ namespace Mote.UI
         private static RenderPipelineAsset originalPipeline;
         private static float defaultShadowDistance;
         private Options pending;
+        private string statusKey;
         private CanvasGroup applyVisual;
         private bool HasChanges => pending.fps != current.fps || pending.texture != current.texture ||
                                    pending.keepAwake != current.keepAwake || pending.shadow != current.shadow ||
@@ -122,8 +125,16 @@ namespace Mote.UI
         {
             pending = current;
             volume.SetValueWithoutNotify(AudioListener.volume);
-            applyLabel.text = "적용";
-            status.text = "";
+            statusKey = null;
+            LocalizationSettings.SelectedLocaleChanged += RefreshLanguage;
+            RefreshLanguage(null);
+        }
+
+        private void OnDisable() => LocalizationSettings.SelectedLocaleChanged -= RefreshLanguage;
+
+        private void RefreshLanguage(Locale _)
+        {
+            status.text = statusKey == null ? string.Empty : MoteLocalization.Get(statusKey);
             Refresh();
         }
 
@@ -137,8 +148,8 @@ namespace Mote.UI
                 case Row.Shadow: pending.shadow = (pending.shadow + direction + 4) % 4; break;
                 case Row.KeepAwake: pending.keepAwake = !pending.keepAwake; break;
             }
-            Refresh();
-            status.text = HasChanges ? "변경 사항을 적용해주세요." : "";
+            statusKey = HasChanges ? "ApplyChanges" : null;
+            RefreshLanguage(null);
         }
 
         private void Refresh()
@@ -146,10 +157,10 @@ namespace Mote.UI
             apply.interactable = HasChanges;
             applyVisual.alpha = apply.interactable ? 1f : 0.55f;
             values[(int)Row.FrameRate].text = pending.fps + " FPS";
-            values[(int)Row.Texture].text = pending.texture switch { 0 => "높음", 1 => "보통", _ => "낮음" };
-            values[(int)Row.DistanceBlur].text = pending.distanceBlur ? "켜짐" : "꺼짐";
-            values[(int)Row.Shadow].text = pending.shadow switch { ShadowsOff => "끄기", 0 => "낮음", 1 => "보통", _ => "높음" };
-            values[(int)Row.KeepAwake].text = pending.keepAwake ? "항상 켜짐" : "기기 설정";
+            values[(int)Row.Texture].text = pending.texture switch { 0 => MoteLocalization.Get("High"), 1 => MoteLocalization.Get("Medium"), _ => MoteLocalization.Get("Low") };
+            values[(int)Row.DistanceBlur].text = pending.distanceBlur ? MoteLocalization.Get("On") : MoteLocalization.Get("Off");
+            values[(int)Row.Shadow].text = pending.shadow switch { ShadowsOff => MoteLocalization.Get("TurnOff"), 0 => MoteLocalization.Get("Low"), 1 => MoteLocalization.Get("Medium"), _ => MoteLocalization.Get("High") };
+            values[(int)Row.KeepAwake].text = pending.keepAwake ? MoteLocalization.Get("AlwaysOn") : MoteLocalization.Get("DeviceDefault");
         }
 
 
@@ -162,15 +173,15 @@ namespace Mote.UI
             ApplyToDevice();
             PlayerPrefs.SetString(DisplayKey, JsonUtility.ToJson(current));
             PlayerPrefs.Save();
-            Refresh();
-            status.text = "설정을 저장했습니다.";
+            statusKey = "SettingsSaved";
+            RefreshLanguage(null);
         }
 
         private void Revert()
         {
             pending = current;
-            Refresh();
-            status.text = "변경을 취소했습니다.";
+            statusKey = "ChangesCancelled";
+            RefreshLanguage(null);
         }
 
         private static void SaveVolume(float value)

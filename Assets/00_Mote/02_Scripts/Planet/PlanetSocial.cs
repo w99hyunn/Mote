@@ -1,3 +1,4 @@
+using Mote.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -275,7 +276,7 @@ namespace Mote.Planet
 
         private Task Roster(bool reconcile = false)
         {
-            if (PlanetApi.Player == null) throw new InvalidOperationException("로그인 후 이용할 수 있어요.");
+            if (PlanetApi.Player == null) throw new InvalidOperationException(MoteLocalization.Get("SignInFirst"));
             if (owner != PlanetApi.Player)
             {
                 owner = PlanetApi.Player;
@@ -320,7 +321,7 @@ namespace Mote.Planet
             {
                 entryRequestsChecked = true;
                 int pendingCount = Friends.IncomingFriendRequests.Count(request => model.NotifiedRequests.Add(request.Id));
-                if (pendingCount > 0) ShowToast($"받은 친구 요청이 {pendingCount}건 있어요.");
+                if (pendingCount > 0) ShowToast(MoteLocalization.Get("IncomingCount", pendingCount));
             }
             var ids = Friends.Friends.Concat(Friends.IncomingFriendRequests).Concat(Friends.OutgoingFriendRequests)
                 .Select(r => r.Member.Id).Distinct().ToArray();
@@ -351,7 +352,7 @@ namespace Mote.Planet
             if (owner != PlanetApi.Player || owner == null || relationship.Type != RelationshipType.FriendRequest ||
                 relationship.Member.Role != MemberRole.Source || !model.NotifiedRequests.Add(relationship.Id)) return;
             ShowToast(model.Profiles.TryGetValue(relationship.Member.Id, out var profile)
-                ? "@" + profile.handle + "님의 친구 요청이 왔어요." : "새 친구 요청이 왔어요.");
+                ? MoteLocalization.Get("RequestFrom", profile.handle) : MoteLocalization.Get("NewRequest"));
         }
 
         internal void ShowToast(string message) => presentation.ShowToast(message);
@@ -416,7 +417,7 @@ namespace Mote.Planet
             editProfile.onClick.AddListener(EditHandle);
             copyHandle.onClick.AddListener(() => {
                 GUIUtility.systemCopyBuffer = "@" + me.handle;
-                SetStatus("아이디를 복사했어요.");
+                SetStatus(MoteLocalization.Get("CopiedHandle"));
             });
         }
 
@@ -530,7 +531,7 @@ namespace Mote.Planet
             try { await work(token); }
             catch(Exception e)
             {
-                if(Current(token)) { SetStatus(e is InvalidOperationException?e.Message:"연결하지 못했어요. 다시 시도해 주세요."); }
+                if(Current(token)) { SetStatus(e is InvalidOperationException?e.Message:MoteLocalization.Get("ConnectRetry")); }
             }
             finally
             {
@@ -547,7 +548,7 @@ namespace Mote.Planet
         {
             invitationDraft = viewpoint;
             lastQuery=null; model.SearchResults=null; inbox=chats;
-            Screen("list",chats?"대화":"친구",chats?null:"@아이디");
+            Screen("list",chats?MoteLocalization.Get("Chat"):MoteLocalization.Get("Friends"),chats?null:MoteLocalization.Get("AtHandle"));
             if(owner == PlanetApi.Player && friendsReady)
             {
                 Listen();
@@ -618,7 +619,7 @@ namespace Mote.Planet
                 foreach(var id in ids)
                 {
                     if(!model.Profiles.TryGetValue(id,out var p))continue;
-                    string badge=incoming.Contains(id)?"    받은 요청":outgoing.Contains(id)?"    보낸 요청":"";
+                    string badge=incoming.Contains(id)?"    " + MoteLocalization.Get("IncomingRequests"):outgoing.Contains(id)?"    " + MoteLocalization.Get("OutgoingRequests"):"";
                     if(chats && model.Conversations.TryGetValue(id,out var item))
                     {
                         var preview=item.text.Replace('\n',' ');
@@ -650,20 +651,20 @@ namespace Mote.Planet
                         else ShowFriendRow(profile);
                     }
                 }
-                string count = chats ? $"{rows.Count}개" : $"{friends.Length}명";
-                title.text=$"{(chats ? "대화" : "친구")}  <size={presentation.StatusFontSize:0}><voffset=4.6>{count}</voffset></size>";
+                string count = chats ? MoteLocalization.Get("ChatCount", rows.Count) : MoteLocalization.Get("FriendCount", friends.Length);
+                title.text=$"{MoteLocalization.Get(chats ? "Chat" : "Friends")}  <size={presentation.StatusFontSize:0}><voffset=4.6>{count}</voffset></size>";
                 if (invitationDraft != null)
                 {
-                    title.text = "초대할 친구";
-                    SetStatus(friends.Length == 0 ? "친구를 추가하면 초대장을 보낼 수 있어요." : "");
+                    title.text = MoteLocalization.Get("InviteFriends");
+                    SetStatus(friends.Length == 0 ? MoteLocalization.Get("AddToInvite") : "");
                     return;
                 }
-                SetStatus(chats && friends.Length == 0 ? "친구를 추가하면 대화를 시작할 수 있어요." : string.Empty);
+                SetStatus(chats && friends.Length == 0 ? MoteLocalization.Get("AddToChat") : string.Empty);
         }
 
         private void ShowProfile()
         {
-            Screen("profile","내 프로필",null);
+            Screen("profile",MoteLocalization.Get("MyProfile"),null);
             var identity = me;
             profileHandle.text=identity==null?"":"@"+identity.handle;
             copyHandle.interactable=editProfile.interactable=identity!=null;
@@ -697,16 +698,17 @@ namespace Mote.Planet
                 if(!friendsReady) await Roster();
                 if(Current(token))DrawProfile();
             }
-            catch(Exception) { if(Current(token))SetStatus("프로필을 불러오지 못했어요."); }
+            catch(Exception) { if(Current(token))SetStatus(MoteLocalization.Get("ProfileFailed")); }
         }
 
         private void DrawProfile()
         {
             var sky=catalog.Sky(model.OwnPlanet.sky);
-            profileSky.text=sky.displayName;
+            profileSky.text=sky.Name;
             skyPreview.sprite=sky.preview;
             skyPreview.enabled=sky.preview!=null;
-            profileStats.text=(friendsReady?"친구 "+DisplayMembers(AvailableFriends(), Relation.Friend).Count()+"명      ":"")+"장식 "+model.OwnPlanet.items.Length+"개";
+            profileStats.text=(friendsReady ? MoteLocalization.Get("ProfileFriends", DisplayMembers(AvailableFriends(), Relation.Friend).Count()) + "      " : string.Empty)
+                + MoteLocalization.Get("ProfileDecorations", model.OwnPlanet.items.Length);
         }
 
         private void EditHandle()
@@ -715,7 +717,7 @@ namespace Mote.Planet
             if(identity==null)return;
             Mote.UI.SystemUI.EditHandle(identity.handle, async value =>
             {
-                if(PlanetApi.Player!=identity.playerId)throw new InvalidOperationException("다시 로그인해 주세요.");
+                if(PlanetApi.Player!=identity.playerId)throw new InvalidOperationException(MoteLocalization.Get("SignInAgain"));
                 await PlanetApi.Send("social/me","PUT",JsonUtility.ToJson(new HandleChange{value=value}));
                 if(me?.playerId!=identity.playerId)return;
                 me.handle=value;
@@ -750,7 +752,7 @@ namespace Mote.Planet
 
         private void ConfirmInvitation(SocialProfile recipient, float[] draft)
         {
-            Mote.UI.SystemUI.Confirm("별자리 초대장", $"@{recipient.handle}님에게 이 구도를 보낼까요?", "보내기", () =>
+            Mote.UI.SystemUI.Confirm(MoteLocalization.Get("ConstellationInvite"), MoteLocalization.Get("SendInviteTo", recipient.handle), MoteLocalization.Get("Send"), () =>
             {
                 if (view != "list" || invitationDraft != draft || !AvailableFriends().Contains(recipient.playerId)) return;
                 invitationDraft = null;
@@ -820,9 +822,9 @@ namespace Mote.Planet
 
         private void ShowSearchResults()
         {
-            Screen("search","친구 검색","@아이디");
+            Screen("search",MoteLocalization.Get("SearchFriends"),MoteLocalization.Get("AtHandle"));
             input.SetTextWithoutNotify(lastQuery);
-            SetStatus(model.SearchResults.Length == 0 ? "일치하는 아이디가 없어요." : "검색 결과 " + model.SearchResults.Length + "명");
+            SetStatus(model.SearchResults.Length == 0 ? MoteLocalization.Get("NoMatchingHandle") : MoteLocalization.Get("SearchResults", model.SearchResults.Length));
             foreach (var profile in model.SearchResults)
                 ShowFriendRow(profile);
         }
@@ -844,8 +846,8 @@ namespace Mote.Planet
         private PlanetFriendCard ShowFriendCard(SocialProfile profile, Relation relation, Action inspect)
         {
             var card = presentation.CreateFriendCard();
-            string state = profile.playerId == PlanetApi.Player ? "나" : relation switch {
-                Relation.Incoming => "받은 요청", Relation.Outgoing => "보낸 요청",
+            string state = profile.playerId == PlanetApi.Player ? MoteLocalization.Get("Me") : relation switch {
+                Relation.Incoming => MoteLocalization.Get("IncomingRequests"), Relation.Outgoing => MoteLocalization.Get("OutgoingRequests"),
                 _ => ""
             };
             card.Show(profile.handle, state, relation == Relation.Incoming || relation == Relation.Outgoing, inspect);
@@ -880,7 +882,7 @@ namespace Mote.Planet
             if(p.playerId==PlanetApi.Player){ShowProfile();return;}
             peer=p;
             shownRelationship=Relationship(p);
-            Screen("person","친구 프로필",null);
+            Screen("person",MoteLocalization.Get("FriendProfile"),null);
             if (shownRelationship == Relation.Friend)
             {
                 ShowConnectedFriend(p);
@@ -889,11 +891,11 @@ namespace Mote.Planet
             var card = ShowFriendCard(p, shownRelationship, null);
             Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle, card.VisitButton);
             if (shownRelationship == Relation.Outgoing)
-                card.SetActions("", null, "요청 취소", () => ChangeRequest(p, Relation.None, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
+                card.SetActions("", null, MoteLocalization.Get("CancelRequest"), () => ChangeRequest(p, Relation.None, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
             else
             {
                 bool incoming = shownRelationship == Relation.Incoming;
-                card.SetActions(incoming ? "수락" : "친구 요청", () => ChangeRequest(p, incoming ? Relation.Friend : Relation.Outgoing, async () =>
+                card.SetActions(incoming ? MoteLocalization.Get("Accept") : MoteLocalization.Get("FriendRequest"), () => ChangeRequest(p, incoming ? Relation.Friend : Relation.Outgoing, async () =>
                 {
                     if (incoming) await Friends.AddFriendAsync(p.playerId);
                     else
@@ -901,7 +903,7 @@ namespace Mote.Planet
                         await PlanetApi.Send("social/request/" + Uri.EscapeDataString(p.playerId), "POST");
                     }
                 }),
-                    "거절", incoming ? () => ChangeRequest(p, Relation.None, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
+                    MoteLocalization.Get("Decline"), incoming ? () => ChangeRequest(p, Relation.None, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
             }
             card.SetRelationshipActionsEnabled(!requestChanges.ContainsKey(p.playerId));
         }
@@ -936,7 +938,7 @@ namespace Mote.Planet
                 if (!current()) return;
                 requestChanges.Remove(id);
                 DrawRequestChanges();
-                ShowToast("친구 요청을 변경하지 못했어요. 다시 시도해 주세요.");
+                ShowToast(MoteLocalization.Get("FriendRequestFailed"));
                 rosterUpdated = float.NegativeInfinity;
                 listChanged = true;
                 return;
@@ -961,7 +963,7 @@ namespace Mote.Planet
         private void Chat(SocialProfile p)
         {
             peer=p;before=0;newest=-1;
-            Screen("chat","@"+p.handle,"메시지");
+            Screen("chat","@"+p.handle,MoteLocalization.Get("Message"));
             if (model.Messages.ContainsKey(p.playerId))
             {
                 DrawLatest(true);
@@ -1021,10 +1023,10 @@ namespace Mote.Planet
             float position=presentation.ScrollPosition;
             presentation.ClearRows();
             var local=before==0 ? model.ChatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
-            SetStatus(list.Length==0 && local.Length==0?"첫 메시지를 보내 보세요.":"");
-            if(list.Length==50)presentation.Row("이전 메시지",()=>{before=list[0].seq;Run(t=>Messages(t,false));});
+            SetStatus(list.Length==0 && local.Length==0?MoteLocalization.Get("FirstMessage"):"");
+            if(list.Length==50)presentation.Row(MoteLocalization.Get("OlderMessages"),()=>{before=list[0].seq;Run(t=>Messages(t,false));});
             presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat, menu.OpenInvitation);
-            if(before!=0)presentation.Row("최근 메시지",()=>{before=0;Run(t=>Messages(t,true));});
+            if(before!=0)presentation.Row(MoteLocalization.Get("RecentMessages"),()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();
             presentation.ScrollPosition=bottom?0:position;
         }

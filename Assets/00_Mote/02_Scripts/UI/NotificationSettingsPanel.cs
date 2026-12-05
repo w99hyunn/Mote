@@ -1,6 +1,8 @@
 using Mote.Planet;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace Mote.UI
@@ -30,7 +32,13 @@ namespace Mote.UI
             revert.onClick.AddListener(Restore);
         }
 
-        private void OnEnable() => Restore();
+        private void OnEnable()
+        {
+            LocalizationSettings.SelectedLocaleChanged += RefreshLanguage;
+            Restore();
+        }
+        private void OnDisable() => LocalizationSettings.SelectedLocaleChanged -= RefreshLanguage;
+        private void RefreshLanguage(Locale _) => Refresh();
         private void Restore() { draft = MobileDevicePush.Options; Refresh(); }
         private void Toggle(int bit) { draft ^= bit; Refresh(); }
 
@@ -40,7 +48,7 @@ namespace Mote.UI
             {
                 bool bitSet = (draft & (1 << i)) != 0;
                 bool enabled = i < 3 ? bitSet : !bitSet;
-                values[i].text = enabled ? "켜짐" : "꺼짐";
+                values[i].text = enabled ? MoteLocalization.Get("On") : MoteLocalization.Get("Off");
                 bool preview = i == 1 || i == 2;
                 bool available = i == 0 || ((draft & 1) != 0 && (!preview || (draft & 8) == 0));
                 previous[i].interactable = next[i].interactable = available;

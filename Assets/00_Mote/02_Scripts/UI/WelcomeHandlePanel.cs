@@ -19,7 +19,7 @@ namespace Mote.UI
         private Action<string> completed;
         private string player;
         private bool saving;
-        private const string Guide = "영문 소문자, 숫자, 밑줄로 3~12자";
+        private static string Guide => MoteLocalization.Get("HandleRules");
         [Serializable] private class Request { public string value; public bool initial = true; }
 
         private void OnEnable()
@@ -55,7 +55,7 @@ namespace Mote.UI
 
         private void Refresh()
         {
-            hint.text = Handle.StartsWith("mote_", StringComparison.Ordinal) ? "mote_로 시작하는 아이디는 사용할 수 없어요." : Guide;
+            hint.text = Handle.StartsWith("mote_", StringComparison.Ordinal) ? MoteLocalization.Get("ReservedHandle") : Guide;
             input.interactable = !saving;
             confirm.interactable = !saving && Valid;
             buttonVisual.alpha = confirm.interactable ? 1f : .55f;
@@ -84,7 +84,7 @@ namespace Mote.UI
                 string result = await PlanetApi.Send("social/me", "PUT", JsonUtility.ToJson(new Request { value = handle }));
                 var profile = JsonUtility.FromJson<SocialProfile>(result);
                 if (profile?.playerId != player || string.IsNullOrEmpty(profile.handle))
-                    throw new InvalidOperationException("저장 결과를 확인하지 못했어요. 다시 시도해 주세요.");
+                    throw new InvalidOperationException(MoteLocalization.Get("SaveResultMissing"));
                 savedHandle = profile.handle;
             }
             catch (Exception ex)

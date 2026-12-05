@@ -3,6 +3,8 @@ using System.Threading.Tasks;
 using Mote.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 using UnityEngine.UI;
 
 namespace Mote.Planet
@@ -51,6 +53,7 @@ namespace Mote.Planet
         {
             screen.BackHandler = HandleBack;
             KeyboardViewport.Changed += ApplyBottomInset;
+            LocalizationSettings.SelectedLocaleChanged += RefreshHeadings;
             ApplyBottomInset();
             globe.SurfaceTapped += Tap;
             globe.TryTapDecoration += InspectGift;
@@ -61,6 +64,7 @@ namespace Mote.Planet
             decorationController.EndGrab(false);
             screen.BackHandler = null;
             KeyboardViewport.Changed -= ApplyBottomInset;
+            LocalizationSettings.SelectedLocaleChanged -= RefreshHeadings;
             globe.SurfaceTapped -= Tap;
             globe.TryTapDecoration -= InspectGift;
             globe.DecorationHeld -= WriteAt;
@@ -100,7 +104,7 @@ namespace Mote.Planet
             }
             catch (Exception error)
             {
-                if (this) SystemUI.ShowNotice("내 행성", error.Message);
+                if (this) SystemUI.ShowNotice(MoteLocalization.Get("MyPlanet"), error.Message);
             }
         }
 
@@ -176,7 +180,7 @@ namespace Mote.Planet
             busy = true;
             Buttons();
             try { await work(); }
-            catch (Exception e) { if (this) SystemUI.ShowNotice("내 행성", e is InvalidOperationException ? e.Message : "다시 시도해 주세요."); }
+            catch (Exception e) { if (this) SystemUI.ShowNotice(MoteLocalization.Get("MyPlanet"), e is InvalidOperationException ? e.Message : MoteLocalization.Get("TryAgain")); }
             finally { if (this) { busy = false; Buttons(); } }
         }
         internal void ApplyPlanet(PlanetData value)
@@ -189,7 +193,6 @@ namespace Mote.Planet
             data = value;
             social.Remember(value);
             decorationController.Restore();
-            header.text = Visiting ? "친구의 행성" : "내 행성";
             Buttons();
         }
         private static void Availability(Button button, bool available) =>
@@ -198,12 +201,18 @@ namespace Mote.Planet
         private void Buttons()
         {
             Availability(editButton, !busy);
-            dockAction.text = Visiting ? "열매 선물" : "꾸미기";
+            RefreshHeadings(null);
             actionIcon.sprite = Visiting ? fruitIcon : craftIcon;
             giftController.Refresh();
             decorationController.Refresh();
             visitController.Refresh();
             guestbookController.Refresh();
+        }
+
+        private void RefreshHeadings(Locale _)
+        {
+            header.text = MoteLocalization.Get(Visiting ? "FriendsPlanet" : "MyPlanet");
+            dockAction.text = MoteLocalization.Get(Visiting ? "FruitGift" : "Decorate");
         }
         [SerializeField] private PlanetSocial social;
         public void OpenFriends() { if (globe.TravelProgress.HasValue) return; Show(socialPanel); social.Open(false); }
@@ -306,7 +315,7 @@ namespace Mote.Planet
             if (busy) return;
             if (decorationController.Editing && decorationController.Changed)
             {
-                SystemUI.Confirm("행성 꾸미기", "저장하지 않은 변경 사항을 되돌릴까요?", "되돌리기", Discard);
+                SystemUI.Confirm(MoteLocalization.Get("DecoratePlanet"), MoteLocalization.Get("RevertChanges"), MoteLocalization.Get("Revert"), Discard);
                 return;
             }
             Discard();
@@ -401,10 +410,10 @@ namespace Mote.Planet
                 try { handle = await social.ResolveHandle(item.giftFrom); }
                 catch (InvalidOperationException) { }
                 if (!this || tap != giftTap || data != planet || HasPanel || UtilitiesOpen || IsTraveling || SystemUI.PopupCapturesInput) return;
-                if (string.IsNullOrEmpty(handle)) { ShowToast("선물한 사람을 확인할 수 없어요."); return; }
+                if (string.IsNullOrEmpty(handle)) { ShowToast(MoteLocalization.Get("GiftSenderUnknown")); return; }
                 (planet.handles ??= new())[item.giftFrom] = handle;
             }
-            guestbookController.DisplayAt($"@{handle}님의 선물", item.Direction, planet.owner);
+            guestbookController.DisplayAt(MoteLocalization.Get("GiftFrom", handle), item.Direction, planet.owner);
         }
 
 

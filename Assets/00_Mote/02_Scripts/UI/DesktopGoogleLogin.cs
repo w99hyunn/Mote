@@ -20,7 +20,14 @@ namespace Mote.UI
         {
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancelled);
             timeout.CancelAfter(TimeSpan.FromMinutes(5));
-            string page = Resources.Load<TextAsset>("MoteLoginReturn").text;
+            string page = Resources.Load<TextAsset>("MoteLoginReturn").text.Replace("{{language}}", MoteLocalization.Culture.Name);
+            byte[] ReturnPage(string title, string hint) => Encoding.UTF8.GetBytes(page
+                .Replace("{{title}}", WebUtility.HtmlEncode(MoteLocalization.Get(title)))
+                .Replace("{{message}}", WebUtility.HtmlEncode(MoteLocalization.Get(hint))));
+
+            var successPage = ReturnPage("ReturnToMote", "CloseBrowserTab");
+            var cancelledPage = ReturnPage("SignInCancelled", "ReturnToMoteRetry");
+            var failurePage = ReturnPage("SignInUnavailable", "ReturnToMoteRetry");
             string verifier = RandomValue();
             string state = RandomValue();
             using var sha = SHA256.Create();
@@ -58,14 +65,8 @@ namespace Mote.UI
                 response.ContentType = "text/html; charset=utf-8";
                 response.Headers["Cache-Control"] = "no-store";
                 response.Headers["Referrer-Policy"] = "no-referrer";
-                string title = "Mote로 돌아가 주세요";
-                string hint = "이 창은 닫아도 괜찮아요.";
-                if (query["error"] == "cancelled" || string.IsNullOrEmpty(code))
-                {
-                    title = query["error"] == "cancelled" ? "로그인을 취소했어요" : "로그인을 이어갈 수 없어요";
-                    hint = "Mote로 돌아가 다시 시도해 주세요.";
-                }
-                byte[] message = Encoding.UTF8.GetBytes(page.Replace("{{title}}", title).Replace("{{message}}", hint));
+                byte[] message = query["error"] == "cancelled" ? cancelledPage
+                    : string.IsNullOrEmpty(code) ? failurePage : successPage;
                 response.Close(message, false);
                 if (query["error"] == "cancelled") throw new OperationCanceledException();
                 if (string.IsNullOrEmpty(code)) throw new InvalidOperationException("Google sign-in failed.");
