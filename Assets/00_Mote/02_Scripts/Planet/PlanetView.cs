@@ -69,6 +69,7 @@ namespace Mote.Planet
         private float holdAt = float.PositiveInfinity;
         private float lastDrag, zoom, targetZoom;
         private const float OverviewZoom = 1f;
+        internal float OverviewAmount => Mathf.Clamp01(zoom);
         internal bool OverviewRequested => targetZoom == OverviewZoom;
         internal bool AtOverview => OverviewRequested && zoom == OverviewZoom;
         internal void ZoomToOverview() => targetZoom = OverviewZoom;
