@@ -7,7 +7,7 @@ internal static class Planets
 {
     internal record Item(string Kind, float X, float Y, float Z, string? GiftFrom = null, int Yaw = 0, Guid? Id = null);
     internal record Gift(int Revision, int Slot);
-    internal record Layout(int Revision, Item[] Items, int? Sky = null, int? Terrain = null);
+    internal record Layout(int Revision, Item[] Items, int? Sky = null, int? Terrain = null, int? Grass = null);
     internal record Note(string Id, string Text, string? PlaceId = null);
 
     internal static async Task MapPlanetsAsync(this WebApplication app)
@@ -26,6 +26,7 @@ internal static class Planets
                 );
                 ALTER TABLE mote.planets ADD COLUMN IF NOT EXISTS sky integer NOT NULL DEFAULT 0;
                 ALTER TABLE mote.planets ADD COLUMN IF NOT EXISTS terrain integer NOT NULL DEFAULT 0;
+                ALTER TABLE mote.planets ADD COLUMN IF NOT EXISTS grass integer NOT NULL DEFAULT 0;
                 CREATE TABLE IF NOT EXISTS mote.notes (
                     seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                     owner text NOT NULL REFERENCES mote.planets(owner) ON DELETE CASCADE,
@@ -76,12 +77,12 @@ internal static class Planets
                 FROM (SELECT note.seq, note.id, note.author, profile.handle, note.place, encode(note.protected_body,'base64') AS cipher
                       FROM mote.notes note LEFT JOIN mote.profiles profile ON profile.player_id=note.author
                       WHERE note.owner=$1 ORDER BY note.seq DESC LIMIT 30) n
-            ) AS notes, sky, terrain FROM mote.planets WHERE owner=$1
+            ) AS notes, sky, terrain, grass FROM mote.planets WHERE owner=$1
             """, db);
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = id });
         await using var row = await cmd.ExecuteReaderAsync(ct);
         if (!await row.ReadAsync(ct)) return Results.NotFound();
-        return Results.Ok(new { owner = id, revision = row.GetInt32(0), sky = row.GetInt32(3), terrain = row.GetInt32(4),
+        return Results.Ok(new { owner = id, revision = row.GetInt32(0), sky = row.GetInt32(3), terrain = row.GetInt32(4), grass = row.GetInt32(5),
             items = JsonSerializer.Deserialize<Item[]>(row.GetString(1)),
             notes = JsonSerializer.Deserialize<JsonElement>(row.GetString(2)).EnumerateArray().Select(note => new {
                 seq = note.GetProperty("seq").GetInt64(), id = note.GetProperty("id").GetGuid(), author = note.GetProperty("author").GetString(),
@@ -91,18 +92,19 @@ internal static class Planets
     }
 
     internal static bool IsFreeDecoration(string kind) => kind is
-        "tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers";
+        "tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers" or
+        "birchpair" or "blueberry" or "toadstools" or "fernfronds" or "cattails" or "picnictable" or "stumpseat" or "vinearbor" or "stonewell" or "trailpost" or "pebblespring";
 
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {
-        if (layout.Terrain is < 0 or > 2 || layout.Sky is < 0 or > 3 || layout.Items == null || layout.Items.Any(i =>
+        if (layout.Grass is < 0 or > 3 || layout.Terrain is < 0 or > 2 || layout.Sky is < 0 or > 5 || layout.Items == null || layout.Items.Any(i =>
             i == null || string.IsNullOrWhiteSpace(i.Kind) ||
             i.Yaw is < 0 or >= 360 || i.Yaw % 45 != 0 ||
             i.Id == Guid.Empty || Math.Abs(i.X*i.X+i.Y*i.Y+i.Z*i.Z-1) > .015f) ||
             layout.Items.Where(i => i.Id.HasValue).GroupBy(i => i.Id).Any(g => g.Count() > 1)) return Results.BadRequest();
         // A gift belongs to the original host-approved site. Only the gift endpoint can create one.
         await using var cmd = data.CreateCommand("""
-            UPDATE mote.planets p SET revision=revision+1, sky=COALESCE($4, p.sky), terrain=COALESCE($5, p.terrain), items=(
+            UPDATE mote.planets p SET revision=revision+1, sky=COALESCE($4, p.sky), terrain=COALESCE($5, p.terrain), grass=COALESCE($7, p.grass), items=(
                 SELECT coalesce(jsonb_agg((incoming.item - 'GiftFrom') || jsonb_build_object('Id',
                     COALESCE(incoming.item->>'Id', (SELECT old->>'Id' FROM jsonb_array_elements(p.items) old
                         WHERE old - 'GiftFrom' - 'Yaw' - 'Id'=incoming.item - 'GiftFrom' - 'Yaw' - 'Id' LIMIT 1), gen_random_uuid()::text)) || coalesce((
@@ -123,6 +125,7 @@ internal static class Planets
         cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)layout.Terrain ?? DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter<string[]> { TypedValue = layout.Items.Select(i => i.Kind)
             .Where(kind => !IsFreeDecoration(kind)).Distinct(StringComparer.Ordinal).ToArray() });
+        cmd.Parameters.Add(new NpgsqlParameter { NpgsqlDbType = NpgsqlDbType.Integer, Value = (object?)layout.Grass ?? DBNull.Value });
         return await cmd.ExecuteNonQueryAsync(ct) == 1 ? Results.NoContent() : Results.Conflict();
     }
 
@@ -132,7 +135,7 @@ internal static class Planets
         if (id == visitor || gift.Slot < 0) return Results.BadRequest();
         await using var cmd = data.CreateCommand("""
             UPDATE mote.planets SET items=jsonb_set(items, ARRAY[($1::int)::text,'GiftFrom'], to_jsonb($2::text)), revision=revision+1
-            WHERE owner=$3 AND revision=$4 AND items->$1->>'Kind' IN ('pond','cloud') AND items->$1->>'GiftFrom' IS NULL
+            WHERE owner=$3 AND revision=$4 AND items->$1->>'Kind' IN ('pond','cloud','pebblespring') AND items->$1->>'GiftFrom' IS NULL
             """);
         cmd.Parameters.Add(new NpgsqlParameter<int> { TypedValue = gift.Slot });
         cmd.Parameters.Add(new NpgsqlParameter<string> { TypedValue = visitor });

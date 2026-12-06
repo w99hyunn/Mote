@@ -39,7 +39,7 @@ namespace Mote.UI
             if (string.IsNullOrEmpty(owner)) return;
             var data = PlanetApi.OwnPlanet;
             if (data == null || data.owner != owner) return;
-            surface.ApplyTerrain(catalog.Terrain(data.terrain));
+            surface.ApplyTerrain(catalog.Terrain(data.terrain), catalog.Grass(data.grass));
             Physics.SyncTransforms();
             foreach (PlanetItem item in data.items)
                 catalog.Draw(item, surface, ornaments);

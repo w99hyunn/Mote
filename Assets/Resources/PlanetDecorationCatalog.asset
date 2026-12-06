@@ -12,6 +12,71 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 200ca4d632c7e8949bbc83c3626ed14e, type: 3}
   m_Name: PlanetDecorationCatalog
   m_EditorClassIdentifier: Assembly-CSharp::Mote.Planet.PlanetDecorationCatalog
+  grasses:
+  - displayName: "\uC5F0\uB463\uBE5B \uC794\uB514"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: SpringGrass
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 904271623564ddc4191b3f7d91a504cb, type: 3}
+    pigmentScale: {x: 1, y: 1, z: 1}
+    deepWater: {r: 0.13, g: 0.46, b: 0.7, a: 1}
+    openWater: {r: 0.23, g: 0.61, b: 0.81, a: 1}
+    shallows: {r: 0.36, g: 0.67, b: 0.67, a: 1}
+    snowCovered: 0
+  - displayName: "\uBBFC\uD2B8\uBE5B \uC794\uB514"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: MintGrass
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 97ae151ad3d74844b912e1a89a32c157, type: 3}
+    pigmentScale: {x: 0.77, y: 1.01, z: 1.65}
+    deepWater: {r: 0.11, g: 0.43, b: 0.47, a: 1}
+    openWater: {r: 0.25, g: 0.6, b: 0.62, a: 1}
+    shallows: {r: 0.53, g: 0.77, b: 0.7, a: 1}
+    snowCovered: 0
+  - displayName: "\uAE08\uBE5B \uC794\uB514"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: GoldenGrass
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 61ff9a6d19f21554aae8dab96dc822bf, type: 3}
+    pigmentScale: {x: 1.24, y: 0.94, z: 0.91}
+    deepWater: {r: 0.24, g: 0.38, b: 0.57, a: 1}
+    openWater: {r: 0.38, g: 0.56, b: 0.71, a: 1}
+    shallows: {r: 0.58, g: 0.71, b: 0.69, a: 1}
+    snowCovered: 0
+  - displayName: "\uCCAB\uB208"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: FirstSnow
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 245d85530d5e1674ba66d4b6b10089c5, type: 3}
+    pigmentScale: {x: 1, y: 1, z: 1}
+    deepWater: {r: 0.38, g: 0.6, b: 0.74, a: 1}
+    openWater: {r: 0.54, g: 0.76, b: 0.82, a: 1}
+    shallows: {r: 0.82, g: 0.91, b: 0.92, a: 1}
+    snowCovered: 1
   terrains:
   - displayName: "\uCD08\uC6D0"
     localizedName:
@@ -102,6 +167,32 @@ MonoBehaviour:
     material: {fileID: 2100000, guid: fc4b3609c448d13428b4b24a59239bf0, type: 2}
     cloudMaterial: {fileID: 2100000, guid: 7f818a1da677cf548a5ef88c3d7c7ad8, type: 2}
     preview: {fileID: 21300000, guid: b3cfe1d323543bb4d89d8d27dcd33f0c, type: 3}
+  - displayName: "\uB77C\uC77C\uB77D \uC0C8\uBCBD"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: lilacdawn
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    material: {fileID: 2100000, guid: 6c59892a31c7e7b4c98261bdafe10df5, type: 2}
+    cloudMaterial: {fileID: 0}
+    preview: {fileID: 21300000, guid: 5b82ce3b9e9ba0b4eaa9f26524ac34f6, type: 3}
+  - displayName: "\uBE44 \uAC20 \uD558\uB298"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: rainwashed
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    material: {fileID: 2100000, guid: de80ec44f3ce9734a96332162001639e, type: 2}
+    cloudMaterial: {fileID: 0}
+    preview: {fileID: 21300000, guid: 3caf888978aa60149a8e888bd40b0e26, type: 3}
   entries:
   - kind: tree
     requiresPurchase: 0
@@ -359,6 +450,182 @@ MonoBehaviour:
     shelf: 0
     model: {fileID: 17952726106470228, guid: 3217d813340f15944936d8cc83befbe5, type: 3}
     gift: {fileID: 0}
+  - kind: birchpair
+    requiresPurchase: 0
+    displayName: "\uC790\uC791\uB098\uBB34"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: birchpair
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 3d10d637da5280f4fa7e85f9f22d2381, type: 3}
+    shelf: 0
+    model: {fileID: 8530053873127479542, guid: 594e9d583b9e39d40b9080ffec909a4c, type: 3}
+    gift: {fileID: 0}
+  - kind: blueberry
+    requiresPurchase: 0
+    displayName: "\uBE14\uB8E8\uBCA0\uB9AC \uB364\uBD88"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: blueberry
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: fe2c7dae210ed8d41a6af71ae1f06cf1, type: 3}
+    shelf: 0
+    model: {fileID: 8177462939522746929, guid: 61d218106b98b3940b6bf001b970c60c, type: 3}
+    gift: {fileID: 0}
+  - kind: toadstools
+    requiresPurchase: 0
+    displayName: "\uC810\uBC15\uC774\uBC84\uC12F"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: toadstools
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: acf91f67549c9404589ad038e252dad9, type: 3}
+    shelf: 0
+    model: {fileID: 8320747572252421581, guid: 0de21a8ce7cf19846b57412a64fe7c25, type: 3}
+    gift: {fileID: 0}
+  - kind: fernfronds
+    requiresPurchase: 0
+    displayName: "\uACE0\uC0AC\uB9AC"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: fernfronds
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 0f48e685d0e03d04c897f51a708c8696, type: 3}
+    shelf: 0
+    model: {fileID: 8502804089878568280, guid: f739337ed4969dd40a88e2e87e6e8d19, type: 3}
+    gift: {fileID: 0}
+  - kind: cattails
+    requiresPurchase: 0
+    displayName: "\uBD80\uB4E4"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: cattails
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: be2a6cfd008589e44bfb1cbd1cd0f3dc, type: 3}
+    shelf: 0
+    model: {fileID: 8303527151141339977, guid: 350aad4c214da624f953b1e0c55f7fbf, type: 3}
+    gift: {fileID: 0}
+  - kind: picnictable
+    requiresPurchase: 0
+    displayName: "\uD53C\uD06C\uB2C9 \uD0C1\uC790"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: picnictable
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: ceae8c59b3feac847b3863c55411e279, type: 3}
+    shelf: 1
+    model: {fileID: 6266894449719309715, guid: 46f13a29326da624c979e7fd53de5de4, type: 3}
+    gift: {fileID: 0}
+  - kind: stumpseat
+    requiresPurchase: 0
+    displayName: "\uADF8\uB8E8\uD130\uAE30 \uC758\uC790"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: stumpseat
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: ca93ddb2b8cf0d64eb3f8c35bbabbe66, type: 3}
+    shelf: 1
+    model: {fileID: 650203400256973057, guid: c8bd198b3da914d4b88443a3a0a86ee0, type: 3}
+    gift: {fileID: 0}
+  - kind: vinearbor
+    requiresPurchase: 0
+    displayName: "\uB369\uAD74 \uC815\uC790"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: vinearbor
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 6d0d6e2c4a582464095d450c19a629cf, type: 3}
+    shelf: 1
+    model: {fileID: 4050112360906982926, guid: 656c0816bfaf39041a29efbac7ad2130, type: 3}
+    gift: {fileID: 0}
+  - kind: stonewell
+    requiresPurchase: 0
+    displayName: "\uB3CC\uC6B0\uBB3C"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: stonewell
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 0300d2357b77447488612343978a35a3, type: 3}
+    shelf: 1
+    model: {fileID: 3853414948542968994, guid: 20a2c7de9bfcd5a42bf65f23c369f099, type: 3}
+    gift: {fileID: 0}
+  - kind: trailpost
+    requiresPurchase: 0
+    displayName: "\uC232\uAE38 \uC774\uC815\uD45C"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: trailpost
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: d531ec37bbb49eb49a895c50c1020ddc, type: 3}
+    shelf: 1
+    model: {fileID: 581854908755142265, guid: bd30c5a95e10cfe409bb8220d5515c29, type: 3}
+    gift: {fileID: 0}
+  - kind: pebblespring
+    requiresPurchase: 0
+    displayName: "\uC870\uC57D\uB3CC \uC0D8"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: pebblespring
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 0d3aac034faa306408cf976ed717c33d, type: 3}
+    shelf: 2
+    model: {fileID: 8155947770151894529, guid: 7fa8840646ae1b84bbf069dfbf15716e, type: 3}
+    gift: {fileID: 8108339604630575318, guid: 2abf218b7f52c5e44abe3b29202e054a, type: 3}
   references:
     version: 2
     RefIds: []

@@ -25,7 +25,7 @@ namespace Mote.Planet
         [SerializeField] private MobileButton rotate, undo, placementUndo, placementSave, save, remove;
         private readonly List<Renderer> selectionMeshes = new();
         private Transform framedModel;
-        private Button[] skyChoices, terrainChoices;
+        private Button[] skyChoices, terrainChoices, grassChoices;
         private Color skyCardColor;
         private static readonly int StarDrift = Shader.PropertyToID("_StarDrift");
         private static readonly int Stars = Shader.PropertyToID("_Stars");
@@ -50,7 +50,7 @@ namespace Mote.Planet
         internal void SetTitle(string title) => placementTitle.text = title;
 
         internal void UpdateButtons(bool busy, bool changed, bool canUndo, bool undoPlacement, bool canRotate,
-            int itemCount, int sky, int terrain)
+            int itemCount, int sky, int terrain, int grass)
         {
             undo.SetAvailable(!busy && canUndo);
             placementUndo.SetAvailable(!busy && undoPlacement);
@@ -68,9 +68,14 @@ namespace Mote.Planet
                 ((MobileButton)terrainChoices[i]).SetAvailable(!busy);
                 terrainChoices[i].targetGraphic.color = i == terrain ? shelfSelections[4].color : skyCardColor;
             }
+            for (int i = 0; i < grassChoices.Length; i++)
+            {
+                ((MobileButton)grassChoices[i]).SetAvailable(!busy);
+                grassChoices[i].targetGraphic.color = i == grass ? shelfSelections[4].color : skyCardColor;
+            }
         }
 
-        internal void PopulateShelves(Action<int> selectTool, Action<int> chooseSky, Action<int> chooseTerrain)
+        internal void PopulateShelves(Action<int> selectTool, Action<int> chooseSky, Action<int> chooseTerrain, Action<int> chooseGrass)
         {
             var nextColumn = new int[shelfContents.Length];
             for (int i = 0; i < catalog.DecorationCount; i++)
@@ -100,12 +105,21 @@ namespace Mote.Planet
                 var card = Instantiate(shelfCard, terrainColumns.GetChild(i % terrainColumns.childCount), false);
                 terrainChoices[i] = card.Bind(preset.displayName, preset.NameReference, preset.preview, () => chooseTerrain(index));
             }
+            grassChoices = new Button[catalog.GrassCount];
+            for (int i = 0; i < grassChoices.Length; i++)
+            {
+                int index = i;
+                var palette = catalog.Grass(i);
+                var column = terrainColumns.GetChild((terrainChoices.Length + i) % terrainColumns.childCount);
+                var card = Instantiate(shelfCard, column, false);
+                grassChoices[i] = card.Bind(palette.displayName, palette.localizedName, palette.preview, () => chooseGrass(index));
+            }
             if (skyChoices.Length > 0) skyCardColor = skyChoices[0].targetGraphic.color;
         }
 
-        internal void PreviewTerrain(int index)
+        internal void PreviewTerrain(int index, int grass)
         {
-            globe.ApplyTerrain(catalog.Terrain(index));
+            globe.ApplyTerrain(catalog.Terrain(index), catalog.Grass(grass));
         }
 
         internal void PreviewSky(int index)

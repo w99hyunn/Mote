@@ -487,7 +487,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2127253584
-    m_Localized: Waterside
+    m_Localized: Terrain
     m_Metadata:
       m_Items: []
   - m_Id: 2127253585
@@ -1142,6 +1142,74 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 66419514101760
     m_Localized: App language
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345908668223488
+    m_Localized: Twin Birches
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345910358528000
+    m_Localized: Blueberry Bush
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345912044638208
+    m_Localized: Spotted Mushrooms
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345914099847168
+    m_Localized: Fern Fronds
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345915882426368
+    m_Localized: Cattails
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345917698560000
+    m_Localized: Picnic Table
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345919237869568
+    m_Localized: Stump Stool
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345920877842432
+    m_Localized: Vine Arbor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345922782056448
+    m_Localized: Stone Well
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345924489138176
+    m_Localized: Trail Sign
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345925952950272
+    m_Localized: Pebble Spring
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345926238162944
+    m_Localized: Lilac Dawn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 345927156715520
+    m_Localized: After the Rain
+    m_Metadata:
+      m_Items: []
+  - m_Id: 355867464257536
+    m_Localized: Spring Green
+    m_Metadata:
+      m_Items: []
+  - m_Id: 355868256980992
+    m_Localized: Soft Mint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 355869070675968
+    m_Localized: Golden Grass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 356932536455168
+    m_Localized: First Snow
     m_Metadata:
       m_Items: []
   references:

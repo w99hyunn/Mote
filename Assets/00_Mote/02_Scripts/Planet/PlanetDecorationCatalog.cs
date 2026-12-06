@@ -48,6 +48,21 @@ namespace Mote.Planet
             [Range(0, 2)] public int waterLayout;
         }
 
+        [Serializable]
+        public struct GrassPalette
+        {
+            public string displayName;
+            public LocalizedString localizedName;
+            public Sprite preview;
+            public Vector3 pigmentScale;
+            public Color deepWater, openWater, shallows;
+            public bool snowCovered;
+        }
+
+        [SerializeField] private GrassPalette[] grasses;
+        public int GrassCount => grasses.Length;
+        public GrassPalette Grass(int index) => grasses[index >= 0 && index < grasses.Length ? index : 0];
+
         [SerializeField] private TerrainPreset[] terrains;
         public int TerrainCount => terrains.Length;
         public TerrainPreset Terrain(int index) => terrains[index >= 0 && index < terrains.Length ? index : 0];

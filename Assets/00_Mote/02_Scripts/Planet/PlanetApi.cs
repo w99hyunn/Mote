@@ -23,7 +23,7 @@ namespace Mote.Planet
     {
         public string owner;
         [NonSerialized] internal Dictionary<string, string> handles;
-        public int sky, terrain;
+        public int sky, terrain, grass;
         public int revision;
         public PlanetItem[] items = Array.Empty<PlanetItem>();
         public PlanetNote[] notes = Array.Empty<PlanetNote>();
@@ -74,7 +74,7 @@ namespace Mote.Planet
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void Reset() { Endpoint = null; SetLogin(null); OwnPlanet = null; }
         [Serializable] private class Gift { public int revision, slot; }
-        [Serializable] private class Layout { public int revision, sky, terrain; public PlanetItem[] items; }
+        [Serializable] private class Layout { public int revision, sky, terrain, grass; public PlanetItem[] items; }
         [Serializable] private class Note { public string id, text, placeId; }
 
         internal static async Task<string> Send(string path, string method, string body = null)
@@ -144,8 +144,8 @@ namespace Mote.Planet
             }
             return planet;
         }
-        internal static Task Save(int revision, PlanetItem[] items, int sky, int terrain) =>
-            Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky, terrain=terrain }));
+        internal static Task Save(int revision, PlanetItem[] items, int sky, int terrain, int grass) =>
+            Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky, terrain=terrain, grass=grass }));
         internal static Task LeaveGift(string owner, int revision, int slot) =>
             Send(Uri.EscapeDataString(owner)+"/gifts", "POST", JsonUtility.ToJson(new Gift { revision=revision, slot=slot }));
         internal static Task DeleteNote(long seq) => Send("me/notes/"+seq,"DELETE");

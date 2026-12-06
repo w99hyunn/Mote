@@ -12,19 +12,24 @@ namespace Mote.Planet
         [SerializeField] private MeshCollider terrain;
         [SerializeField] private Renderer groundSurface;
         private static readonly int WaterLayout = Shader.PropertyToID("_WaterLayout");
+        private static readonly int GrassScale = Shader.PropertyToID("_GrassScale");
+        private static readonly int DeepWater = Shader.PropertyToID("_DeepWater");
+        private static readonly int OpenWater = Shader.PropertyToID("_OpenWater");
+        private static readonly int Shallows = Shader.PropertyToID("_Shallows");
+        private static readonly int SnowCover = Shader.PropertyToID("_SnowCover");
         private MaterialPropertyBlock waterProperties;
 
-        public void ApplyTerrain(PlanetDecorationCatalog.TerrainPreset preset)
+        public void ApplyTerrain(PlanetDecorationCatalog.TerrainPreset preset, PlanetDecorationCatalog.GrassPalette palette)
         {
             waterProperties ??= new MaterialPropertyBlock();
-            SetWaterLayout(groundSurface, preset.waterLayout);
-        }
-
-        private void SetWaterLayout(Renderer surface, int layout)
-        {
-            surface.GetPropertyBlock(waterProperties);
-            waterProperties.SetFloat(WaterLayout, layout);
-            surface.SetPropertyBlock(waterProperties);
+            groundSurface.GetPropertyBlock(waterProperties);
+            waterProperties.SetFloat(WaterLayout, preset.waterLayout);
+            waterProperties.SetVector(GrassScale, palette.pigmentScale);
+            waterProperties.SetVector(DeepWater, palette.deepWater);
+            waterProperties.SetVector(OpenWater, palette.openWater);
+            waterProperties.SetVector(Shallows, palette.shallows);
+            waterProperties.SetFloat(SnowCover, palette.snowCovered ? 1f : 0f);
+            groundSurface.SetPropertyBlock(waterProperties);
         }
 
         public void PlaceOnSurface(Transform model, Vector3 direction, float yaw)

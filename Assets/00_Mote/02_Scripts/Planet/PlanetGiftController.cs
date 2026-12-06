@@ -30,6 +30,8 @@ namespace Mote.Planet
                 bool available = slot >= 0;
                 choice.detail.text = available ? choice.availableText : hasSite
                     ? MoteLocalization.Get("GiftAlreadyPlaced") : MoteLocalization.Get("GiftSiteMissing", catalog.NameOf(choice.siteKind));
+                if (available && menu.CurrentPlanet.items[slot].kind != choice.siteKind)
+                    choice.detail.text = catalog.NameOf(menu.CurrentPlanet.items[slot].kind);
                 choice.arrow.SetActive(available && !menu.IsBusy);
                 choice.button.SetAvailable(available && !menu.IsBusy);
             }
@@ -39,9 +41,13 @@ namespace Mote.Planet
         {
             var items = menu.CurrentPlanet.items;
             hasSite = false;
+            int source = catalog.IndexOf(kind);
+            if (source < 0 || !catalog[source].gift) return -1;
+            var gift = catalog[source].gift;
             for (int i = 0; i < items.Length; i++)
             {
-                if (items[i].kind != kind) continue;
+                int index = catalog.IndexOf(items[i].kind);
+                if (index < 0 || catalog[index].gift != gift) continue;
                 hasSite = true;
                 if (string.IsNullOrEmpty(items[i].giftFrom)) return i;
             }

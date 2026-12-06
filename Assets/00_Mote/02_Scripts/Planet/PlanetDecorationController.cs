@@ -35,11 +35,11 @@ namespace Mote.Planet
             globe.EndGrab -= EndGrab;
         }
 
-        internal void Initialize() => view.PopulateShelves(SelectTool, ChooseSky, ChooseTerrain);
+        internal void Initialize() => view.PopulateShelves(SelectTool, ChooseSky, ChooseTerrain, ChooseGrass);
         private void LateUpdate() => view.FrameSelection(menu.IsPlacementOpen ? lastPlaced : -1, grabbed >= 0);
         internal void Refresh() => view.UpdateButtons(busy, Changed, model.PreviousItems != null,
             model.PreviousItems != null && model.UndoItem == lastPlaced, tool >= 0 && lastPlaced >= 0,
-            model.Items.Count, model.Sky, model.Terrain);
+            model.Items.Count, model.Sky, model.Terrain, model.Grass);
         private void Buttons() => Refresh();
         private void RememberEdit(int item = -1) => model.Remember(item);
         public void Palette()
@@ -122,14 +122,23 @@ namespace Mote.Planet
         {
             if (busy || !Editing || Visiting || index == model.Terrain) return;
             RememberEdit();
-            PreviewTerrain(index);
+            PreviewTerrain(index, model.Grass);
             Buttons();
         }
 
-        private void PreviewTerrain(int index)
+        private void ChooseGrass(int index)
+        {
+            if (busy || !Editing || Visiting || index == model.Grass) return;
+            RememberEdit();
+            PreviewTerrain(model.Terrain, index);
+            Buttons();
+        }
+
+        private void PreviewTerrain(int index, int grass)
         {
             model.Terrain = index;
-            view.PreviewTerrain(index);
+            model.Grass = grass;
+            view.PreviewTerrain(index, grass);
         }
 
         private void PreviewSky(int index)
@@ -232,7 +241,7 @@ namespace Mote.Planet
             if (busy || model.PreviousItems==null) return;
             model.Items.Clear();
             model.Items.AddRange(model.PreviousItems);
-            PreviewTerrain(model.PreviousTerrain);
+            PreviewTerrain(model.PreviousTerrain, model.PreviousGrass);
             PreviewSky(model.PreviousSky);
             model.PreviousItems=null;
             lastPlaced = lastPlaced == model.UndoItem && model.UndoItem < model.Items.Count ? model.UndoItem : -1;
@@ -243,11 +252,12 @@ namespace Mote.Planet
         {
             var saveButton = view.SaveButton(menu.IsPlacementOpen);
             MobileButton.SetWorking(saveButton, true);
-            try { await PlanetApi.Save(menu.CurrentPlanet.revision, model.Items.ToArray(), model.Sky, model.Terrain); }
+            try { await PlanetApi.Save(menu.CurrentPlanet.revision, model.Items.ToArray(), model.Sky, model.Terrain, model.Grass); }
             finally { if (this) MobileButton.SetWorking(saveButton, false); }
             if (!this) return;
             menu.CurrentPlanet.items = model.Items.ToArray();
             menu.CurrentPlanet.terrain = model.Terrain;
+            menu.CurrentPlanet.grass = model.Grass;
             menu.CurrentPlanet.sky = model.Sky;
             menu.CurrentPlanet.revision++;
             Editing = false;
@@ -258,7 +268,7 @@ namespace Mote.Planet
         {
             model.Items.Clear();
             model.Items.AddRange(menu.CurrentPlanet.items);
-            PreviewTerrain(menu.CurrentPlanet.terrain);
+            PreviewTerrain(menu.CurrentPlanet.terrain, menu.CurrentPlanet.grass);
             PreviewSky(menu.CurrentPlanet.sky);
             model.PreviousItems = null;
             lastPlaced = -1;
