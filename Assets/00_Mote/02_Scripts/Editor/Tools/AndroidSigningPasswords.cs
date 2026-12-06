@@ -53,12 +53,30 @@ namespace Mote.EditorTools
 
         private static string Target(bool alias)
         {
-            string path = PlayerSettings.Android.keystoreName;
-            string name = PlayerSettings.Android.keyaliasName;
+            string path = MobileReleaseChecks.SigningPath;
+            string name = MobileReleaseChecks.KeyAlias;
             if (!PlayerSettings.Android.useCustomKeystore || string.IsNullOrEmpty(path) ||
                 (alias && string.IsNullOrEmpty(name))) return null;
+            return CredentialTarget(path, alias ? name : null);
+        }
+
+        private static string CredentialTarget(string path, string name)
+        {
             string store = "Mote/AndroidSigning/" + Path.GetFullPath(path).ToUpperInvariant();
-            return alias ? store + "/alias/" + name : store;
+            return name == null ? store : store + "/alias/" + name;
+        }
+
+        internal static void MigrateLegacy(string source, string destination, string alias)
+        {
+            foreach (string name in new[] { null, alias })
+            {
+                string target = CredentialTarget(destination, name);
+                if (Read(target) != null) continue;
+                string previous = Read(CredentialTarget(source, name));
+                if (previous != null) Write(target, previous);
+            }
+            lastStore = lastAlias = null;
+            Restore();
         }
 
         private const int Generic = 1, LocalMachine = 2, NotFound = 1168;

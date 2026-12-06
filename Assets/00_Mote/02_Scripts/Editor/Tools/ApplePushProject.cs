@@ -14,7 +14,7 @@ namespace Mote.EditorTools
         private static void Configure(BuildTarget target, string path)
         {
             if (target != BuildTarget.iOS) return;
-            string source = Path.Combine(Path.GetDirectoryName(Application.dataPath), "Firebase", "GoogleService-Info.plist");
+            string source = MobileReleaseChecks.AppleFirebase;
             if (!File.Exists(source))
             {
                 if (File.Exists(Path.Combine(path, "GoogleService-Info.plist")))
@@ -33,6 +33,11 @@ namespace Mote.EditorTools
                 throw new BuildFailedException("Firebase의 iOS 번들 ID와 Player Settings가 다릅니다.");
             const string file = "GoogleService-Info.plist";
             File.Copy(source, Path.Combine(path, file), true);
+            var appInfo = new PlistDocument();
+            string appInfoPath = Path.Combine(path, "Info.plist");
+            appInfo.ReadFromFile(appInfoPath);
+            appInfo.root.SetBoolean("FirebaseMessagingAutoInitEnabled", false);
+            appInfo.WriteToFile(appInfoPath);
             string pbx = PBXProject.GetPBXProjectPath(path);
             var project = new PBXProject();
             project.ReadFromFile(pbx);

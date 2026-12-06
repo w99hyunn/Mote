@@ -13,6 +13,10 @@ namespace Mote.Planet
         [SerializeField] private PlanetMenu menu;
 
         private static volatile bool sdkReady;
+        private const string ConsentKey = "Mote.Ads.Consent.V1";
+        private static bool initializing;
+        private static float nextInitialization;
+        internal static bool AdsAllowed => Application.platform == RuntimePlatform.Android && PlayerPrefs.GetInt(ConsentKey, 0) == 1;
         private Canvas slotCanvas;
         private float density = 1f;
 
@@ -20,16 +24,39 @@ namespace Mote.Planet
         private static void ObserveInitialization()
         {
             sdkReady = false;
+            initializing = false;
+            nextInitialization = 0;
             LevelPlay.OnInitSuccess -= OnInitialized;
             LevelPlay.OnInitSuccess += OnInitialized;
+            LevelPlay.OnInitFailed -= InitializationFailed;
+            LevelPlay.OnInitFailed += InitializationFailed;
         }
 
-        private static void OnInitialized(LevelPlayConfiguration configuration) => sdkReady = true;
+        private static void OnInitialized(LevelPlayConfiguration configuration) { initializing = false; sdkReady = true; }
+        private static void InitializationFailed(LevelPlayInitError error) { initializing = false; nextInitialization = Time.unscaledTime + 30f; }
+
+        internal static void ChangeConsent()
+        {
+            bool allow = !AdsAllowed;
+            string title = MoteLocalization.Get("AdsPrivacy");
+            SystemUI.Confirm(title, MoteLocalization.Get(allow ? "AdsConsentQuestion" : "AdsRevokeQuestion"),
+                MoteLocalization.Get(allow ? "AllowAds" : "DisableAds"), () =>
+                {
+                    PlayerPrefs.SetInt(ConsentKey, allow ? 1 : 0);
+                    PlayerPrefs.Save();
+                    if (sdkReady || initializing)
+                    {
+                        LevelPlayPrivacySettings.SetGDPRConsent(allow);
+                        LevelPlayPrivacySettings.SetCCPA(true);
+                    }
+                });
+        }
         private Rect safeArea;
         private Vector2Int resolution;
         private bool fits, requested, loaded, shown, paused;
         private float retryAt;
         private float bottomPadding;
+        private bool lastConsent, adSlotVisible;
 
         private void Awake()
         {
@@ -67,6 +94,36 @@ namespace Mote.Planet
 
         private void LateUpdate()
         {
+            bool consent = AdsAllowed;
+            bool slot = consent && PlanetApi.AdFreeUntil <= Time.realtimeSinceStartupAsDouble;
+            if (slot != adSlotVisible)
+            {
+                adSlotVisible = slot;
+                menu.SetBannerVisible(slot);
+            }
+            if (!consent)
+            {
+                if (lastConsent && requested)
+                {
+                    banner.DestroyAd();
+                    requested = loaded = shown = false;
+                }
+                lastConsent = false;
+                return;
+            }
+            lastConsent = true;
+            if (!sdkReady && !initializing && slot && Time.unscaledTime >= nextInitialization)
+            {
+                var settings = Resources.Load<LevelPlayMediationSettings>("LevelPlayMediationSettings");
+                if (settings && !string.IsNullOrWhiteSpace(settings.AndroidAppKey))
+                {
+                    initializing = true;
+                    LevelPlayPrivacySettings.SetGDPRConsent(true);
+                    LevelPlayPrivacySettings.SetCCPA(true);
+                    LevelPlay.Init(settings.AndroidAppKey);
+                }
+                else nextInitialization = Time.unscaledTime + 30f;
+            }
             var size = new Vector2Int(Screen.width, Screen.height);
             if (resolution != size || safeArea != Screen.safeArea)
             {
@@ -75,7 +132,7 @@ namespace Mote.Planet
                 UpdatePlacement();
             }
 
-            bool visible = fits && !paused && surface.isActiveAndEnabled && slotCanvas.isActiveAndEnabled && slotCanvas.rootCanvas.isActiveAndEnabled &&
+            bool visible = slot && fits && !paused && surface.isActiveAndEnabled && slotCanvas.isActiveAndEnabled && slotCanvas.rootCanvas.isActiveAndEnabled &&
                 !SystemUI.PopupCapturesInput && !SystemUI.IsSceneTransitionVisible;
             if (!requested && visible && Time.unscaledTime >= retryAt && sdkReady)
             {

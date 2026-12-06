@@ -2,38 +2,89 @@ using System.Net.Http.Headers;
 using System.Text.Json;
 using Npgsql;
 
-internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory clients, ILogger<ShopRefunds> logger)
+internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory clients, SocialEncryption encryption, ILogger<ShopRefunds> logger)
     : BackgroundService
 {
-    private DateTimeOffset? lastChecked;
-
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(15));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        var nextRefundCheck = DateTimeOffset.MinValue;
         do
         {
+            try { await ConfirmPurchases(stoppingToken); }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
+            catch (Exception error) { logger.LogWarning("Play purchase confirmation deferred ({ErrorType})", error.GetType().Name); }
+            if (DateTimeOffset.UtcNow < nextRefundCheck) continue;
+            nextRefundCheck = DateTimeOffset.UtcNow.AddMinutes(15);
             try { await Reconcile(stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) { logger.LogWarning("Decoration refund reconciliation failed ({ErrorType})", error.GetType().Name); }
+            catch (Exception error) { logger.LogWarning("Play refund reconciliation failed ({ErrorType})", error.GetType().Name); }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
+    }
+
+    private async Task ConfirmPurchases(CancellationToken ct)
+    {
+        var orders = new List<(string Receipt, string Player, string Product, Guid Id, byte[] Token)>();
+        await using var lease = db.CreateCommand("""
+            WITH due AS (SELECT receipt FROM mote.shop_receipts WHERE NOT revoked AND confirmation_token IS NOT NULL
+                AND confirmation_due<=now() ORDER BY confirmation_due LIMIT 12 FOR UPDATE SKIP LOCKED)
+            UPDATE mote.shop_receipts r SET confirmation_due=now()+interval '2 minutes' FROM due WHERE r.receipt=due.receipt
+            RETURNING r.receipt,r.player_id,r.product_id,r.confirmation_id,r.confirmation_token
+            """);
+        await using (var rows = await lease.ExecuteReaderAsync(ct))
+            while (await rows.ReadAsync(ct)) orders.Add((rows.GetString(0), rows.GetString(1), rows.GetString(2), rows.GetGuid(3), rows.GetFieldValue<byte[]>(4)));
+        if (orders.Count == 0) return;
+        using var client = clients.CreateClient("PlayBilling");
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await AdFreeShop.PlayBearer(ct));
+        foreach (var order in orders)
+        {
+            string token = encryption.Open("purchase", order.Player, order.Product, order.Id, order.Token);
+            string url = AdFreeShop.ProductPurchaseUrl(order.Product, token);
+            using var read = await client.GetAsync(url, ct);
+            if (!read.IsSuccessStatusCode) continue;
+            using var json = JsonDocument.Parse(await read.Content.ReadAsStreamAsync(ct));
+            var purchase = json.RootElement;
+            int state = purchase.GetProperty("purchaseState").GetInt32();
+            if (state == 1)
+            {
+                await Revoke(order.Receipt, null, null, ct);
+                continue;
+            }
+            if (state != 0) continue;
+            bool consume = order.Product == ShopProducts.AdFreePass;
+            if (purchase.GetProperty(consume ? "consumptionState" : "acknowledgementState").GetInt32() != 1)
+            {
+                using var action = new HttpRequestMessage(HttpMethod.Post, url + (consume ? ":consume" : ":acknowledge"));
+                if (!consume) action.Content = System.Net.Http.Json.JsonContent.Create(new { });
+                using var confirmed = await client.SendAsync(action, ct);
+                if (!confirmed.IsSuccessStatusCode) continue;
+            }
+            await using var done = db.CreateCommand("UPDATE mote.shop_receipts SET confirmation_id=NULL,confirmation_token=NULL,confirmation_due=NULL WHERE receipt=$1 AND confirmation_id=$2");
+            done.Parameters.AddWithValue(order.Receipt);
+            done.Parameters.AddWithValue(order.Id);
+            await done.ExecuteNonQueryAsync(ct);
+        }
     }
 
     private async Task Reconcile(CancellationToken ct)
     {
-        await using var grants = db.CreateCommand("SELECT EXISTS (SELECT 1 FROM mote.shop_decoration_grants)");
+        await using var grants = db.CreateCommand("SELECT EXISTS (SELECT 1 FROM mote.shop_receipts WHERE NOT revoked)");
         if (await grants.ExecuteScalarAsync(ct) is not true) return;
 
         using var client = clients.CreateClient("PlayBilling");
         var bearer = await AdFreeShop.PlayBearer(ct);
         var checkedAt = DateTimeOffset.UtcNow;
-        DateTimeOffset? start = lastChecked?.AddHours(-1);
+        await using var cursor = db.CreateCommand("SELECT checked_at FROM mote.shop_refund_state WHERE id");
+        var lastChecked = (DateTime?)await cursor.ExecuteScalarAsync(ct);
+        DateTimeOffset? start = lastChecked is { } previous ? new DateTimeOffset(previous).AddHours(-1) : null;
+        if (start < checkedAt.AddDays(-29)) logger.LogWarning("Play refund cursor exceeds the provider lookback; older orders require reconciliation");
         string? nextPage = null;
         do
         {
-            var url = AdFreeShop.PurchasesUrl + "/voidedpurchases";
-            if (nextPage != null) url += "?token=" + Uri.EscapeDataString(nextPage);
+            var url = AdFreeShop.PurchasesUrl + "/voidedpurchases?includeQuantityBasedPartialRefund=true";
+            if (nextPage != null) url += "&token=" + Uri.EscapeDataString(nextPage);
             else if (start is { } since && since > checkedAt.AddDays(-29))
-                url += "?startTime=" + since.ToUnixTimeMilliseconds();
+                url += "&startTime=" + since.ToUnixTimeMilliseconds();
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
             using var response = await client.SendAsync(request, ct);
@@ -44,40 +95,63 @@ internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory client
             {
                 foreach (var purchase in purchases.EnumerateArray())
                 {
-                    if (purchase.TryGetProperty("purchaseToken", out var token) && token.GetString() is { Length: > 0 } value)
-                        await Revoke(AdFreeShop.Hash(value), ct);
+                    if (!purchase.TryGetProperty("purchaseToken", out var token) || token.GetString() is not { Length: > 0 } value) continue;
+                    int? quantity = purchase.TryGetProperty("voidedQuantity", out var units) ? units.GetInt32() : null;
+                    long? time = purchase.TryGetProperty("voidedTimeMillis", out var when) && long.TryParse(when.GetString(), out var instant) ? instant : null;
+                    if (quantity is > 0 && time == null) throw new JsonException("Partial refund has no event timestamp.");
+                    await Revoke(AdFreeShop.Hash(value), quantity, time, ct);
                 }
             }
             nextPage = body.TryGetProperty("tokenPagination", out var pagination) &&
                 pagination.TryGetProperty("nextPageToken", out var next) ? next.GetString() : null;
         } while (!string.IsNullOrEmpty(nextPage));
-        lastChecked = checkedAt;
+        await using var save = db.CreateCommand("""
+            INSERT INTO mote.shop_refund_state(checked_at) VALUES ($1)
+            ON CONFLICT(id) DO UPDATE SET checked_at=greatest(mote.shop_refund_state.checked_at,excluded.checked_at)
+            """);
+        save.Parameters.AddWithValue(checkedAt);
+        await save.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task Revoke(string receipt, CancellationToken ct)
+    private async Task Revoke(string receipt, int? quantity, long? time, CancellationToken ct)
     {
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
         await using var gate = new NpgsqlCommand("""
             SELECT p.player_id FROM mote.profiles p
-            JOIN mote.shop_decoration_grants g ON g.player_id=p.player_id
-            WHERE g.receipt=$1 FOR UPDATE OF p
+            JOIN mote.shop_receipts r ON r.player_id=p.player_id
+            WHERE r.receipt=$1 AND NOT r.revoked FOR UPDATE OF p
             """, connection, transaction);
         gate.Parameters.AddWithValue(receipt);
-        if (await gate.ExecuteScalarAsync(ct) == null) return;
+        if (await gate.ExecuteScalarAsync(ct) is not string owner) return;
+        if (quantity is > 0 && time is long eventTime)
+        {
+            await using var partial = new NpgsqlCommand("""
+                INSERT INTO mote.shop_partial_refunds(receipt,event_time,quantity) VALUES ($1,$2,$3)
+                ON CONFLICT(receipt,event_time) DO UPDATE SET quantity=greatest(mote.shop_partial_refunds.quantity,excluded.quantity);
+                UPDATE mote.ad_free_passes SET refunded_units=least(units,
+                    (SELECT sum(quantity) FROM mote.shop_partial_refunds WHERE receipt=$1)) WHERE receipt=$1;
+                """, connection, transaction);
+            partial.Parameters.AddWithValue(receipt);
+            partial.Parameters.AddWithValue(eventTime);
+            partial.Parameters.AddWithValue(quantity.Value);
+            await partial.ExecuteNonQueryAsync(ct);
+            await AdFreeShop.RecalculatePasses(connection, transaction, owner, ct);
+            await transaction.CommitAsync(ct);
+            return;
+        }
         await using var revoke = new NpgsqlCommand("""
-            UPDATE mote.shop_receipts r SET revoked=true
-            FROM mote.shop_decoration_grants g
-            WHERE r.receipt=$1 AND g.receipt=r.receipt AND NOT r.revoked
-            RETURNING g.player_id, g.kind
+            UPDATE mote.shop_receipts r SET revoked=true,confirmation_id=NULL,confirmation_token=NULL,confirmation_due=NULL
+            WHERE r.receipt=$1 AND NOT r.revoked
+            RETURNING (SELECT kind FROM mote.shop_decoration_grants WHERE receipt=r.receipt)
             """, connection, transaction);
         revoke.Parameters.AddWithValue(receipt);
-        string player, kind;
-        await using (var rows = await revoke.ExecuteReaderAsync(ct))
+        var kind = await revoke.ExecuteScalarAsync(ct);
+        if (kind is not string)
         {
-            if (!await rows.ReadAsync(ct)) return;
-            player = rows.GetString(0);
-            kind = rows.GetString(1);
+            await AdFreeShop.RecalculatePasses(connection, transaction, owner, ct);
+            await transaction.CommitAsync(ct);
+            return;
         }
         await using var remove = new NpgsqlCommand("DELETE FROM mote.shop_decoration_grants WHERE receipt=$1", connection, transaction);
         remove.Parameters.AddWithValue(receipt);
@@ -89,7 +163,7 @@ internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory client
             ), '[]'::jsonb)
             WHERE owner=$1 AND NOT EXISTS (SELECT 1 FROM mote.shop_decoration_grants WHERE player_id=$1 AND kind=$2)
             """, connection, transaction);
-        cleanup.Parameters.AddWithValue(player);
+        cleanup.Parameters.AddWithValue(owner);
         cleanup.Parameters.AddWithValue(kind);
         await cleanup.ExecuteNonQueryAsync(ct);
         await transaction.CommitAsync(ct);

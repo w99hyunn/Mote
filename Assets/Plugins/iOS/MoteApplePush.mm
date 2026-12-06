@@ -55,8 +55,11 @@ extern "C" void MoteApplePushRegister(int generation, TokenCallback result) {
     }
     [UNUserNotificationCenter.currentNotificationCenter getNotificationSettingsWithCompletionHandler:^(UNNotificationSettings *settings) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (settings.authorizationStatus != UNAuthorizationStatusAuthorized && settings.authorizationStatus != UNAuthorizationStatusProvisional) return;
             if (generation != activeGeneration || !callback) return;
+            if (settings.authorizationStatus != UNAuthorizationStatusAuthorized && settings.authorizationStatus != UNAuthorizationStatusProvisional) {
+                callback(generation, "");
+                return;
+            }
             [UIApplication.sharedApplication registerForRemoteNotifications];
             fetchToken(generation);
         });
@@ -70,5 +73,6 @@ extern "C" void MoteApplePushLogout() {
     ++activeGeneration;
     [UIApplication.sharedApplication unregisterForRemoteNotifications];
     [UNUserNotificationCenter.currentNotificationCenter removeAllDeliveredNotifications];
+    if (FIRApp.defaultApp) [FIRMessaging.messaging deleteTokenWithCompletion:nil];
 #endif
 }

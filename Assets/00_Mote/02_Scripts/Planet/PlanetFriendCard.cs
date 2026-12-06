@@ -15,15 +15,19 @@ namespace Mote.Planet
         [SerializeField] private LayoutElement layout;
 
         [SerializeField] private Button chatShortcut, visitShortcut;
+        [SerializeField] private Button unblock, more;
+        [SerializeField] private TMP_Text unblockLabel;
+        [SerializeField] private GameObject blockedEmblem, blockedDivider;
 
-        internal void ShowFriend(string username, Action chat, Action<Button> travel)
+        internal void ShowFriend(string username, Action chat, Action<Button> travel, Action inspect)
         {
             handle.text = "@" + username;
             symbol.sprite = friendsIcon;
             state.transform.parent.gameObject.SetActive(false);
             actions.SetActive(false);
             arrow.SetActive(false);
-            open.enabled = false;
+            open.enabled = true;
+            open.onClick.AddListener(() => inspect());
             layout.preferredHeight = 110;
             chatShortcut.gameObject.SetActive(true);
             visitShortcut.gameObject.SetActive(true);
@@ -33,6 +37,44 @@ namespace Mote.Planet
         }
 
         internal Button VisitButton => visit;
+
+        internal void ShowBlocked(string username, string actionLabel, bool divider, Action onUnblock)
+        {
+            handle.richText = false;
+            handle.enableAutoSizing = false;
+            handle.textWrappingMode = TextWrappingModes.NoWrap;
+            handle.overflowMode = TextOverflowModes.Ellipsis;
+            handle.text = "@" + username;
+            var rect = handle.rectTransform;
+            rect.offsetMin = new Vector2(104, rect.offsetMin.y);
+            rect.offsetMax = new Vector2(-294, rect.offsetMax.y);
+            symbol.transform.parent.gameObject.SetActive(false);
+            blockedEmblem.SetActive(true);
+            blockedDivider.SetActive(divider);
+            state.transform.parent.gameObject.SetActive(false);
+            actions.SetActive(false);
+            arrow.SetActive(false);
+            open.enabled = false;
+            open.targetGraphic.enabled = false;
+            layout.preferredHeight = 96;
+            header.anchoredPosition = new Vector2(0, -48f);
+            unblockLabel.text = actionLabel;
+            unblock.onClick.AddListener(() => onUnblock());
+            unblock.gameObject.SetActive(true);
+            gameObject.SetActive(true);
+        }
+
+        internal void ShowProfileOptions(Action onOpen)
+        {
+            var badge = (RectTransform)state.rectTransform.parent;
+            badge.anchoredPosition += new Vector2(-82f, 0f);
+            var rect = handle.rectTransform;
+            handle.textWrappingMode = TextWrappingModes.NoWrap;
+            handle.overflowMode = TextOverflowModes.Ellipsis;
+            rect.offsetMax = new Vector2(badge.gameObject.activeSelf ? -332f : -120f, rect.offsetMax.y);
+            more.onClick.AddListener(() => onOpen());
+            more.gameObject.SetActive(true);
+        }
 
         internal void Show(string username, string relation, bool request, Action inspect)
         {

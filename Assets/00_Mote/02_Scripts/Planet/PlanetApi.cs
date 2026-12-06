@@ -47,6 +47,9 @@ namespace Mote.Planet
         private static PlanetFavorites favorites;
         internal static PlanetFavorites Favorites => cachePlayer != null && cachePlayer == Player ? favorites : null;
         private static string cachePlayer, cacheKey;
+        private static Task<bool> recovering;
+        private static bool recoveryPending;
+        private static float retryRecoveryAt;
 
         internal static void SetLogin(LoginProfile profile)
         {
@@ -55,13 +58,18 @@ namespace Mote.Planet
             AdFreeUntil = Time.realtimeSinceStartupAsDouble + (profile?.adFreeSeconds ?? 0);
             OwnedDecorations = profile?.ownedDecorations ?? Array.Empty<string>();
             cachePlayer = profile?.playerId;
+            recoveryPending = false;
+            retryRecoveryAt = 0;
             cacheKey = profile?.cacheKey;
             favorites = profile == null ? null : new PlanetFavorites(profile.playerId);
             if (profile != null)
             {
                 profile.cacheKey = null;
+                Application.focusChanged -= RecoverOnFocus;
+                Application.focusChanged += RecoverOnFocus;
                 _ = favorites.Preload();
             }
+            else Application.focusChanged -= RecoverOnFocus;
         }
 
         internal static ChatHistoryCache CreateHistoryCache(string player) =>
@@ -69,17 +77,68 @@ namespace Mote.Planet
                 ? new ChatHistoryCache(player, Endpoint, cacheKey) : null;
 
         internal static Uri Endpoint { get; set; }
-        internal static string Player => UnityServices.State == ServicesInitializationState.Initialized &&
-            AuthenticationService.Instance.IsAuthorized ? AuthenticationService.Instance.PlayerId : null;
+        internal static string Player
+        {
+            get
+            {
+                if (UnityServices.State != ServicesInitializationState.Initialized) return null;
+                var auth = AuthenticationService.Instance;
+                return auth.IsAuthorized ? auth.PlayerId : (auth.IsExpired || recoveryPending) && auth.SessionTokenExists ? cachePlayer : null;
+            }
+        }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() { Endpoint = null; SetLogin(null); OwnPlanet = null; }
+        private static void Reset() { Endpoint = null; recovering = null; SetLogin(null); OwnPlanet = null; }
+        private static async void RecoverOnFocus(bool focused)
+        {
+            if (focused && cachePlayer != null && !AuthenticationService.Instance.IsAuthorized) await EnsureAuthorized();
+        }
+
+        private static async Task<bool> EnsureAuthorized()
+        {
+            var auth = AuthenticationService.Instance;
+            if (auth.IsAuthorized) return true;
+            if (cachePlayer == null || !auth.SessionTokenExists || (!auth.IsExpired && !recoveryPending)) return false;
+            recoveryPending = true;
+            if (recovering == null && Time.unscaledTime < retryRecoveryAt) return false;
+            var player = cachePlayer;
+            var task = recovering ??= Recover();
+            try { return await task && cachePlayer == player && auth.PlayerId == player; }
+            finally
+            {
+                if (recovering == task)
+                {
+                    recovering = null;
+                    recoveryPending = !auth.IsAuthorized && auth.SessionTokenExists && cachePlayer == player;
+                    retryRecoveryAt = Time.unscaledTime + 3f;
+                }
+            }
+        }
+
+        private static async Task<bool> Recover()
+        {
+            try
+            {
+                await AuthenticationService.Instance.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+                return AuthenticationService.Instance.IsAuthorized;
+            }
+            catch (Exception e) when (e is AuthenticationException || e is RequestFailedException) { return false; }
+        }
+
+        internal sealed class RequestError : InvalidOperationException
+        {
+            internal long Status { get; }
+            internal RequestError(long status, string message) : base(message) => Status = status;
+        }
         [Serializable] private class Gift { public int revision, slot; }
         [Serializable] private class Layout { public int revision, sky, terrain, grass; public PlanetItem[] items; }
         [Serializable] private class Note { public string id, text, placeId; }
+        [Serializable] private class NotesPage { public PlanetNote[] notes; }
+        [Serializable] private class ModerationReport { public string subject, kind, reason; public long reference; }
 
         internal static async Task<string> Send(string path, string method, string body = null)
         {
-            if (Player == null || Endpoint == null) throw new InvalidOperationException(MoteLocalization.Get("LoginOnTitle"));
+            if (Player == null || Endpoint == null || !await EnsureAuthorized())
+                throw new InvalidOperationException(MoteLocalization.Get("LoginOnTitle"));
             using var r = new UnityWebRequest(new Uri(Endpoint, "/api/planets/" + path), method);
             r.downloadHandler = new DownloadHandlerBuffer();
             r.SetRequestHeader("Authorization", "Bearer " + AuthenticationService.Instance.AccessToken);
@@ -94,12 +153,16 @@ namespace Mote.Planet
             catch (Exception) when (r.result != UnityWebRequest.Result.Success) { }
             if (r.result != UnityWebRequest.Result.Success)
             {
-                if(path.StartsWith("social/"))
-                    throw new InvalidOperationException(r.responseCode==409?MoteLocalization.Get("HandleTaken"):
+                if (r.responseCode == 429) throw new RequestError(429, MoteLocalization.Get("TooManyRequests"));
+                if (path == "me/layout" && r.responseCode == 403) throw new RequestError(403, MoteLocalization.Get("BuyBeforePlace"));
+                if (path == "me/layout" && r.responseCode == 422) throw new RequestError(422, MoteLocalization.Get("DecorationLimit", 256));
+                if (path.StartsWith("social/"))
+                    throw new RequestError(r.responseCode, r.responseCode==409?MoteLocalization.Get("HandleTaken"):
                         r.responseCode==400?MoteLocalization.Get("CheckHandle"):
-                        r.responseCode==403?MoteLocalization.Get("ChatRequiresFriend"):MoteLocalization.Get("SocialServerUnavailable"));
-                throw new InvalidOperationException(r.responseCode == 404 ? MoteLocalization.Get("PlanetMissing") :
+                        r.responseCode==403?MoteLocalization.Get(path.StartsWith("social/chat/") ? "ChatRequiresFriend" : "InteractionUnavailable"):MoteLocalization.Get("SocialServerUnavailable"));
+                throw new RequestError(r.responseCode, r.responseCode == 404 ? MoteLocalization.Get("PlanetMissing") :
                     r.responseCode == 409 ? MoteLocalization.Get("PlanetChangedElsewhere") :
+                    r.responseCode == 403 ? MoteLocalization.Get("InteractionUnavailable") :
                     MoteLocalization.Get("ServerUnavailable"));
             }
             return r.downloadHandler.text;
@@ -144,8 +207,30 @@ namespace Mote.Planet
             }
             return planet;
         }
-        internal static Task Save(int revision, PlanetItem[] items, int sky, int terrain, int grass) =>
-            Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky, terrain=terrain, grass=grass }));
+        internal static async Task<PlanetData> Save(int revision, PlanetItem[] items, int sky, int terrain, int grass)
+        {
+            var owner = Player;
+            var response = await Send("me/layout", "PUT", JsonUtility.ToJson(new Layout { revision=revision, items=items, sky=sky, terrain=terrain, grass=grass }));
+            if (owner != Player) throw new OperationCanceledException();
+            return string.IsNullOrEmpty(response) ? await Read(owner) : JsonUtility.FromJson<PlanetData>(response);
+        }
+
+        internal static void CacheOwnPlanet(PlanetData planet)
+        {
+            if (planet.owner != Player) return;
+            OwnPlanet = planet;
+            HomeReadTime = Time.realtimeSinceStartup;
+        }
+        internal static async Task<PlanetNote[]> ReadNotes(string owner, long before) =>
+            JsonUtility.FromJson<NotesPage>(await Send(Uri.EscapeDataString(owner) + "/notes?before=" + before, "GET"))?.notes ?? Array.Empty<PlanetNote>();
+        internal static Task Report(string subject, string kind, long reference, string reason) =>
+            Send("social/reports", "POST", JsonUtility.ToJson(new ModerationReport
+                { subject = subject, kind = kind, reference = reference, reason = reason }));
+        internal static async Task<string[]> ReadBlocks()
+        {
+            try { return JsonUtility.FromJson<ProfileIds>(await Send("social/blocks", "GET"))?.playerIds ?? Array.Empty<string>(); }
+            catch (RequestError e) when (e.Status is 404 or 405) { return Array.Empty<string>(); }
+        }
         internal static Task LeaveGift(string owner, int revision, int slot) =>
             Send(Uri.EscapeDataString(owner)+"/gifts", "POST", JsonUtility.ToJson(new Gift { revision=revision, slot=slot }));
         internal static Task DeleteNote(long seq) => Send("me/notes/"+seq,"DELETE");

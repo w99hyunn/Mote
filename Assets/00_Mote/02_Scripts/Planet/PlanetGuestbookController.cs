@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Mote.UI;
 using UnityEngine;
@@ -14,6 +15,9 @@ namespace Mote.Planet
         private readonly PlanetGuestbookModel model = new();
         private PlanetItem writingAt;
         private Coroutine showingPlace;
+        private PlanetNote[] pastNotes;
+        private readonly Stack<long> pastCursors = new();
+        private bool noOlderPage;
 
         private void Awake() => view.Initialize();
         internal void Refresh() => view.RefreshSend();
@@ -27,6 +31,9 @@ namespace Mote.Planet
         public void Open()
         {
             if (menu.IsTraveling) return;
+            pastNotes = null;
+            pastCursors.Clear();
+            noOlderPage = false;
             DisplayNotes();
             view.ResetScroll();
             menu.ShowGuestbook();
@@ -67,7 +74,43 @@ namespace Mote.Planet
         {
             var planet = menu.CurrentPlanet;
             var (notes, pending) = model.ReadVisibleNotes(planet);
-            view.Render(notes, pending, planet.owner ?? PlanetApi.Player, ConfirmVisit, ConfirmDeleteNote, SendLocalNote, FocusPlace, catalog);
+            var page = pastNotes ?? planet.notes;
+            Action older = !noOlderPage && page.Length == 30 ? () => ReadPastPage(page.Last().seq, true) : null;
+            Action newer = pastCursors.Count > 0 ? () => ReadPastPage(0, false) : null;
+            view.Render(pastNotes?.Where(note => note.seq != model.Deleting).ToArray() ?? notes,
+                pastNotes == null ? pending : Array.Empty<LocalPost>(), planet.owner ?? PlanetApi.Player,
+                ConfirmVisit, ConfirmDeleteNote, SendLocalNote, FocusPlace, catalog, ReportNote, older, newer);
+        }
+
+        private void ReadPastPage(long before, bool older) => menu.Run(async () =>
+        {
+            string owner = menu.CurrentPlanet.owner;
+            if (owner == null) return;
+            if (!older)
+            {
+                var previous = pastCursors.ToArray();
+                before = previous.Length > 1 ? previous[1] : 0;
+            }
+            var result = before == 0 ? null : await PlanetApi.ReadNotes(owner, before);
+            if (!this || !menu.IsGuestbookOpen || menu.CurrentPlanet.owner != owner) return;
+            if (older && result.Length == 0)
+            {
+                noOlderPage = true;
+                DisplayNotes();
+                return;
+            }
+            if (older) pastCursors.Push(before);
+            else pastCursors.Pop();
+            noOlderPage = false;
+            pastNotes = result;
+            DisplayNotes();
+            view.ResetScroll();
+        });
+
+        private void ReportNote(PlanetNote note)
+        {
+            SystemUI.Report(MoteLocalization.Get("ReportContent"),
+                reason => PlanetApi.Report(note.author, "note", note.seq, reason));
         }
 
         private void ConfirmVisit(string id, string handle)
@@ -118,7 +161,13 @@ namespace Mote.Planet
                     if (this && menu.IsGuestbookOpen) DisplayNotes();
                 }
                 if (!this || owner != menu.CurrentPlanet.owner) return;
-                menu.CurrentPlanet.notes = menu.CurrentPlanet.notes.Where(note => note.seq != seq).ToArray();
+                if (pastNotes != null)
+                {
+                    var page = await PlanetApi.ReadNotes(owner, pastCursors.Peek());
+                    if (!this || owner != menu.CurrentPlanet.owner || pastNotes == null) return;
+                    pastNotes = page;
+                }
+                else menu.CurrentPlanet.notes = menu.CurrentPlanet.notes.Where(note => note.seq != seq).ToArray();
                 DisplayNotes();
                 RefreshNotes(owner);
             }));

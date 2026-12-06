@@ -17,6 +17,7 @@ namespace Mote.UI
         [SerializeField] private Sprite copySymbol, checkSymbol;
 
         [SerializeField] private Button linkGoogle, linkGames, withdraw, restore;
+        [SerializeField] private Button adsPrivacy;
         [SerializeField] private Mote.Planet.PlanetShop shop;
         private bool restoring;
         [SerializeField] private Animator providerTransition;
@@ -35,6 +36,8 @@ namespace Mote.UI
         {
             restore.onClick.AddListener(RestorePurchases);
             withdraw.onClick.AddListener(ConfirmWithdrawal);
+            adsPrivacy.gameObject.SetActive(Application.platform == RuntimePlatform.Android);
+            adsPrivacy.onClick.AddListener(Mote.Planet.PlanetBanner.ChangeConsent);
             copy.onClick.AddListener(CopyUid);
             linkGoogle.onClick.AddListener(() => Link(false));
             linkGames.onClick.AddListener(() => Link(true));

@@ -6,9 +6,7 @@ namespace Mote.UI
     public class MobileButton : Button
     {
         [SerializeField] private Animation pressFeedback;
-        private const string Hold = "Hold";
-        private const int PressedFrame = 4;
-        private bool wasPressed;
+        private SelectablePressMotion pressMotion;
         [SerializeField] private GameObject progress;
         [SerializeField] private Graphic[] progressContent;
         private bool[] visibleBeforeProgress;
@@ -61,47 +59,62 @@ namespace Mote.UI
         {
             base.Awake();
             if (progress && !visualGroup) TryGetComponent<CanvasGroup>(out visualGroup);
-            if (!pressFeedback) return;
-            var clip = pressFeedback.clip;
-            // The prefix holds its last pose while the pointer stays down.
-            pressFeedback.AddClip(clip, Hold, 0, PressedFrame);
-            pressFeedback[Hold].wrapMode = WrapMode.ClampForever;
+            pressMotion.Initialize(pressFeedback);
         }
 
         protected override void DoStateTransition(SelectionState state, bool instant)
         {
             base.DoStateTransition(state, instant);
-            if (!pressFeedback || !pressFeedback.isActiveAndEnabled || pressFeedback[Hold] == null) return;
-            bool pressed = state == SelectionState.Pressed;
-            if (pressed == wasPressed) return;
-            wasPressed = pressed;
-            if (state == SelectionState.Disabled)
-            {
-                ResetFeedback();
-                return;
-            }
-
-            var clip = pressFeedback.clip;
-            string name = pressed ? Hold : clip.name;
-            pressFeedback.Play(name);
-            var playback = pressFeedback[name];
-            playback.time = pressed ? 0f : PressedFrame / clip.frameRate;
+            pressMotion.Apply(state == SelectionState.Pressed, state == SelectionState.Disabled);
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
-            ResetFeedback();
+            pressMotion.Reset();
+        }
+    }
+
+    internal struct SelectablePressMotion
+    {
+        private const string Hold = "Hold";
+        private const int PressedFrame = 4;
+        private Animation feedback;
+        private bool wasPressed;
+        private bool motionStarted;
+
+        internal void Initialize(Animation animation)
+        {
+            feedback = animation;
+            if (!feedback || !feedback.clip) return;
+            // Hold the compressed pose until the pointer is released.
+            feedback.AddClip(feedback.clip, Hold, 0, PressedFrame);
+            feedback[Hold].wrapMode = WrapMode.ClampForever;
         }
 
-        private void ResetFeedback()
+        internal void Apply(bool pressed, bool disabled)
+        {
+            if (!feedback || !feedback.isActiveAndEnabled || feedback[Hold] == null) return;
+            if (disabled)
+            {
+                Reset();
+                return;
+            }
+            if (pressed == wasPressed) return;
+            wasPressed = pressed;
+            var clip = feedback.clip;
+            string name = pressed ? Hold : clip.name;
+            motionStarted = feedback.Play(name);
+            feedback[name].time = pressed ? 0f : PressedFrame / clip.frameRate;
+        }
+
+        internal void Reset()
         {
             wasPressed = false;
-            if (!pressFeedback || !pressFeedback.isPlaying) return;
-            pressFeedback.Play(pressFeedback.clip.name);
-            pressFeedback.Rewind();
-            pressFeedback.Sample();
-            pressFeedback.Stop();
+            if (!motionStarted || !feedback || !feedback.clip) return;
+            motionStarted = false;
+            feedback.Stop();
+            feedback.clip.SampleAnimation(feedback.gameObject, 0f);
         }
     }
 }

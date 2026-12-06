@@ -211,6 +211,9 @@ namespace Mote.UI
             catch (Exception) when (request.result != UnityEngine.Networking.UnityWebRequest.Result.Success) { }
             if (request.responseCode == 410)
             {
+                try { await Mote.Planet.ChatHistoryCache.EraseAccount(auth.PlayerId, endpoint); }
+                catch (System.IO.IOException e) { Debug.LogWarning(e.GetType().Name); }
+                await Mote.Planet.MobileDevicePush.Logout(true);
                 auth.SignOut(true);
                 Mote.Planet.PlanetApi.SetLogin(null);
                 PlayerPrefs.DeleteKey(AccountMenu.LastProfileKey);

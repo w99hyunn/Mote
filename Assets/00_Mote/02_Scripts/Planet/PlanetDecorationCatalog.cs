@@ -80,7 +80,14 @@ namespace Mote.Planet
         public void Draw(PlanetItem item, PlanetView surface, Transform parent, bool enablePicking = false)
         {
             int index = Array.FindIndex(entries, entry => entry.kind == item.kind);
-            if (index < 0) return;
+            if (index < 0)
+            {
+                // Preserve the saved slot for clients with an older catalog.
+                var placeholder = new GameObject("Unavailable decoration").transform;
+                placeholder.SetParent(parent, false);
+                surface.PlaceOnSurface(placeholder, item.Direction.normalized, item.yaw);
+                return;
+            }
             Decoration decoration = entries[index];
             Transform model = Instantiate(decoration.model, parent, false).transform;
             Vector3 direction = item.Direction.normalized;

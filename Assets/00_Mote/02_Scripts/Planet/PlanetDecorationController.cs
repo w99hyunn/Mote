@@ -6,6 +6,7 @@ namespace Mote.Planet
 {
     public sealed class PlanetDecorationController : MonoBehaviour
     {
+        private const int PlacementLimit = 256;
         [SerializeField] private PlanetMenu menu;
         [SerializeField] private PlanetView globe;
         [SerializeField] private PlanetDecorationCatalog catalog;
@@ -58,6 +59,7 @@ namespace Mote.Planet
             int index = -1;
             for (int i = 0; i < model.Items.Count; i++)
             {
+                if (catalog.IndexOf(model.Items[i].kind) < 0) continue;
                 float angle = Vector3.Angle(model.Items[i].Direction, direction);
                 if (angle >= closest) continue;
                 index = i;
@@ -191,6 +193,11 @@ namespace Mote.Planet
             else
             {
                 if (!CanPlace(tool)) return;
+                if (model.Items.Count >= PlacementLimit)
+                {
+                    view.ShowPlacementHint(MoteLocalization.Get("DecorationLimit", PlacementLimit));
+                    return;
+                }
                 var item = new PlanetItem { id=System.Guid.NewGuid().ToString(), kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
                 RememberEdit(model.Items.Count);
                 lastPlaced = model.Items.Count;
@@ -242,14 +249,32 @@ namespace Mote.Planet
         {
             var saveButton = view.SaveButton(menu.IsPlacementOpen);
             MobileButton.SetWorking(saveButton, true);
-            try { await PlanetApi.Save(menu.CurrentPlanet.revision, model.Items.ToArray(), model.Sky, model.Terrain, model.Grass); }
+            var baseline = menu.CurrentPlanet;
+            PlanetData saved;
+            try { saved = await PlanetApi.Save(baseline.revision, model.Items.ToArray(), model.Sky, model.Terrain, model.Grass); }
+            catch (PlanetApi.RequestError e) when (e.Status == 409)
+            {
+                var latest = await PlanetApi.Read(baseline.owner);
+                if (!this || menu.CurrentPlanet != baseline) return;
+                model.Rebase(baseline, latest);
+                var draft = model.Items.ToArray();
+                int sky = model.Sky, terrain = model.Terrain, grass = model.Grass;
+                menu.ApplyPlanet(latest);
+                model.Items.Clear();
+                model.Items.AddRange(draft);
+                PreviewSky(sky);
+                PreviewTerrain(terrain, grass);
+                view.RebuildPlaced(model.Items, Visiting);
+                Buttons();
+                SystemUI.ShowNotice(MoteLocalization.Get("Decorate"), MoteLocalization.Get("LayoutRebased"));
+                return;
+            }
             finally { if (this) MobileButton.SetWorking(saveButton, false); }
-            if (!this) return;
-            menu.CurrentPlanet.items = model.Items.ToArray();
-            menu.CurrentPlanet.terrain = model.Terrain;
-            menu.CurrentPlanet.grass = model.Grass;
-            menu.CurrentPlanet.sky = model.Sky;
-            menu.CurrentPlanet.revision++;
+            if (!this || menu.CurrentPlanet != baseline || saved == null || saved.owner != baseline.owner) return;
+            saved.notes = baseline.notes;
+            saved.handles = baseline.handles;
+            PlanetApi.CacheOwnPlanet(saved);
+            menu.ApplyPlanet(saved);
             Editing = false;
             menu.ClosePanel();
         });

@@ -22,6 +22,9 @@ namespace Mote.Planet
         private bool historyReady, fetchingProducts, productsChecked;
         private TaskCompletionSource<Orders> restoreHistory;
         private PendingOrder unverified;
+        private readonly Dictionary<string, PendingOrder> confirmations = new(StringComparer.Ordinal);
+        private readonly HashSet<string> confirming = new(StringComparer.Ordinal);
+        private string purchaseNotice;
         private double expires;
         private int visibilityRequest;
         private bool visibilityInFlight;
@@ -89,6 +92,7 @@ namespace Mote.Planet
         {
             connecting = false;
             FetchProducts();
+            RetryConfirmation();
         }
 
         private void FetchProducts()
@@ -115,6 +119,8 @@ namespace Mote.Planet
             products.Clear();
             RestoreFailed();
             Changed?.Invoke();
+            confirming.Clear();
+            if (confirmations.Count > 0) ScheduleConfirmationRetry();
         }
 
         private void ProductsFailed(ProductFetchFailed reason)
@@ -137,6 +143,8 @@ namespace Mote.Planet
         {
             historyReady = true;
             if (restoreHistory?.TrySetResult(orders) == true) return;
+            var pending = orders.PendingOrders.Select(OrderKey).ToHashSet();
+            foreach (string id in confirmations.Keys.Where(id => !pending.Contains(id)).ToArray()) FinishConfirmation(id);
             foreach (var order in orders.PendingOrders) Verify(order);
         }
 
@@ -146,6 +154,7 @@ namespace Mote.Planet
         {
             historyReady = false;
             RestoreFailed();
+            if (confirmations.Count > 0) ScheduleConfirmationRetry();
         }
 
         internal async Task<string> Restore(string player)
@@ -204,8 +213,48 @@ namespace Mote.Planet
         }
         private void Confirmed(Order order)
         {
-            purchasing = false;
-            if (order is FailedOrder) historyReady = false;
+            string id = OrderKey(order);
+            if (id == null || !confirmations.ContainsKey(id)) return;
+            confirming.Remove(id);
+            if (order is FailedOrder)
+            {
+                historyReady = false;
+                ScheduleConfirmationRetry();
+                return;
+            }
+            FinishConfirmation(id);
+        }
+
+        private static string OrderKey(Order order) => order.Info.Google?.PurchaseToken ?? order.Info.TransactionID;
+
+        private void FinishConfirmation(string id)
+        {
+            confirmations.Remove(id);
+            confirming.Remove(id);
+            if (purchaseNotice == id)
+            {
+                purchaseNotice = null;
+                SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("PurchaseApplied"));
+            }
+            Changed?.Invoke();
+        }
+
+        private void ScheduleConfirmationRetry()
+        {
+            if (!IsInvoking(nameof(RetryConfirmation))) Invoke(nameof(RetryConfirmation), 8f);
+        }
+
+        private void RetryConfirmation()
+        {
+            if (confirmations.Count == 0 || PlanetApi.Player == null || store == null) return;
+            if (store.GetConnectionState() != ConnectionState.Connected)
+            {
+                Connect();
+                ScheduleConfirmationRetry();
+                return;
+            }
+            store.FetchPurchases();
+            ScheduleConfirmationRetry();
         }
 
         private void ApplyAccess(double seconds)
@@ -213,7 +262,7 @@ namespace Mote.Planet
             expires = Time.realtimeSinceStartupAsDouble + seconds;
             PlanetApi.AdFreeUntil = expires;
             if (!menu) return;
-            menu.SetBannerVisible(seconds <= 0);
+            menu.SetBannerVisible(seconds <= 0 && PlanetBanner.AdsAllowed);
             Changed?.Invoke();
             CancelInvoke(nameof(Expire));
             if (seconds > 0) Invoke(nameof(Expire), (float)Math.Min(seconds + .5, 86400));
@@ -371,7 +420,18 @@ namespace Mote.Planet
                 if (pendingOrder != null)
                 {
                     if (unverified == pendingOrder) unverified = null;
-                    store.ConfirmPurchase(pendingOrder);
+                    string id = OrderKey(pendingOrder);
+                    if (purchasing) purchaseNotice = id;
+                    confirmations[id] = pendingOrder;
+                    if (confirming.Add(id))
+                    {
+                        try { store.ConfirmPurchase(pendingOrder); }
+                        catch (Exception)
+                        {
+                            confirming.Remove(id);
+                            ScheduleConfirmationRetry();
+                        }
+                    }
                 }
             }
             finally { verification.Release(); }
@@ -384,7 +444,8 @@ namespace Mote.Planet
             try
             {
                 await Grant(order, player);
-                if (purchasing) SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("PurchaseApplied"));
+                if (purchasing && purchaseNotice != null)
+                    SystemUI.ShowNotice(MoteLocalization.Get("Shop"), MoteLocalization.Get("AwaitingStore"));
             }
             catch (Exception)
             {

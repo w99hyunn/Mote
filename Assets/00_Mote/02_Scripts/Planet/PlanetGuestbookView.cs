@@ -84,21 +84,36 @@ namespace Mote.Planet
         internal void ResetScroll() => noteScroll.verticalNormalizedPosition = 1f;
 
         internal void Render(PlanetNote[] notes, LocalPost[] pending, string owner,
-            Action<string, string> visit, Action<long> delete, Action<LocalPost> retry, Action<PlanetNote> focus, PlanetDecorationCatalog catalog)
+            Action<string, string> visit, Action<long> delete, Action<LocalPost> retry, Action<PlanetNote> focus,
+            PlanetDecorationCatalog catalog, Action<PlanetNote> report, Action older, Action newer)
         {
-            bool empty = notes.Length == 0;
+            bool empty = notes.Length == 0 && older == null && newer == null;
             if (emptySurface) emptySurface.enabled = empty;
             noteList.gameObject.SetActive(empty);
             noteScroll.gameObject.SetActive(!empty);
+            int next = 0;
+            GuestbookEntry Card()
+            {
+                if (next == cards.Count) cards.Add(Instantiate(noteTemplate, noteScroll.content, false));
+                return cards[next++];
+            }
+            void ShowPage(string key, Action action)
+            {
+                var card = Card();
+                card.BindAction(MoteLocalization.Get(key), action);
+                card.gameObject.SetActive(true);
+            }
+            if (newer != null) ShowPage("NewerGuestbook", newer);
             for (int i = 0; i < notes.Length; i++)
             {
-                if (i == cards.Count) cards.Add(Instantiate(noteTemplate, noteScroll.content, false));
                 var post = i < pending.Length ? pending[i] : null;
                 string place = string.IsNullOrEmpty(notes[i].place.id) ? null : catalog.NameOf(notes[i].place.kind);
-                cards[i].Bind(notes[i], owner, notes[i].authorHandle, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place);
-                cards[i].gameObject.SetActive(true);
+                var card = Card();
+                card.Bind(notes[i], owner, notes[i].authorHandle, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place, report);
+                card.gameObject.SetActive(true);
             }
-            for (int i = notes.Length; i < cards.Count; i++) cards[i].gameObject.SetActive(false);
+            if (older != null) ShowPage("OlderGuestbook", older);
+            for (int i = next; i < cards.Count; i++) cards[i].gameObject.SetActive(false);
             RefreshSend();
         }
     }

@@ -16,7 +16,8 @@ MonoBehaviour:
     m_Code: zh-Hans
   m_SharedData: {fileID: 11400000, guid: d235bef2448644f4db7e6784801155cb, type: 2}
   m_Metadata:
-    m_Items: []
+    m_Items:
+    - rid: 6208645443369828428
   m_TableData:
   - m_Id: 2085310464
     m_Localized: "\u8BED\u8A00"
@@ -1370,6 +1371,145 @@ MonoBehaviour:
     m_Localized: "\u89C2\u661F\u671B\u8FDC\u955C"
     m_Metadata:
       m_Items: []
+  - m_Id: 385098323808256
+    m_Localized: "\u5DF2\u5C4F\u853D\u7684\u73A9\u5BB6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362688
+    m_Localized: "\u4F60\u8FD8\u6CA1\u6709\u5C4F\u853D\u4EFB\u4F55\u73A9\u5BB6\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362689
+    m_Localized: "\u5C4F\u853D\u73A9\u5BB6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362690
+    m_Localized: "\u89E3\u9664\u5C4F\u853D"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362691
+    m_Localized: "\u8981\u5C4F\u853D @{0} \u5417\uFF1F\u4F60\u4EEC\u5C06\u65E0\u6CD5\u4E92\u53D1\u6D88\u606F\u3001\u8D60\u9001\u793C\u7269\u6216\u7559\u8A00\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362692
+    m_Localized: "\u8981\u89E3\u9664\u5BF9 @{0} \u7684\u5C4F\u853D\u5417\uFF1F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362693
+    m_Localized: "\u4E3E\u62A5\u73A9\u5BB6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362694
+    m_Localized: "\u4E3E\u62A5\u5185\u5BB9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362695
+    m_Localized: "\u8BF7\u9009\u62E9\u4E3E\u62A5\u539F\u56E0\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362696
+    m_Localized: "\u4E3E\u62A5\u5DF2\u63D0\u4EA4\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362697
+    m_Localized: "\u5220\u9664\u597D\u53CB"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362698
+    m_Localized: "\u8BF7\u6C42\u8FC7\u591A\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362699
+    m_Localized: "\u76EE\u524D\u65E0\u6CD5\u4E0E\u8BE5\u73A9\u5BB6\u4E92\u52A8\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362700
+    m_Localized: "\u6700\u591A\u53EF\u6446\u653E {0} \u4EF6\u88C5\u9970\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362701
+    m_Localized: "\u5DF2\u8F7D\u5165\u5176\u4ED6\u4F4D\u7F6E\u66F4\u65B0\u7684\u661F\u7403\uFF0C\u5E76\u5408\u5E76\u4F60\u7684\u7F16\u8F91\u3002\u8BF7\u786E\u8BA4\u540E\u91CD\u65B0\u4FDD\u5B58\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362702
+    m_Localized: "\u8F83\u65E9\u7684\u7559\u8A00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556992
+    m_Localized: "\u8F83\u65B0\u7684\u7559\u8A00"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556993
+    m_Localized: "\u53EF\u4EE5\u5728{0}\u653E\u4E0B\u793C\u7269\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556994
+    m_Localized: "\u5E7F\u544A\u9690\u79C1\u8BBE\u7F6E"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556995
+    m_Localized: "\u5C55\u793A\u5E7F\u544A\u65F6\uFF0CUnity LevelPlay \u53CA\u5176\u5E7F\u544A\u5408\u4F5C\u4F19\u4F34\u53EF\u80FD\u5904\u7406\u8BBE\u5907\u548C\u5E7F\u544A\u4F7F\u7528\u4FE1\u606F\u3002\u8981\u5141\u8BB8\u5C55\u793A\u5E7F\u544A\u5417\uFF1F\u4F60\u53EF\u4EE5\u968F\u65F6\u5173\u95ED\u3002"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556996
+    m_Localized: "\u8981\u64A4\u56DE\u5E7F\u544A\u5C55\u793A\u8BB8\u53EF\u5417\uFF1F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556997
+    m_Localized: "\u5141\u8BB8\u5E7F\u544A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556998
+    m_Localized: "\u64A4\u56DE\u8BB8\u53EF"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 395631877902336
+    m_Localized: "\u7BA1\u7406\u73A9\u5BB6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 395631919845376
+    m_Localized: "\u8981\u5C06 @{0} \u4ECE\u597D\u53CB\u5217\u8868\u4E2D\u79FB\u9664\u5417\uFF1F"
+    m_Metadata:
+      m_Items:
+      - rid: 6208645443369828428
+  - m_Id: 399356730232832
+    m_Localized: "\u8FB1\u9A82\u6216\u9A9A\u6270"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981568
+    m_Localized: "\u4EC7\u6068\u6216\u6B67\u89C6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981569
+    m_Localized: "\u4E0D\u5F53\u5185\u5BB9"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981570
+    m_Localized: "\u5783\u573E\u4FE1\u606F\u6216\u5E7F\u544A"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981571
+    m_Localized: "\u6CC4\u9732\u4E2A\u4EBA\u4FE1\u606F"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981572
+    m_Localized: "\u5176\u4ED6"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981573
+    m_Localized: "\u63D0\u4EA4\u4E3E\u62A5"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981574
+    m_Localized: "\u65E0\u6CD5\u63D0\u4EA4\u4E3E\u62A5\u3002"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 6208645443369828428
+      type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries: 
+        m_SharedEntries:
+        - id: 395631919845376

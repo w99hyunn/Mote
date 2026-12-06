@@ -9,7 +9,7 @@ namespace Mote.Planet
     public sealed class GuestbookEntry : MonoBehaviour
     {
         [SerializeField] private TMP_Text author, body, visitLabel;
-        [SerializeField] private Button visit, delete, retry;
+        [SerializeField] private Button visit, delete, retry, report;
         [SerializeField] private Button placeButton;
         private PlanetNote boundNote;
         private Action<PlanetNote> focusPlace;
@@ -19,18 +19,26 @@ namespace Mote.Planet
         private string writer;
         private string authorHandle;
         private Action<string, string> openPlanet;
+        private Action extraAction;
+        private Action<PlanetNote> reportEntry;
 
         private void Awake()
         {
-            placeButton.onClick.AddListener(() => focusPlace(boundNote));
+            placeButton.onClick.AddListener(() =>
+            {
+                if (extraAction != null) extraAction();
+                else focusPlace?.Invoke(boundNote);
+            });
             retry.onClick.AddListener(() => resend?.Invoke());
-            visit.onClick.AddListener(() => openPlanet(writer, authorHandle));
-            delete.onClick.AddListener(() => requestDelete(sequence));
+            visit.onClick.AddListener(() => openPlanet?.Invoke(writer, authorHandle));
+            delete.onClick.AddListener(() => requestDelete?.Invoke(sequence));
+            report.onClick.AddListener(() => reportEntry?.Invoke(boundNote));
         }
 
         internal void Bind(PlanetNote note, string owner, string handle, Action<string, string> open, Action<long> remove, Action retrySend,
-            Action<PlanetNote> focus, string placeName)
+            Action<PlanetNote> focus, string placeName, Action<PlanetNote> flag)
         {
+            extraAction = null;
             boundNote = note;
             focusPlace = focus;
             resend=retrySend;
@@ -47,7 +55,25 @@ namespace Mote.Planet
             bool canVisit = !string.IsNullOrEmpty(handle) && !mine && writer != owner;
             visitLabel.text = canVisit ? "@" + handle : string.Empty;
             visit.gameObject.SetActive(canVisit);
+            reportEntry = sequence > 0 && !mine && !string.IsNullOrEmpty(writer) ? flag : null;
+            report.gameObject.SetActive(reportEntry != null);
             body.text = note.text;
+        }
+
+        internal void BindAction(string label, Action action)
+        {
+            boundNote = null;
+            focusPlace = reportEntry = null;
+            openPlanet = null;
+            requestDelete = null;
+            resend = null;
+            extraAction = action;
+            author.text = label;
+            body.text = string.Empty;
+            visit.gameObject.SetActive(false);
+            report.gameObject.SetActive(false);
+            delete.gameObject.SetActive(false);
+            retry.gameObject.SetActive(false);
         }
     }
 }

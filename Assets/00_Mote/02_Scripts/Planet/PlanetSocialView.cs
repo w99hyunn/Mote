@@ -16,6 +16,10 @@ namespace Mote.Planet
         [SerializeField] private PlanetFriendCard friendCard;
         [SerializeField] private PlanetChatBubble messageBubble;
         [SerializeField] private Animation requestToast;
+        [SerializeField] private RectTransform blockedListTemplate;
+        [SerializeField] private GameObject blockedEmpty, personOptions;
+        [SerializeField] private TMP_Text optionsHandle;
+        [SerializeField] private Button removeFriend, blockPlayer, reportPlayer;
 
         internal float StatusFontSize => status.fontSize;
         internal float ScrollPosition
@@ -32,7 +36,7 @@ namespace Mote.Planet
         internal void SetStatusVisible(bool connected) =>
             status.transform.parent.gameObject.SetActive(connected && !string.IsNullOrEmpty(status.text));
 
-        internal void LayoutPage(bool chat, bool profile)
+        internal void LayoutPage(bool chat, bool profile, bool options)
         {
             scroll.StopMovement();
             float anchorY = chat ? 0f : 1f;
@@ -40,10 +44,44 @@ namespace Mote.Planet
             content.anchorMax = new Vector2(1f, anchorY);
             content.pivot = new Vector2(.5f, anchorY);
             content.anchoredPosition = Vector2.zero;
-            scroll.gameObject.SetActive(!profile);
+            scroll.gameObject.SetActive(!profile && !options);
+            blockedEmpty.SetActive(false);
+            personOptions.SetActive(options);
         }
 
         internal PlanetFriendCard CreateFriendCard() => Instantiate(friendCard, content, false);
+
+        internal void BindPersonOptions(Action remove, Action block, Action report)
+        {
+            removeFriend.onClick.AddListener(() => remove());
+            blockPlayer.onClick.AddListener(() => block());
+            reportPlayer.onClick.AddListener(() => report());
+        }
+
+        internal void SetPersonOptions(string username, bool canRemove)
+        {
+            optionsHandle.text = "@" + username;
+            removeFriend.gameObject.SetActive(canRemove);
+        }
+
+        internal void SetBlockedEmpty(bool empty)
+        {
+            blockedEmpty.SetActive(empty);
+            scroll.gameObject.SetActive(!empty);
+        }
+
+        internal RectTransform CreateBlockedList()
+        {
+            var list = Instantiate(blockedListTemplate, content, false);
+            list.gameObject.SetActive(true);
+            return list;
+        }
+
+        internal void ShowBlockedPlayer(RectTransform list, string username, bool divider, Action unblock)
+        {
+            var card = Instantiate(friendCard, list, false);
+            card.ShowBlocked(username, MoteLocalization.Get("UnblockPlayer"), divider, unblock);
+        }
 
         internal void ClearRows()
         {
@@ -100,7 +138,8 @@ namespace Mote.Planet
                     viewpoint is { Length: 5 } ? () => openInvitation(sender, viewpoint) : null);
             }
             foreach (var entry in entries)
-                AddMessage(entry.text, entry.sender, entry.sentAt, null, entry.viewpoint);
+                AddMessage(entry.viewpoint is { Length: 5 } ? MoteLocalization.Get("ConstellationInvite") : entry.text,
+                    entry.sender, entry.sentAt, null, entry.viewpoint);
             foreach (var post in pending.OrderBy(post => post.failed))
                 AddMessage(post.text, post.sender, post.sentAt, post.failed ? () => resend(post) : (Action)null, post.viewpoint);
         }

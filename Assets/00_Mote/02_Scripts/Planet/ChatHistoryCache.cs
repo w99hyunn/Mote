@@ -38,11 +38,16 @@ namespace Mote.Planet
         internal ChatHistoryCache(string player, Uri endpoint, string cacheKey)
         {
             cipher = new ChatCacheCipher(cacheKey);
-            directory = Path.Combine(Application.persistentDataPath, "ChatCache", "v2",
-                Key(endpoint.AbsoluteUri + "\n" + player));
+            directory = AccountDirectory(player, endpoint);
         }
 
-        internal Task Erase() => Enqueue(() =>
+        private static string AccountDirectory(string player, Uri endpoint) =>
+            Path.Combine(Application.persistentDataPath, "ChatCache", "v2", Key(endpoint.AbsoluteUri + "\n" + player));
+
+        internal Task Erase() => EraseDirectory(directory);
+        internal static Task EraseAccount(string player, Uri endpoint) => EraseDirectory(AccountDirectory(player, endpoint));
+
+        private static Task EraseDirectory(string directory) => Enqueue(() =>
         {
             if (Directory.Exists(directory))
                 foreach (var path in Directory.GetFiles(directory, "*.bin*"))

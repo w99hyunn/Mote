@@ -38,7 +38,7 @@ namespace Mote.EditorTools
         internal static string Extension(MobilePackage format) =>
             format == MobilePackage.Apk ? ".apk" : format == MobilePackage.AppBundle ? ".aab" : "";
 
-        internal static string Problem(MobilePackage format, string name, string[] scenes, bool automaticCode)
+        internal static string Problem(MobilePackage format, string name, string[] scenes, bool automaticCode, bool development)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling || BuildPipeline.isBuildingPlayer)
                 return "편집 모드에서 컴파일 또는 빌드가 끝나면 실행할 수 있습니다.";
@@ -57,16 +57,22 @@ namespace Mote.EditorTools
             foreach (string scene in new[] { "Main", "System" })
                 if (!scenes.Any(path => Path.GetFileNameWithoutExtension(path) == scene)) return scene + " 씬을 빌드 목록에 추가하세요.";
             if (format == MobilePackage.Xcode)
-                return string.IsNullOrWhiteSpace(PlayerSettings.iOS.buildNumber) ? "iOS 빌드 번호를 입력하세요." : null;
+            {
+                if (string.IsNullOrWhiteSpace(PlayerSettings.iOS.buildNumber)) return "iOS 빌드 번호를 입력하세요.";
+                return !development && !File.Exists(MobileReleaseChecks.AppleFirebase) ? "iOS 출시용 Firebase 설정이 필요합니다." : null;
+            }
 
             var versions = AndroidBuildVersions.instance;
+            bool release = !development || format == MobilePackage.AppBundle;
+            if (release && !File.Exists(MobileReleaseChecks.AndroidFirebase)) return "Android 출시용 Firebase 설정이 필요합니다.";
             string warning = versions.Warning(format, versions.Proposed(format, automaticCode));
             if (warning != null) return warning;
             if (!PlayerSettings.Android.useCustomKeystore)
-                return format == MobilePackage.AppBundle ? "Google Play 배포용 키스토어를 Player Settings에서 설정하세요." : null;
-            if (!File.Exists(PlayerSettings.Android.keystoreName) || string.IsNullOrWhiteSpace(PlayerSettings.Android.keyaliasName))
-                return "Player Settings에서 Android 키스토어 경로와 키 별칭을 확인하세요.";
-            if (string.IsNullOrEmpty(PlayerSettings.Android.keystorePass) || string.IsNullOrEmpty(PlayerSettings.Android.keyaliasPass))
+                return release ? "Android 출시용 커스텀 키스토어를 사용하세요." : null;
+            if (!MobileReleaseChecks.IsExternal(MobileReleaseChecks.SigningPath) || !File.Exists(MobileReleaseChecks.SigningPath) ||
+                string.IsNullOrWhiteSpace(MobileReleaseChecks.KeyAlias))
+                return "프로젝트 밖의 Android 키스토어 경로와 키 별칭을 확인하세요.";
+            if (string.IsNullOrEmpty(MobileReleaseChecks.StorePassword) || string.IsNullOrEmpty(MobileReleaseChecks.AliasPassword))
                 return "Android 서명 비밀번호를 입력하세요.";
             return null;
         }
@@ -128,7 +134,7 @@ namespace Mote.EditorTools
         internal static BuildReport Run(MobilePackage format, string name, bool development, bool launch, bool automaticCode)
         {
             var scenes = Scenes();
-            string problem = Problem(format, name, scenes, automaticCode);
+            string problem = Problem(format, name, scenes, automaticCode, development);
             if (problem != null) throw new InvalidOperationException(problem);
             if (launch && format != MobilePackage.Apk) throw new InvalidOperationException("기기 실행은 APK에서 지원합니다.");
 #if UNITY_ANDROID
@@ -157,8 +163,19 @@ namespace Mote.EditorTools
             int previous = PlayerSettings.Android.bundleVersionCode;
             int code = versions.Proposed(format, automaticCode);
             bool succeeded = false;
+            string originalStore = PlayerSettings.Android.keystoreName;
+            string originalAlias = PlayerSettings.Android.keyaliasName;
+            string originalStorePassword = PlayerSettings.Android.keystorePass;
+            string originalAliasPassword = PlayerSettings.Android.keyaliasPass;
             try
             {
+                if (PlayerSettings.Android.useCustomKeystore)
+                {
+                    PlayerSettings.Android.keystorePass = MobileReleaseChecks.StorePassword;
+                    PlayerSettings.Android.keyaliasPass = MobileReleaseChecks.AliasPassword;
+                    PlayerSettings.Android.keystoreName = MobileReleaseChecks.SigningPath;
+                    PlayerSettings.Android.keyaliasName = MobileReleaseChecks.KeyAlias;
+                }
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
                 EditorUserBuildSettings.buildAppBundle = format == MobilePackage.AppBundle;
                 if (format == MobilePackage.AppBundle) PlayerSettings.Android.bundleVersionCode = code;
@@ -178,6 +195,10 @@ namespace Mote.EditorTools
                 if (!succeeded && format == MobilePackage.AppBundle) PlayerSettings.Android.bundleVersionCode = previous;
                 EditorUserBuildSettings.buildAppBundle = bundle;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = export;
+                PlayerSettings.Android.keystoreName = originalStore;
+                PlayerSettings.Android.keyaliasName = originalAlias;
+                PlayerSettings.Android.keystorePass = originalStorePassword;
+                PlayerSettings.Android.keyaliasPass = originalAliasPassword;
             }
         }
     }

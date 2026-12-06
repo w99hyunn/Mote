@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4b8bcc18c722afc44be7d6b87da13b70, type: 3}
   m_Name: LevelPlayMediationSettings
   m_EditorClassIdentifier: Unity.LevelPlay::LevelPlayMediationSettings
-  EnableIronsourceSDKInitAPI: 1
+  EnableIronsourceSDKInitAPI: 0
   AndroidAppKey: 2a36cd2d5
   IOSAppKey: 
-  DeclareAD_IDPermission: 1
+  DeclareAD_IDPermission: 0
   EnableAdapterDebug: 0
   EnableIntegrationHelper: 0

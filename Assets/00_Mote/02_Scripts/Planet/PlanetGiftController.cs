@@ -28,7 +28,7 @@ namespace Mote.Planet
             {
                 int slot = FindSlot(choice.siteKind, out bool hasSite);
                 bool available = slot >= 0;
-                choice.detail.text = available ? choice.availableText : hasSite
+                choice.detail.text = available ? MoteLocalization.Get("GiftSiteReady", catalog.NameOf(choice.siteKind)) : hasSite
                     ? MoteLocalization.Get("GiftAlreadyPlaced") : MoteLocalization.Get("GiftSiteMissing", catalog.NameOf(choice.siteKind));
                 if (available && menu.CurrentPlanet.items[slot].kind != choice.siteKind)
                     choice.detail.text = catalog.NameOf(menu.CurrentPlanet.items[slot].kind);

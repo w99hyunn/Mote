@@ -1,6 +1,8 @@
 using System;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Localization;
+using UnityEngine.Localization.Settings;
 #if UNITY_ANDROID
 using UnityEngine.Android;
 using UnityEngine.Scripting;
@@ -15,6 +17,7 @@ namespace Mote.Planet
         internal static int Options => PlayerPrefs.GetInt("Mote.Push.Options", 7) & 63;
         internal static void SetOptions(int options)
         {
+            options &= 63;
             PlayerPrefs.SetInt("Mote.Push.Options", options);
             PlayerPrefs.Save();
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -22,13 +25,15 @@ namespace Mote.Planet
             push.CallStatic("options", AndroidApplication.currentActivity, options);
 #endif
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-            if (owner != null && token != null) writes = Save(generation, token, writes);
+            Focus(true);
 #endif
         }
 
 #if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
-        [Serializable] private class Device { public string token; public int options; }
+        [Serializable] private class Device { public string token, locale; public int options; }
+        private const string RegistrationKey = "Mote.Push.Registration.";
         private static int syncedOptions = -1;
+        private static string syncedLocale;
         private static string owner, token;
         private static int generation;
         private static Task writes = Task.CompletedTask;
@@ -51,51 +56,94 @@ namespace Mote.Planet
         internal static void Login(string player)
         {
             owner = player;
-            token = null;
+            token = PlayerPrefs.GetString(RegistrationKey + player, "");
+            syncedOptions = -1;
+            syncedLocale = null;
             generation++;
             Application.focusChanged -= Focus;
             Application.focusChanged += Focus;
+            LocalizationSettings.SelectedLocaleChanged -= LanguageChanged;
+            LocalizationSettings.SelectedLocaleChanged += LanguageChanged;
 #if UNITY_ANDROID
             using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
             push.CallStatic("account", AndroidApplication.currentActivity, player);
+            push.CallStatic("options", AndroidApplication.currentActivity, Options);
 #endif
             Focus(true);
         }
 
         internal static async Task Logout(bool accountDeleted = false)
         {
+            string player = owner ?? PlanetApi.Player;
             generation++;
             owner = null;
             Application.focusChanged -= Focus;
+            LocalizationSettings.SelectedLocaleChanged -= LanguageChanged;
 #if UNITY_ANDROID
             using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
             push.CallStatic("account", AndroidApplication.currentActivity, "");
+            push.CallStatic("revoke", AndroidApplication.currentActivity);
 #else
             MoteApplePushLogout();
 #endif
             await writes;
             string previous = token;
             token = null;
-            if (accountDeleted || previous == null) return;
-            try { await PlanetApi.Send("social/push/device/remove", "POST", JsonUtility.ToJson(new Device { token = previous })); }
-            catch (Exception e) { Debug.LogWarning("알림 기기 해제 실패: " + e.GetType().Name); }
+            if (player == null) return;
+            previous ??= PlayerPrefs.GetString(RegistrationKey + player, "");
+            if (accountDeleted || string.IsNullOrEmpty(previous) || await Remove(previous))
+            {
+                PlayerPrefs.DeleteKey(RegistrationKey + player);
+                PlayerPrefs.Save();
+            }
         }
 
         private static async Task Save(int version, string next, Task pending)
         {
             await pending;
-            if (version != generation || owner == null || owner != PlanetApi.Player ||
-                string.IsNullOrEmpty(next) || (token == next && syncedOptions == Options)) return;
+            if (version != generation || owner == null || owner != PlanetApi.Player) return;
+            var player = owner;
             try
             {
                 int settings = Options;
-                await PlanetApi.Send("social/push/device", "PUT", JsonUtility.ToJson(new Device { token = next, options = settings }));
+                string locale = LocalizationSettings.SelectedLocale?.Identifier.Code ?? "en";
+                if (string.IsNullOrEmpty(next) || (settings & 1) == 0)
+                {
+                    if (!string.IsNullOrEmpty(token) && await Remove(token) && generation == version)
+                    {
+                        token = null;
+                        PlayerPrefs.DeleteKey(RegistrationKey + player);
+                        PlayerPrefs.Save();
+                    }
+                    return;
+                }
+                if (token == next && syncedOptions == settings && syncedLocale == locale) return;
+                string previous = token;
+                await PlanetApi.Send("social/push/device", "PUT", JsonUtility.ToJson(new Device { token = next, options = settings, locale = locale }));
+                PlayerPrefs.SetString(RegistrationKey + player, next);
+                PlayerPrefs.Save();
                 token = next;
+                if (!string.IsNullOrEmpty(previous) && previous != next) await Remove(previous);
+                if (generation != version) return;
                 syncedOptions = settings;
+                syncedLocale = locale;
                 if (generation == version && Options != settings) await Save(version, next, Task.CompletedTask);
             }
             catch (Exception e) { Debug.LogWarning("알림 기기 등록 실패: " + e.GetType().Name); }
         }
+
+        private static async Task<bool> Remove(string value)
+        {
+            try
+            {
+                await PlanetApi.Send("social/push/device/remove", "POST", JsonUtility.ToJson(new Device { token = value }));
+                return true;
+            }
+            catch (PlanetApi.RequestError e) when (e.Status == 410) { return true; }
+            catch (Exception e) { Debug.LogWarning("알림 기기 해제 실패: " + e.GetType().Name); return false; }
+        }
+
+        private static void LanguageChanged(Locale _) => Focus(true);
 
         private static void Focus(bool focused)
         {
@@ -103,6 +151,12 @@ namespace Mote.Planet
 #if UNITY_ANDROID
             RegisterAndroid(generation);
 #else
+            if ((Options & 1) == 0)
+            {
+                MoteApplePushLogout();
+                writes = Save(generation, "", writes);
+                return;
+            }
             MoteApplePushRegister(generation, ReceiveAppleToken);
 #endif
         }
@@ -122,7 +176,7 @@ namespace Mote.Planet
                 using var push = new AndroidJavaClass("com.openframe.mote.MotePush");
                 push.CallStatic("register", AndroidApplication.currentActivity, callback);
                 var value = await callback.Result.Task;
-                if (string.IsNullOrEmpty(value) || generation != version) return;
+                if (generation != version) return;
                 await (writes = Save(version, value, writes));
             }
             catch (Exception e) { Debug.LogWarning("Android 알림 등록 실패: " + e.GetType().Name); }

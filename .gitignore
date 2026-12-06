@@ -125,3 +125,5 @@ InitTestScene*.unity*
 /Server/.env
 /Server/.env.*
 /Firebase/
+*.keystore
+*.jks

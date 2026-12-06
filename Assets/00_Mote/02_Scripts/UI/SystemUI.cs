@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -27,10 +28,25 @@ namespace Mote.UI
         [SerializeField] private TMP_InputField handleField;
         [SerializeField] private TMP_Text handleHint;
         [SerializeField] private Button handleSave, handleCancel;
-        private Func<string,System.Threading.Tasks.Task> saveHandle;
+        private Func<string,Task> saveHandle;
         private string originalHandle;
         private bool savingHandle;
         private static string HandleHint => MoteLocalization.Get("HandleRules");
+
+        [Serializable]
+        private struct ReportReason
+        {
+            public string code;
+            public Toggle choice;
+        }
+
+        [SerializeField] private UiPanelReveal reportDialog;
+        [SerializeField] private ToggleGroup reportReasons;
+        [SerializeField] private ReportReason[] reportChoices;
+        [SerializeField] private TMP_Text reportTitle, reportFeedback;
+        [SerializeField] private Button reportSubmit, reportCancel;
+        private Func<string,Task> sendReport;
+        private bool sendingReport;
 
         private static SystemUI current;
         private static Action<SystemUI> pendingPopup;
@@ -55,6 +71,9 @@ namespace Mote.UI
             current = this;
             handleField.onValueChanged.AddListener(_ => ValidateHandle());
             handleSave.onClick.AddListener(SaveHandle);
+            foreach (var reason in reportChoices)
+                reason.choice.onValueChanged.AddListener(_ => RefreshReportSubmit());
+            reportSubmit.onClick.AddListener(SubmitReport);
             var request = pendingPopup;
             pendingPopup = null;
             request?.Invoke(this);
@@ -84,7 +103,7 @@ namespace Mote.UI
             GameSupport.EnsureLoaded();
         }
 
-        public static void EditHandle(string value, Func<string,System.Threading.Tasks.Task> save) =>
+        public static void EditHandle(string value, Func<string,Task> save) =>
             Present(ui =>
             {
                 ui.originalHandle=value;
@@ -126,6 +145,54 @@ namespace Mote.UI
                 handleHint.text=e is InvalidOperationException ? e.Message : MoteLocalization.Get("SaveFailed");
             }
             finally { if (this) MobileButton.SetWorking(handleSave, false); }
+        }
+
+        public static void Report(string title, Func<string,Task> submit) =>
+            Present(ui => ui.OpenReport(title, submit));
+
+        private void OpenReport(string title, Func<string,Task> submit)
+        {
+            reportTitle.text = title;
+            reportFeedback.text = string.Empty;
+            sendReport = submit;
+            Open(reportDialog, reportCancel, null);
+            reportReasons.SetAllTogglesOff(false);
+            SetReportBusy(false);
+        }
+
+        private void RefreshReportSubmit() =>
+            reportSubmit.interactable = !sendingReport && reportReasons.AnyTogglesOn();
+
+        private void SetReportBusy(bool busy)
+        {
+            sendingReport = busy;
+            foreach (var reason in reportChoices) reason.choice.interactable = !busy;
+            reportCancel.interactable = !busy;
+            MobileButton.SetWorking(reportSubmit, busy);
+            RefreshReportSubmit();
+        }
+
+        private async void SubmitReport()
+        {
+            if (visible != reportDialog || visible.IsLeaving || !reportSubmit.interactable) return;
+            var choice = reportReasons.GetFirstActiveToggle();
+            var selected = Array.Find(reportChoices, reason => reason.choice == choice);
+            if (selected.code == null) return;
+            int token = revision;
+            reportFeedback.text = string.Empty;
+            SetReportBusy(true);
+            try { await sendReport(selected.code); }
+            catch (Exception)
+            {
+                if (!this || revision != token) return;
+                SetReportBusy(false);
+                reportFeedback.text = MoteLocalization.Get("ReportSubmitFailed");
+                return;
+            }
+            if (!this || revision != token) return;
+            SetReportBusy(false);
+            sendReport = null;
+            OpenNotice(reportTitle.text, MoteLocalization.Get("ReportSubmitted"));
         }
 
         public static void ShowLanguage() => Present(ui => ui.Open(ui.language, ui.languageButton, null));
@@ -266,7 +333,7 @@ namespace Mote.UI
 
         public async void ClosePopup()
         {
-            if (!visible || visible.IsLeaving || visible==handleDialog && savingHandle) return;
+            if (!visible || visible.IsLeaving || visible==handleDialog && savingHandle || visible==reportDialog && sendingReport) return;
             int closing = ++revision;
             confirmed = null;
             await visible.HideAsync();
@@ -287,6 +354,7 @@ namespace Mote.UI
             visible.gameObject.SetActive(false);
             visible = null;
             saveHandle=null;
+            sendReport=null;
             confirmed = null;
             closedFrame = Time.frameCount;
             if (EventSystem.current) EventSystem.current.SetSelectedGameObject(previousSelection ? previousSelection : null);

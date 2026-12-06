@@ -16,7 +16,8 @@ MonoBehaviour:
     m_Code: en
   m_SharedData: {fileID: 11400000, guid: d235bef2448644f4db7e6784801155cb, type: 2}
   m_Metadata:
-    m_Items: []
+    m_Items:
+    - rid: 6208645443369828429
   m_TableData:
   - m_Id: 2085310464
     m_Localized: Language
@@ -1372,6 +1373,145 @@ MonoBehaviour:
     m_Localized: Stargazing Telescope
     m_Metadata:
       m_Items: []
+  - m_Id: 385098323808256
+    m_Localized: Blocked players
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362688
+    m_Localized: "You haven\u2019t blocked any players."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362689
+    m_Localized: Block player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362690
+    m_Localized: Unblock player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362691
+    m_Localized: "Block @{0}? You won\u2019t be able to exchange messages, gifts, or guestbook entries."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362692
+    m_Localized: Unblock @{0}?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362693
+    m_Localized: Report player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362694
+    m_Localized: Report content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362695
+    m_Localized: Select a reason for reporting.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362696
+    m_Localized: Your report was submitted.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362697
+    m_Localized: Remove friend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362698
+    m_Localized: Too many requests. Please try again shortly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362699
+    m_Localized: "You can\u2019t interact with this player right now."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362700
+    m_Localized: You can place up to {0} decorations.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362701
+    m_Localized: The planet changed elsewhere. Your edits were merged into the latest layout. Review it and save again.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098357362702
+    m_Localized: Older entries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556992
+    m_Localized: Newer entries
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556993
+    m_Localized: You can leave a gift at {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556994
+    m_Localized: Ad privacy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556995
+    m_Localized: To show ads, Unity LevelPlay and its ad partners may process device and ad usage data. Allow ads? You can turn this off any time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556996
+    m_Localized: Withdraw your permission to show ads?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556997
+    m_Localized: Allow ads
+    m_Metadata:
+      m_Items: []
+  - m_Id: 385098361556998
+    m_Localized: Withdraw permission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 395631877902336
+    m_Localized: Manage player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 395631919845376
+    m_Localized: Remove @{0} from your friends?
+    m_Metadata:
+      m_Items:
+      - rid: 6208645443369828429
+  - m_Id: 399356730232832
+    m_Localized: Harassment or abuse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981568
+    m_Localized: Hate or discrimination
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981569
+    m_Localized: Inappropriate content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981570
+    m_Localized: Spam or advertising
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981571
+    m_Localized: Exposure of personal information
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981572
+    m_Localized: Other
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981573
+    m_Localized: Submit report
+    m_Metadata:
+      m_Items: []
+  - m_Id: 399356767981574
+    m_Localized: Could not submit the report.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
-    RefIds: []
+    RefIds:
+    - rid: 6208645443369828429
+      type: {class: SmartFormatTag, ns: UnityEngine.Localization.Metadata, asm: Unity.Localization}
+      data:
+        m_Entries: 
+        m_SharedEntries:
+        - id: 395631919845376

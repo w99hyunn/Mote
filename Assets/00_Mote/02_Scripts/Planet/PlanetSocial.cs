@@ -18,7 +18,7 @@ namespace Mote.Planet
     [Serializable] internal class HandleChange { public string value; }
     [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, text; public float[] viewpoint; }
     [Serializable] internal class ChatPage { public ChatEntry[] items; }
-    [Serializable] internal class Conversation { public string peer,text; public long seq; }
+    [Serializable] internal class Conversation { public string peer,text; public long seq; public bool invitation; }
     [Serializable] internal class InboxPage { public Conversation[] items; }
     [Serializable] internal class ChatPost { public string id, text; public float[] viewpoint; }
 
@@ -30,7 +30,7 @@ namespace Mote.Planet
         [SerializeField] private TMP_Text title;
         [SerializeField] private TMP_InputField input;
         [SerializeField] private Button primary, sendMessage, back;
-        [SerializeField] private Button myProfile, editProfile, copyHandle;
+        [SerializeField] private Button myProfile, editProfile, copyHandle, blockedPlayers;
         [SerializeField] private GameObject profileCard;
         [SerializeField] private TMP_Text profileHandle, profileStats, profileSky, entryHandle;
         [SerializeField] private Image skyPreview;
@@ -281,6 +281,7 @@ namespace Mote.Planet
             {
                 owner = PlanetApi.Player;
                 model.Profiles.Clear();
+                localBlocks.Clear();
                 requestChanges.Clear();
                 model.NotifiedRequests.Clear();
                 entryRequestsChecked = false;
@@ -306,7 +307,10 @@ namespace Mote.Planet
         private async Task LoadRoster(string player, int revision, bool reconcile)
         {
             await Friends.InitializeAsync();
+            int blocksAtRead = blockRevision;
+            var blocked = await PlanetApi.ReadBlocks();
             if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+            if (blocksAtRead == blockRevision) localBlocks = new HashSet<string>(blocked);
             Listen();
             var confirmed = requestChanges.Where(pair => pair.Value.confirmed).ToArray();
             // InitializeAsync loads the roster and subscribes to relationship changes.
@@ -324,7 +328,7 @@ namespace Mote.Planet
                 if (pendingCount > 0) ShowToast(MoteLocalization.Get("IncomingCount", pendingCount));
             }
             var ids = Friends.Friends.Concat(Friends.IncomingFriendRequests).Concat(Friends.OutgoingFriendRequests)
-                .Select(r => r.Member.Id).Distinct().ToArray();
+                .Select(r => r.Member.Id).Concat(localBlocks).Distinct().ToArray();
             var next = new Dictionary<string,SocialProfile>();
             for (int i = 0; i < ids.Length; i += 200)
             {
@@ -350,7 +354,7 @@ namespace Mote.Planet
             if (friendsReady) RefreshRelationshipsOnNotice();
             var relationship = notice.Relationship;
             if (owner != PlanetApi.Player || owner == null || relationship.Type != RelationshipType.FriendRequest ||
-                relationship.Member.Role != MemberRole.Source || !model.NotifiedRequests.Add(relationship.Id)) return;
+                relationship.Member.Role != MemberRole.Source || localBlocks.Contains(relationship.Member.Id) || !model.NotifiedRequests.Add(relationship.Id)) return;
             ShowToast(model.Profiles.TryGetValue(relationship.Member.Id, out var profile)
                 ? MoteLocalization.Get("RequestFrom", profile.handle) : MoteLocalization.Get("NewRequest"));
         }
@@ -385,9 +389,11 @@ namespace Mote.Planet
         private long before, newest=-1;
         private int chatRead;
         private IFriendsService Friends => FriendsService.Instance;
+        private HashSet<string> localBlocks = new();
+        private int blockRevision;
         private IEnumerable<string> AvailableFriends() =>
             Friends.Friends.Select(relation => relation.Member.Id)
-                .Except(Friends.Blocks.Select(relation => relation.Member.Id));
+                .Except(Friends.Blocks.Select(relation => relation.Member.Id)).Except(localBlocks);
 
         private void Awake()
         {
@@ -409,16 +415,24 @@ namespace Mote.Planet
             input.onValueChanged.AddListener(_ => {
                 if (view == "chat") sendMessage.interactable = !string.IsNullOrWhiteSpace(input.text);
             });
-            back.onClick.AddListener(() => Navigate(() => {
-                if ((view == "person" || view == "profile" || view == "chat") && model.SearchResults != null) ShowSearchResults();
-                else Open(inbox);
-            }, true));
+            back.onClick.AddListener(() => Navigate(GoBack, true));
             myProfile.onClick.AddListener(() => Navigate(ShowProfile));
+            blockedPlayers.onClick.AddListener(() => Navigate(ShowBlocks));
+            presentation.BindPersonOptions(RemoveCurrentFriend, () => ConfirmBlock(peer, true),
+                () => ConfirmReport(peer.playerId, "player", 0));
             editProfile.onClick.AddListener(EditHandle);
             copyHandle.onClick.AddListener(() => {
                 GUIUtility.systemCopyBuffer = "@" + me.handle;
                 SetStatus(MoteLocalization.Get("CopiedHandle"));
             });
+        }
+
+        private void GoBack()
+        {
+            if (view == "blocks") ShowProfile();
+            else if (view == "personOptions") Person(peer);
+            else if ((view == "person" || view == "profile" || view == "chat") && model.SearchResults != null) ShowSearchResults();
+            else Open(inbox);
         }
 
         private void OnDisable()
@@ -483,7 +497,7 @@ namespace Mote.Planet
             float now = Time.unscaledTime;
             if (view == "chat" && before == 0 && ((chatDirty && connectionFailures == 0) || now >= refreshAt))
                 RefreshChat(version);
-            bool socialView = view == "list" || view == "profile" || view == "person" ||
+            bool socialView = view == "list" || view == "profile" || view == "person" || view == "personOptions" || view == "blocks" ||
                 view == "search" && requestChanges.Values.Any(change => change.confirmed);
             if (socialView && syncingView != version && (now >= nextSync || connectionFailures == 0 && (listChanged || view == "list" && inbox && inboxDirty)))
                 SyncView(version);
@@ -498,7 +512,7 @@ namespace Mote.Planet
             connectionFailures=0;
             connectionNotice.SetActive(false);
             view=page;
-            presentation.LayoutPage(page == "chat", page == "profile");
+            presentation.LayoutPage(page == "chat", page == "profile", page == "personOptions");
             bool list = page=="list";
             myProfile.gameObject.SetActive(list && !inbox && PlanetApi.Player!=null);
             entryHandle.text=me==null ? string.Empty : "@"+me.handle;
@@ -590,6 +604,17 @@ namespace Mote.Planet
                     if (Relationship(peer) != shownRelationship) Person(peer);
                     return;
                 }
+                if (view == "personOptions")
+                {
+                    if (localBlocks.Contains(peer.playerId)) Person(peer);
+                    else DrawPersonOptions();
+                    return;
+                }
+                if (view == "blocks")
+                {
+                    DrawBlocks();
+                    return;
+                }
                 if (lastQuery != null) return;
                 DrawList(inbox);
                 if (!inbox || hasInbox && !inboxDirty && Time.unscaledTime - inboxUpdated < ReconcileInterval) return;
@@ -622,7 +647,7 @@ namespace Mote.Planet
                     string badge=incoming.Contains(id)?"    " + MoteLocalization.Get("IncomingRequests"):outgoing.Contains(id)?"    " + MoteLocalization.Get("OutgoingRequests"):"";
                     if(chats && model.Conversations.TryGetValue(id,out var item))
                     {
-                        var preview=item.text.Replace('\n',' ');
+                        var preview = item.invitation ? MoteLocalization.Get("ConstellationInvite") : item.text.Replace('\n',' ');
                         badge="\n"+preview;
                     }
                     rows.Add((id,"@"+p.handle+badge));
@@ -645,7 +670,9 @@ namespace Mote.Planet
                         {
                             model.Conversations.TryGetValue(row.id, out var conversation);
                             var card = presentation.CreateFriendCard();
-                            card.ShowConversation(profile.handle, conversation?.text?.Replace('\n', ' ').Replace('\r', ' '),
+                            string preview = conversation?.invitation == true ? MoteLocalization.Get("ConstellationInvite") :
+                                conversation?.text?.Replace('\n', ' ').Replace('\r', ' ');
+                            card.ShowConversation(profile.handle, preview,
                                 () => Navigate(() => Chat(profile)));
                         }
                         else ShowFriendRow(profile);
@@ -840,7 +867,8 @@ namespace Mote.Planet
         {
             presentation.CreateFriendCard().ShowFriend(profile.handle,
                 () => Navigate(() => Chat(profile)),
-                source => menu.VisitPlayer(profile.playerId, profile.handle, source));
+                source => menu.VisitPlayer(profile.playerId, profile.handle, source),
+                () => Navigate(() => Person(profile)));
         }
 
         private PlanetFriendCard ShowFriendCard(SocialProfile profile, Relation relation, Action inspect)
@@ -866,7 +894,8 @@ namespace Mote.Planet
 
         private IEnumerable<string> DisplayMembers(IEnumerable<string> members, Relation relation) =>
             members.Where(id => !requestChanges.ContainsKey(id))
-                .Concat(requestChanges.Values.Where(change => change.target == relation).Select(change => change.profile.playerId));
+                .Concat(requestChanges.Values.Where(change => change.target == relation).Select(change => change.profile.playerId))
+                .Except(localBlocks);
 
         private Relation Relationship(SocialProfile person)
         {
@@ -882,36 +911,129 @@ namespace Mote.Planet
             if(p.playerId==PlanetApi.Player){ShowProfile();return;}
             peer=p;
             shownRelationship=Relationship(p);
+            DrawPerson(p);
+        }
+
+        private void DrawPerson(SocialProfile p)
+        {
             Screen("person",MoteLocalization.Get("FriendProfile"),null);
-            if (shownRelationship == Relation.Friend)
+            if (localBlocks.Contains(p.playerId))
             {
-                ShowConnectedFriend(p);
+                presentation.ShowBlockedPlayer(presentation.CreateBlockedList(), p.handle, false, () => ConfirmBlock(p, false));
                 return;
             }
             var card = ShowFriendCard(p, shownRelationship, null);
             Action visitPlanet = () => menu.VisitPlayer(p.playerId, p.handle, card.VisitButton);
-            if (shownRelationship == Relation.Outgoing)
+            if (shownRelationship == Relation.Friend)
+            {
+                card.SetActions(MoteLocalization.Get("Chat"), () => Navigate(() => Chat(p)), "", null, visitPlanet);
+            }
+            else if (shownRelationship == Relation.Outgoing)
                 card.SetActions("", null, MoteLocalization.Get("CancelRequest"), () => ChangeRequest(p, Relation.None, () => Friends.DeleteOutgoingFriendRequestAsync(p.playerId)), visitPlanet);
             else
             {
                 bool incoming = shownRelationship == Relation.Incoming;
-                card.SetActions(incoming ? MoteLocalization.Get("Accept") : MoteLocalization.Get("FriendRequest"), () => ChangeRequest(p, incoming ? Relation.Friend : Relation.Outgoing, async () =>
-                {
-                    if (incoming) await Friends.AddFriendAsync(p.playerId);
-                    else
-                    {
-                        await PlanetApi.Send("social/request/" + Uri.EscapeDataString(p.playerId), "POST");
-                    }
-                }),
+                card.SetActions(incoming ? MoteLocalization.Get("Accept") : MoteLocalization.Get("FriendRequest"), () =>
+                    ChangeRequest(p, incoming ? Relation.Friend : Relation.Outgoing,
+                        () => PlanetApi.Send("social/request/" + Uri.EscapeDataString(p.playerId), "POST")),
                     MoteLocalization.Get("Decline"), incoming ? () => ChangeRequest(p, Relation.None, () => Friends.DeleteIncomingFriendRequestAsync(p.playerId)) : (Action)null, visitPlanet);
             }
             card.SetRelationshipActionsEnabled(!requestChanges.ContainsKey(p.playerId));
+            card.ShowProfileOptions(() => Navigate(ShowPersonOptions));
+        }
+
+        private void ShowPersonOptions()
+        {
+            Screen("personOptions", MoteLocalization.Get("PersonOptions"), null);
+            DrawPersonOptions();
+        }
+
+        private void DrawPersonOptions() =>
+            presentation.SetPersonOptions(peer.handle, Relationship(peer) == Relation.Friend &&
+                !requestChanges.ContainsKey(peer.playerId));
+
+        private void RemoveCurrentFriend()
+        {
+            var profile = peer;
+            string action = MoteLocalization.Get("RemoveFriend");
+            Mote.UI.SystemUI.Confirm(action, MoteLocalization.Get("RemoveFriendQuestion", profile.handle), action,
+                () => ChangeRequest(profile, Relation.None, () => Friends.DeleteFriendAsync(profile.playerId)));
+        }
+
+        private void ShowBlocks()
+        {
+            Screen("blocks", MoteLocalization.Get("BlockedPlayers"), null);
+            presentation.ScrollPosition = 1;
+            if (friendsReady && owner != null && owner == PlanetApi.Player) DrawBlocks();
+            SyncView(version);
+        }
+
+        private void DrawBlocks()
+        {
+            var rows = localBlocks.Select(id => (id, label: model.Profiles.TryGetValue(id, out var profile) ? profile.handle : id))
+                .OrderBy(row => row.label, StringComparer.CurrentCulture).ThenBy(row => row.id, StringComparer.Ordinal).ToArray();
+            presentation.SetBlockedEmpty(rows.Length == 0);
+            if (visibleRows.SequenceEqual(rows)) return;
+            presentation.ClearRows();
+            visibleRows.Clear();
+            visibleRows.AddRange(rows);
+            if (rows.Length == 0) return;
+            var list = presentation.CreateBlockedList();
+            for (int i = 0; i < rows.Length; i++)
+            {
+                var row = rows[i];
+                var profile = new SocialProfile { playerId = row.id, handle = row.label };
+                presentation.ShowBlockedPlayer(list, row.label, i < rows.Length - 1, () => ConfirmBlock(profile, false));
+            }
+        }
+
+        private void ConfirmBlock(SocialProfile profile, bool block)
+        {
+            string label = MoteLocalization.Get(block ? "BlockPlayer" : "UnblockPlayer");
+            string prompt = MoteLocalization.Get(block ? "BlockQuestion" : "UnblockQuestion", profile.handle);
+            Mote.UI.SystemUI.Confirm(label, prompt, label, () => Run(async token =>
+            {
+                string player = PlanetApi.Player;
+                await PlanetApi.Send("social/blocks/" + Uri.EscapeDataString(profile.playerId), block ? "PUT" : "DELETE");
+                if (!this || player != PlanetApi.Player || owner != player) return;
+                blockRevision++;
+                if (block)
+                {
+                    localBlocks.Add(profile.playerId);
+                    model.Messages.Remove(profile.playerId);
+                    model.Conversations.Remove(profile.playerId);
+                }
+                else localBlocks.Remove(profile.playerId);
+                listChanged = true;
+                if (!Current(token)) return;
+                if (view == "blocks")
+                {
+                    SetStatus("");
+                    DrawBlocks();
+                }
+                else Person(profile);
+            }));
+        }
+
+        private void ConfirmReport(string subject, string kind, long reference)
+        {
+            string label = MoteLocalization.Get(kind == "player" ? "ReportPlayer" : "ReportContent");
+            Mote.UI.SystemUI.Report(label, reason => PlanetApi.Report(subject, kind, reference, reason));
+        }
+
+        private void ReportMessages(ChatEntry[] messages)
+        {
+            Screen("reports", MoteLocalization.Get("ReportContent"), null);
+            foreach (var message in messages.Where(entry => entry.sender != PlanetApi.Player))
+                presentation.Row(message.viewpoint is { Length: 5 } ? MoteLocalization.Get("ConstellationInvite") : message.text,
+                    () => ConfirmReport(message.sender, "message", message.seq));
         }
 
         private void DrawRequestChanges()
         {
             if (!isActiveAndEnabled) return;
             if (view == "person") Person(peer);
+            else if (view == "personOptions") DrawPersonOptions();
             else if (view == "list" && friendsReady) DrawList(inbox);
             else if (view == "search")
             {
@@ -986,6 +1108,16 @@ namespace Mote.Planet
             chatDirty=false;
             bool succeeded=false;
             try { await Messages(token,newest<0); succeeded=true; }
+            catch (PlanetApi.RequestError e) when (e.Status is 403 or 410)
+            {
+                if (Current(token))
+                {
+                    model.Messages.Remove(peer.playerId);
+                    model.Conversations.Remove(peer.playerId);
+                    Open(true);
+                    SetStatus(e.Message);
+                }
+            }
             catch(Exception) { succeeded=false; }
             finally
             {
@@ -1025,6 +1157,8 @@ namespace Mote.Planet
             var local=before==0 ? model.ChatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
             SetStatus(list.Length==0 && local.Length==0?MoteLocalization.Get("FirstMessage"):"");
             if(list.Length==50)presentation.Row(MoteLocalization.Get("OlderMessages"),()=>{before=list[0].seq;Run(t=>Messages(t,false));});
+            if (list.Any(entry => entry.sender != PlanetApi.Player))
+                presentation.Row(MoteLocalization.Get("ReportContent"), () => Navigate(() => ReportMessages(list)));
             presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat, menu.OpenInvitation);
             if(before!=0)presentation.Row(MoteLocalization.Get("RecentMessages"),()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();

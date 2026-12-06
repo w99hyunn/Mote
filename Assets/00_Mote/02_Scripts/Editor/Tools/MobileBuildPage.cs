@@ -127,15 +127,15 @@ namespace Mote.EditorTools
                 codeWarning.text = conflict ?? "";
                 number.style.display = android ? DisplayStyle.None : DisplayStyle.Flex;
                 AndroidSigningPasswords.Restore();
-                string key = PlayerSettings.Android.keystoreName;
-                keyInfo.text = PlayerSettings.Android.useCustomKeystore ? $"{Path.GetFileName(key)}  /  {PlayerSettings.Android.keyaliasName}" : "디버그 키스토어";
+                string key = MobileReleaseChecks.SigningPath;
+                keyInfo.text = PlayerSettings.Android.useCustomKeystore ? $"{Path.GetFileName(key)}  /  {MobileReleaseChecks.KeyAlias}" : "디버그 키스토어";
                 keyPass.SetEnabled(PlayerSettings.Android.useCustomKeystore);
                 aliasPass.SetEnabled(PlayerSettings.Android.useCustomKeystore);
                 keyPass.SetValueWithoutNotify(PlayerSettings.Android.keystorePass ?? "");
                 aliasPass.SetValueWithoutNotify(PlayerSettings.Android.keyaliasPass ?? "");
                 string id = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.FromBuildTargetGroup(MobileBuild.Group(format)));
                 info.text = $"{id}\n{FileUtil.GetProjectRelativePath(MobileBuild.OutputFolder(format).Replace('\\','/'))}/{name.value}-<날짜·시각>{MobileBuild.Extension(format)}";
-                string problem = MobileBuild.Problem(format, name.value, scenes, automaticCode.value);
+                string problem = MobileBuild.Problem(format, name.value, scenes, automaticCode.value, dev.value);
                 notice.style.display = problem == null || problem == conflict ? DisplayStyle.None : DisplayStyle.Flex;
                 notice.text = problem ?? "";
                 change.style.display = EditorUserBuildSettings.activeBuildTarget == MobileBuild.Target(format) ? DisplayStyle.None : DisplayStyle.Flex;
@@ -180,7 +180,7 @@ namespace Mote.EditorTools
             code.RegisterValueChangedCallback(e => { PlayerSettings.Android.bundleVersionCode = Mathf.Max(1, e.newValue); code.SetValueWithoutNotify(PlayerSettings.Android.bundleVersionCode); Refresh(); });
             number.RegisterValueChangedCallback(e => { PlayerSettings.iOS.buildNumber = e.newValue; Refresh(); });
             name.RegisterValueChangedCallback(e => { EditorPrefs.SetString(Pref + "Name", e.newValue); Refresh(); });
-            dev.RegisterValueChangedCallback(e => EditorPrefs.SetBool(Pref + "Development", e.newValue));
+            dev.RegisterValueChangedCallback(e => { EditorPrefs.SetBool(Pref + "Development", e.newValue); Refresh(); });
             change.clicked += () =>
             {
                 if (!EditorUserBuildSettings.SwitchActiveBuildTargetAsync(MobileBuild.Group(Format()), MobileBuild.Target(Format())))

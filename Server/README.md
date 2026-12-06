@@ -47,7 +47,15 @@ Google Play Console의 **수익 창출 → 제품 → 일회성 제품 → 구�
 
 앱은 상점을 열 때와 열린 동안 10초마다 확인하며, 서버의 상품 상태 캐시는 15초입니다. Play API에서 변경된 상태를 반환하면 서버 재시작이나 앱 업데이트 없이 반영됩니다. 구매 복구와 이미 시작된 결제를 처리할 수 있도록 상품 ID와 지급 대상의 연결은 보존합니다.
 
-서버는 보유 중인 유료 장식이 있을 때 Play Developer API의 Voided Purchases를 15분마다 조회합니다. 환불된 구매의 장식 권한을 회수하고, 같은 장식에 대한 다른 유효 구매가 없으면 행성에서도 제거합니다. Play Billing 서비스 계정에 Voided Purchases API 조회 권한이 필요합니다.
+서버는 구매 처리와 함께 확인 작업을 저장합니다. 클라이언트가 Play 구매를 확인하지 못하면 서버가 소비 또는 확인을 재시도합니다. 대기 중인 구매 토큰은 소셜 키링으로 암호화하며, 확인이나 취소가 확인되면 토큰을 지웁니다. Play 서비스 계정에 상품 조회, 소비, 구매 확인 및 무효화 주문 조회 권한이 필요합니다. Ubuntu에서는 이 서비스 계정의 인증 파일을 `GOOGLE_APPLICATION_CREDENTIALS`에 지정합니다.
+
+서버는 Play 무효화 주문을 15분마다 조회하고 마지막 조회 시각을 DB에 저장합니다. 장식과 광고 제거권의 환불을 처리하며 광고 제거권은 유효한 수량으로 기간을 다시 계산합니다. 기존 광고 제거권에 지급 시각과 수량이 없으면 연속된 만료일 간격을 이용해 추정합니다. Play 조회 범위보다 오래 작업이 중단되면 로그에 경고를 남깁니다. 해당 기간의 주문은 Play Console 기록과 대조해 처리해야 합니다.
+
+## 탈퇴와 신고
+
+탈퇴가 진행되면 해당 계정의 새 데이터 쓰기를 중지하고 로컬 DB를 지웁니다. Unity Friends 또는 Unity Authentication 정리에 실패하면 후속 탈퇴나 로그인 요청에서 외부 정리를 다시 시도합니다. 이미 탈퇴한 계정의 잔존 데이터를 기존 DB에서 정리해야 한다면 백업을 확보하고 새 서버에서 `dotnet Mote.Server.dll --repair-withdrawn-data`를 한 번 실행합니다.
+
+앱 내 신고는 선택한 사유와 함께 `mote.moderation_reports`에 기록합니다. 신고 본문 사본은 암호화하며, 기존 메시지나 방명록을 지워도 검토 기록을 보존합니다. 제한된 운영 셸에서 `dotnet Mote.Server.dll --moderation-list`로 대기 신고와 사유를 확인하고, `--moderation-read <id>`로 신고 내용을 읽습니다. 기존 앱에서 사유 없이 접수한 신고는 `reason: null`로 표시합니다. 신고를 접수하면 대기 목록에 올라갑니다. 검토 결과는 `--moderation-resolve <id> dismissed` 또는 `--moderation-resolve <id> actioned`로 기록합니다. `actioned`는 운영자가 이미 조치했다는 기록입니다. 관련 계정이 탈퇴하면 연결된 신고 기록도 DB에서 삭제됩니다.
 
 ## 소셜 데이터 암호화
 
@@ -78,6 +86,10 @@ dotnet Mote.Server.dll --migrate-social-storage
 Firebase 콘솔에서 Mote에 사용하는 Google Cloud 프로젝트를 선택하고 Android 앱 `com.OpenFrame.Mote`를 등록합니다. 다운로드한 `google-services.json`을 Unity 프로젝트 루트의 `Firebase/`에 넣고 앱을 다시 빌드합니다.
 
 Ubuntu에서는 Firebase Cloud Messaging API를 사용할 수 있는 서비스 계정의 인증 파일을 배포 폴더 밖에 두고 서비스 사용자에게 읽기 권한을 줍니다. Deploy의 환경 변수에 `Firebase__ProjectId`로 Firebase 프로젝트 ID를, `GOOGLE_APPLICATION_CREDENTIALS`로 Ubuntu의 인증 파일 절대 경로를 지정한 뒤 서버를 배포합니다.
+
+Android와 iOS 출시 빌드는 각 플랫폼의 Firebase 클라이언트 설정을 요구합니다. Android App Bundle과 출시 APK를 만들 때는 `Firebase/google-services.json`을, 출시 Xcode 프로젝트를 만들 때는 `Firebase/GoogleService-Info.plist`를 사용합니다. 개발 빌드는 이 파일 없이 실행할 수 있습니다.
+
+Google Play 서명 키스토어는 프로젝트 밖에 보관합니다. Unity의 Mote 빌드 도구는 `MOTE_ANDROID_KEYSTORE_PATH` 또는 Windows 사용자 폴더 `%LOCALAPPDATA%/OpenFrame/Mote/Signing`의 키를 사용합니다. CI에서는 `MOTE_ANDROID_KEY_ALIAS`, `MOTE_ANDROID_KEYSTORE_PASSWORD`, `MOTE_ANDROID_KEY_PASSWORD`를 빌드 환경에 주입할 수 있습니다. Git 이력에 이미 들어간 키는 Play Console에서 역할을 확인하고 교체 여부를 결정합니다.
 
 서로 다른 계정 두 개로 로그인하고 수신 기기에서 알림을 허용합니다. 수신 앱을 홈으로 내린 뒤 다른 계정에서 메시지, 친구 요청 또는 방명록을 보내 알림을 확인합니다. 메시지, 친구 요청, 방명록 알림은 기기마다 개별적으로 켜거나 끌 수 있습니다. 메시지 알림은 기본으로 보낸 사람과 본문 미리보기를 표시합니다. 앱의 설정 → 알림에서 두 항목을 각각 끄고 적용하면 해당 기기의 서버 설정이 동기화됩니다. 방명록 알림에는 본문을 포함하지 않습니다.
 

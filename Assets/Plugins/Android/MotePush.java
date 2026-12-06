@@ -28,10 +28,19 @@ public final class MotePush extends FirebaseMessagingService {
     }
 
     public static void register(Activity activity, TokenResult callback) {
+        if (!activity.getSystemService(NotificationManager.class).areNotificationsEnabled()) {
+            callback.complete("");
+            return;
+        }
         if (FirebaseApp.initializeApp(activity) == null) { callback.complete(""); return; }
         channels(activity);
         FirebaseMessaging.getInstance().getToken().addOnCompleteListener(task ->
             callback.complete(task.isSuccessful() ? task.getResult() : ""));
+    }
+
+    public static void revoke(Activity activity) {
+        if (FirebaseApp.initializeApp(activity) != null)
+            FirebaseMessaging.getInstance().deleteToken();
     }
 
     private static void channels(Context context) {
@@ -57,9 +66,13 @@ public final class MotePush extends FirebaseMessagingService {
         else return;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
                 != PackageManager.PERMISSION_GRANTED) return;
+        String localizedBody = msg.getData().get("body");
+        if (localizedBody != null) body = localizedBody;
         if ("message".equals(kind)) {
-            if ((options & 2) != 0 && msg.getData().containsKey("sender")) title = msg.getData().get("sender");
-            if ((options & 4) != 0 && msg.getData().containsKey("preview")) body = msg.getData().get("preview");
+            String sender = msg.getData().get("sender");
+            String preview = msg.getData().get("preview");
+            if ((options & 2) != 0 && sender != null) title = sender;
+            if ((options & 4) != 0 && preview != null) body = preview;
         }
         channels(this);
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
@@ -68,6 +81,7 @@ public final class MotePush extends FirebaseMessagingService {
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notice = new Notification.Builder(this, kind)
             .setSmallIcon(getResources().getIdentifier("mote_notification_symbol", "drawable", getPackageName())).setContentTitle(title)
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentText(body)
             .setContentIntent(tap).setAutoCancel(true).setOnlyAlertOnce(true).build();
         getSystemService(NotificationManager.class).notify(msg.getData().get("event"), 1, notice);
