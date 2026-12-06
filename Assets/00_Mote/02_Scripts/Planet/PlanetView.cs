@@ -56,6 +56,7 @@ namespace Mote.Planet
         private Transform focusModel;
         private Renderer[] focusMeshes = Array.Empty<Renderer>();
         private Transform pressedDecoration;
+        internal int PressedDecorationIndex => pressedDecoration && pressedDecoration.parent == placedDecorations ? pressedDecoration.GetSiblingIndex() : -1;
         private bool consumedHold;
         public event Func<Vector3, bool, bool> TryGrab;
         public event Action<Vector3> MoveGrab;
@@ -455,7 +456,6 @@ namespace Mote.Planet
             if (decoration)
             {
                 if (TryTapDecoration?.Invoke(decoration.GetSiblingIndex()) == true) return;
-                direction = decoration.localPosition.normalized;
             }
             SurfaceTapped?.Invoke(direction);
         }

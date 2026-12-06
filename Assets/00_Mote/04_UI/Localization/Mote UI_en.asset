@@ -825,7 +825,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2127253668
-    m_Localized: Tap an empty spot to place
+    m_Localized: Tap where you want to place it
     m_Metadata:
       m_Items: []
   - m_Id: 2127253669
@@ -1210,6 +1210,166 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 356932536455168
     m_Localized: First Snow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360303485997056
+    m_Localized: Snow Fir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360304798814208
+    m_Localized: Autumn Maple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360306082271232
+    m_Localized: Weeping Willow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360307332173824
+    m_Localized: Mandarin Tree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360308590465024
+    m_Localized: Bamboo Grove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360309865533440
+    m_Localized: Lavender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360311190933504
+    m_Localized: Sunflowers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360312436641792
+    m_Localized: Tulip Bed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360313783013376
+    m_Localized: Hydrangeas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360314999361536
+    m_Localized: Clover Patch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360316190543872
+    m_Localized: Lotus Blossom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360317419474944
+    m_Localized: Pampas Grass
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360318644211712
+    m_Localized: Agave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360319940251648
+    m_Localized: Pumpkin Vine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360321169182720
+    m_Localized: Strawberry Patch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360322372947968
+    m_Localized: Mushroom Log
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360323698348032
+    m_Localized: Stone Arch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360324977610752
+    m_Localized: Wishing Cairn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360326210736128
+    m_Localized: Ice Crystals
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360327431278592
+    m_Localized: Snowdrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360328777650176
+    m_Localized: Fruit Stand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360330023358464
+    m_Localized: Rope Swing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360331273261056
+    m_Localized: Arched Footbridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360332514775040
+    m_Localized: Fishing Dock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360333743706112
+    m_Localized: Forest Mailbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360334968442880
+    m_Localized: Birdhouse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360336222539776
+    m_Localized: Woodland Book Nook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360337547939840
+    m_Localized: Campfire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360338873339904
+    m_Localized: Tea Set
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360340119048192
+    m_Localized: Garden Windmill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360341385728000
+    m_Localized: Rain Barrel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360342639824896
+    m_Localized: Striped Parasol
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360343877144576
+    m_Localized: Canvas Deck Chair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360345127047168
+    m_Localized: Picnic Blanket
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360346343395328
+    m_Localized: Wooden Handcart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360347551354880
+    m_Localized: Hillside Steps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360348767703040
+    m_Localized: Garden Gate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360349988245504
+    m_Localized: Wooden Sled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360351204593664
+    m_Localized: Igloo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360352395776000
+    m_Localized: Stargazing Telescope
     m_Metadata:
       m_Items: []
   references:

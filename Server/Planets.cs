@@ -93,7 +93,15 @@ internal static class Planets
 
     internal static bool IsFreeDecoration(string kind) => kind is
         "tree" or "flower" or "stone" or "bench" or "tent" or "lamp" or "pond" or "cloud" or "grass" or "butterfly" or "dragonfly" or "cottage" or "cypress" or "planter" or "hammock" or "wildflowers" or
-        "birchpair" or "blueberry" or "toadstools" or "fernfronds" or "cattails" or "picnictable" or "stumpseat" or "vinearbor" or "stonewell" or "trailpost" or "pebblespring";
+        "birchpair" or "blueberry" or "toadstools" or "fernfronds" or "cattails" or "picnictable" or "stumpseat" or "vinearbor" or "stonewell" or "trailpost" or "pebblespring" or
+        "snowfir" or "ambermaple" or "riverwillow" or "mandarintree" or "bamboogrove" or
+        "lavender" or "sunflowers" or "tulipbed" or "hydrangea" or "cloverpatch" or
+        "lotusblossom" or "pampas" or "agave" or "pumpkinvine" or "strawberrybed" or
+        "nurselog" or "rockwindow" or "stonecairn" or "icequartz" or "snowdrops" or
+        "fruitstand" or "ropeswing" or "footbridge" or "fishingdock" or "postbox" or
+        "nestbox" or "booknook" or "campfire" or "teatray" or "gardenmill" or
+        "rainbarrel" or "beachshade" or "deckchair" or "picnicquilt" or "handcart" or
+        "hillsteps" or "gardengate" or "woodsledge" or "snowhut" or "starglass";
 
     private static async Task<IResult> Save(Layout layout, ClaimsPrincipal user, NpgsqlDataSource data, CancellationToken ct)
     {

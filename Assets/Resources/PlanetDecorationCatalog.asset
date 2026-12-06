@@ -626,6 +626,646 @@ MonoBehaviour:
     shelf: 2
     model: {fileID: 8155947770151894529, guid: 7fa8840646ae1b84bbf069dfbf15716e, type: 3}
     gift: {fileID: 8108339604630575318, guid: 2abf218b7f52c5e44abe3b29202e054a, type: 3}
+  - kind: snowfir
+    requiresPurchase: 0
+    displayName: "\uB208 \uB36E\uC778 \uC804\uB098\uBB34"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: snowfir
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: d586d0b87d3fd504d817898f24f79774, type: 3}
+    shelf: 0
+    model: {fileID: 7092658164468770493, guid: a00d2f60c0ac62b4f8a65dc856598ee8, type: 3}
+    gift: {fileID: 0}
+  - kind: ambermaple
+    requiresPurchase: 0
+    displayName: "\uAC00\uC744 \uB2E8\uD48D\uB098\uBB34"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: ambermaple
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: f72ef3a9faee04c469952744754c4c5a, type: 3}
+    shelf: 0
+    model: {fileID: 3583333821354999986, guid: 098a0c70bb1d7124ab101d6c698a20c8, type: 3}
+    gift: {fileID: 0}
+  - kind: riverwillow
+    requiresPurchase: 0
+    displayName: "\uC218\uC591\uBC84\uB4E4"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: riverwillow
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 9ebc67eb94ae8b34fbfdccfc9d5852a1, type: 3}
+    shelf: 0
+    model: {fileID: 154066320144730970, guid: a36fe245d1478e843913229a6de92f62, type: 3}
+    gift: {fileID: 0}
+  - kind: mandarintree
+    requiresPurchase: 0
+    displayName: "\uADE4\uB098\uBB34"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: mandarintree
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: bed2d0213d280a245ad952f42f5ed863, type: 3}
+    shelf: 0
+    model: {fileID: 9086364001365132528, guid: 1bb4a0f389b05fd4e98159e0fc32045c, type: 3}
+    gift: {fileID: 0}
+  - kind: bamboogrove
+    requiresPurchase: 0
+    displayName: "\uB300\uB098\uBB34 \uC232"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: bamboogrove
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 78924f50f48dcbd4cab7a7a8ec31ce12, type: 3}
+    shelf: 0
+    model: {fileID: 1835475371086099212, guid: 5cafb96fe6d2a00469c753c5b54fdcc2, type: 3}
+    gift: {fileID: 0}
+  - kind: lavender
+    requiresPurchase: 0
+    displayName: "\uB77C\uBCA4\uB354"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: lavender
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 7599801a62cbe6a45a60829003a47d38, type: 3}
+    shelf: 0
+    model: {fileID: 1600230928236201274, guid: a2a981d23a4d5034d8f4aa7e922e9672, type: 3}
+    gift: {fileID: 0}
+  - kind: sunflowers
+    requiresPurchase: 0
+    displayName: "\uD574\uBC14\uB77C\uAE30"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: sunflowers
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 609c030b15ef47245b48a0522397a335, type: 3}
+    shelf: 0
+    model: {fileID: 1276462560840450930, guid: 40e53ef1e613f9442927c08992a6bc2a, type: 3}
+    gift: {fileID: 0}
+  - kind: tulipbed
+    requiresPurchase: 0
+    displayName: "\uD2A4\uB9BD \uD654\uB2E8"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: tulipbed
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 4a22239647d585545b8e16ce98f4917f, type: 3}
+    shelf: 0
+    model: {fileID: 2814307948606117271, guid: 67e66f704c50e98488c7a829f6f9056e, type: 3}
+    gift: {fileID: 0}
+  - kind: hydrangea
+    requiresPurchase: 0
+    displayName: "\uC218\uAD6D"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: hydrangea
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 62b2b51012f742449ac29595853c8097, type: 3}
+    shelf: 0
+    model: {fileID: 8958806984642050418, guid: 05d494b65819a4640bbc2eb862ee6717, type: 3}
+    gift: {fileID: 0}
+  - kind: cloverpatch
+    requiresPurchase: 0
+    displayName: "\uD074\uB85C\uBC84\uBC2D"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: cloverpatch
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: f0f447f8efdd3bd4fa879b618d1e60fa, type: 3}
+    shelf: 0
+    model: {fileID: 2696113607105448097, guid: 58acf702fc529bd4bae06948066be3a1, type: 3}
+    gift: {fileID: 0}
+  - kind: lotusblossom
+    requiresPurchase: 0
+    displayName: "\uC5F0\uAF43"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: lotusblossom
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: dc9cc5d51b94139488c11b6fe2da8579, type: 3}
+    shelf: 0
+    model: {fileID: 4445409621612874723, guid: 8279a92671f38dd44a8c50461e784fef, type: 3}
+    gift: {fileID: 0}
+  - kind: pampas
+    requiresPurchase: 0
+    displayName: "\uD31C\uD30C\uC2A4\uD480"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: pampas
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: c77510b46eb5a7e49b3181bf6959583d, type: 3}
+    shelf: 0
+    model: {fileID: 5946414979683313270, guid: d2522fc573279604189fe19afcdab0a0, type: 3}
+    gift: {fileID: 0}
+  - kind: agave
+    requiresPurchase: 0
+    displayName: "\uC6A9\uC124\uB780"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: agave
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 172036ae2e15c5e4ab21e635466b75c5, type: 3}
+    shelf: 0
+    model: {fileID: 4651083474785816925, guid: 51b730fff7e5fa449ae55696a606de4f, type: 3}
+    gift: {fileID: 0}
+  - kind: pumpkinvine
+    requiresPurchase: 0
+    displayName: "\uD638\uBC15 \uB369\uAD74"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: pumpkinvine
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 05b510cd09bc11b4b9085960692a8bc9, type: 3}
+    shelf: 0
+    model: {fileID: 785835486137982448, guid: 77b463f1c8278be498b04a4a9b2fb6cb, type: 3}
+    gift: {fileID: 0}
+  - kind: strawberrybed
+    requiresPurchase: 0
+    displayName: "\uB538\uAE30\uBC2D"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: strawberrybed
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 6fc15bed83ad28144a0eaffc2893721c, type: 3}
+    shelf: 0
+    model: {fileID: 1078458003537642084, guid: 49fcf95e99a3bbe469b5d48a74e2b95b, type: 3}
+    gift: {fileID: 0}
+  - kind: nurselog
+    requiresPurchase: 0
+    displayName: "\uBC84\uC12F \uD540 \uD1B5\uB098\uBB34"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: nurselog
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: f46c51cbadd93fd41b41f31b1882c574, type: 3}
+    shelf: 0
+    model: {fileID: 1576216747413571955, guid: 07cc2d7a5a5db064fb7167d8cb195a30, type: 3}
+    gift: {fileID: 0}
+  - kind: rockwindow
+    requiresPurchase: 0
+    displayName: "\uBC14\uC704 \uC544\uCE58"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: rockwindow
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 0c5e4a1c175128043bae5597203fc9d4, type: 3}
+    shelf: 0
+    model: {fileID: 8197301006330053309, guid: adda10692d461154ba9a17073dc261dc, type: 3}
+    gift: {fileID: 0}
+  - kind: stonecairn
+    requiresPurchase: 0
+    displayName: "\uC18C\uC6D0 \uB3CC\uD0D1"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: stonecairn
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: a456b05df4c487f49a292674422bb335, type: 3}
+    shelf: 0
+    model: {fileID: 4239482730515159004, guid: 86898de255871ba4bb4561c6bb7bec88, type: 3}
+    gift: {fileID: 0}
+  - kind: icequartz
+    requiresPurchase: 0
+    displayName: "\uC5BC\uC74C \uACB0\uC815"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: icequartz
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 93eceba0d7050c94f9df8a0695108e84, type: 3}
+    shelf: 0
+    model: {fileID: 2638806061925050615, guid: 38720aab31712c2499d837eccbbf38bd, type: 3}
+    gift: {fileID: 0}
+  - kind: snowdrops
+    requiresPurchase: 0
+    displayName: "\uC124\uAC15\uD654"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: snowdrops
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 7541b747f23868c4b8003ece2d497d3e, type: 3}
+    shelf: 0
+    model: {fileID: 8455194923414238855, guid: cd0c0ce40e046c14fa75bd418ed6abbf, type: 3}
+    gift: {fileID: 0}
+  - kind: fruitstand
+    requiresPurchase: 0
+    displayName: "\uACFC\uC77C \uAC00\uD310\uB300"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: fruitstand
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 236fba23407642543aa96d9d5b4c8767, type: 3}
+    shelf: 1
+    model: {fileID: 3365795418232462150, guid: 07103d96aa56e104795320a66121974f, type: 3}
+    gift: {fileID: 0}
+  - kind: ropeswing
+    requiresPurchase: 0
+    displayName: "\uB098\uBB34 \uADF8\uB124"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: ropeswing
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 057934b4f30233a4d88d3923630c1471, type: 3}
+    shelf: 1
+    model: {fileID: 7209478044663158697, guid: e48c3733cc4ae644180ae05a74f0ca88, type: 3}
+    gift: {fileID: 0}
+  - kind: footbridge
+    requiresPurchase: 0
+    displayName: "\uC544\uCE58 \uB098\uBB34\uB2E4\uB9AC"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: footbridge
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 82e335a41e9cc0843a891be80e04ab0c, type: 3}
+    shelf: 1
+    model: {fileID: 7182883772523267198, guid: 1fb1aecc6e3889e44aaf4e185da79b3e, type: 3}
+    gift: {fileID: 0}
+  - kind: fishingdock
+    requiresPurchase: 0
+    displayName: "\uB09A\uC2DC \uC794\uAD50"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: fishingdock
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 48903f5e025d8ed4ebadb25ceb296425, type: 3}
+    shelf: 1
+    model: {fileID: 2220811764177302278, guid: 7efca90f25c7a0b43ba3a6d06dc99286, type: 3}
+    gift: {fileID: 0}
+  - kind: postbox
+    requiresPurchase: 0
+    displayName: "\uC232\uC18D \uC6B0\uD3B8\uD568"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: postbox
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: a80760e7dc1b31b4aab16ffa428f4292, type: 3}
+    shelf: 1
+    model: {fileID: 7072807582224823446, guid: 3496a3f7388bf8d47839f18878e0209d, type: 3}
+    gift: {fileID: 0}
+  - kind: nestbox
+    requiresPurchase: 0
+    displayName: "\uC791\uC740 \uC0C8\uC9D1"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: nestbox
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 4e747ca3540028840becd36788ca58a3, type: 3}
+    shelf: 1
+    model: {fileID: 3994404401976771171, guid: 7aa330254a6ed3d4f85a13053ac30d95, type: 3}
+    gift: {fileID: 0}
+  - kind: booknook
+    requiresPurchase: 0
+    displayName: "\uC232\uC18D \uCC45\uBC29"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: booknook
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: f75c92ed9a8440743b311e3d23ca9703, type: 3}
+    shelf: 1
+    model: {fileID: 8069847209460448919, guid: c21413d66f5ada54688524a7802f8eb6, type: 3}
+    gift: {fileID: 0}
+  - kind: campfire
+    requiresPurchase: 0
+    displayName: "\uBAA8\uB2E5\uBD88"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: campfire
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 9beb35d5c612ee341bd63f00e3e1cd43, type: 3}
+    shelf: 1
+    model: {fileID: 3529972640043681071, guid: 132eab23b6a1a7349bb5674da10dd86b, type: 3}
+    gift: {fileID: 0}
+  - kind: teatray
+    requiresPurchase: 0
+    displayName: "\uCC28 \uD55C \uC0C1"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: teatray
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 7bfc297274f1202469c81979b101bcaa, type: 3}
+    shelf: 1
+    model: {fileID: 7101650361835738541, guid: 629de572e7e626342b23e38b2b03b9b4, type: 3}
+    gift: {fileID: 0}
+  - kind: gardenmill
+    requiresPurchase: 0
+    displayName: "\uC791\uC740 \uD48D\uCC28"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: gardenmill
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: ebe80c1e8120f454d8702a5653639678, type: 3}
+    shelf: 1
+    model: {fileID: 6925704260194692314, guid: a868fa3a350799c4ca5495e43c9c5467, type: 3}
+    gift: {fileID: 0}
+  - kind: rainbarrel
+    requiresPurchase: 0
+    displayName: "\uBE57\uBB3C\uD1B5"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: rainbarrel
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: b50110e9d78a7734da3f8f22fbbeeade, type: 3}
+    shelf: 1
+    model: {fileID: 361280828017595447, guid: 7b1dbf0f16e12eb4cb93662c16569140, type: 3}
+    gift: {fileID: 0}
+  - kind: beachshade
+    requiresPurchase: 0
+    displayName: "\uC904\uBB34\uB2AC \uD30C\uB77C\uC194"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: beachshade
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: e67bcb8d9e48b784dac84fb033907b2a, type: 3}
+    shelf: 1
+    model: {fileID: 262855094895669439, guid: d8dd81fe1b59267409f18efb0516fa24, type: 3}
+    gift: {fileID: 0}
+  - kind: deckchair
+    requiresPurchase: 0
+    displayName: "\uC811\uC774\uC2DD \uC758\uC790"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: deckchair
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: e6e49a9cfebbbf64db8c55c4b8861688, type: 3}
+    shelf: 1
+    model: {fileID: 5712203218895865283, guid: eebeb28c450173946bce19e69cb1ec3e, type: 3}
+    gift: {fileID: 0}
+  - kind: picnicquilt
+    requiresPurchase: 0
+    displayName: "\uC18C\uD48D \uB3D7\uC790\uB9AC"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: picnicquilt
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 5dd913dbcb7100b46bd3beef3b8a7a51, type: 3}
+    shelf: 1
+    model: {fileID: 402336144846054076, guid: b909c3a4e6eb198488feb854d60d2e28, type: 3}
+    gift: {fileID: 0}
+  - kind: handcart
+    requiresPurchase: 0
+    displayName: "\uB098\uBB34 \uC190\uC218\uB808"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: handcart
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: f2d5bafc858f6e440a2fab28b75e1ad6, type: 3}
+    shelf: 1
+    model: {fileID: 3816091293519133013, guid: db041ee3807d72141b9477e0aab14869, type: 3}
+    gift: {fileID: 0}
+  - kind: hillsteps
+    requiresPurchase: 0
+    displayName: "\uC5B8\uB355 \uACC4\uB2E8"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: hillsteps
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: e5c087938654f284f8724bac25e267bc, type: 3}
+    shelf: 1
+    model: {fileID: 5826949648048603109, guid: 3113067eb82ed92439895780b9d6cdc7, type: 3}
+    gift: {fileID: 0}
+  - kind: gardengate
+    requiresPurchase: 0
+    displayName: "\uC815\uC6D0 \uCABD\uBB38"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: gardengate
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 28c628db4d7725348b8e914b88b7b177, type: 3}
+    shelf: 1
+    model: {fileID: 3080397807250498952, guid: b3af80a96a813784998a9e3e9588c3c1, type: 3}
+    gift: {fileID: 0}
+  - kind: woodsledge
+    requiresPurchase: 0
+    displayName: "\uB098\uBB34 \uC370\uB9E4"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: woodsledge
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 117c1a88bd8d34f46955397cc2bb04eb, type: 3}
+    shelf: 1
+    model: {fileID: 659103559167499986, guid: cf8db9ff27c605e429b30a3071885441, type: 3}
+    gift: {fileID: 0}
+  - kind: snowhut
+    requiresPurchase: 0
+    displayName: "\uC774\uAE00\uB8E8"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: snowhut
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: 19c0636aa3034eb43a98d2eb34e74171, type: 3}
+    shelf: 1
+    model: {fileID: 735289820186310434, guid: 6d5c083bba06d4247af1ab8af2158941, type: 3}
+    gift: {fileID: 0}
+  - kind: starglass
+    requiresPurchase: 0
+    displayName: "\uBCC4\uBCF4\uAE30 \uB9DD\uC6D0\uACBD"
+    localizedName:
+      m_TableReference:
+        m_TableCollectionName: Mote UI
+      m_TableEntryReference:
+        m_KeyId: 0
+        m_Key: starglass
+      m_FallbackState: 0
+      m_WaitForCompletion: 0
+      m_LocalVariables: []
+    preview: {fileID: 21300000, guid: c6d0bdd10f49d2c4b81ebe8d6459a9b7, type: 3}
+    shelf: 1
+    model: {fileID: 4323922895312596042, guid: 57ed5c245f5f9f3458a94cc5f2671a65, type: 3}
+    gift: {fileID: 0}
   references:
     version: 2
     RefIds: []

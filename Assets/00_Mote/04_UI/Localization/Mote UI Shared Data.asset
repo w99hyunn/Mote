@@ -1207,6 +1207,166 @@ MonoBehaviour:
     m_Key: FirstSnow
     m_Metadata:
       m_Items: []
+  - m_Id: 360303485997056
+    m_Key: snowfir
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360304798814208
+    m_Key: ambermaple
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360306082271232
+    m_Key: riverwillow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360307332173824
+    m_Key: mandarintree
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360308590465024
+    m_Key: bamboogrove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360309865533440
+    m_Key: lavender
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360311190933504
+    m_Key: sunflowers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360312436641792
+    m_Key: tulipbed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360313783013376
+    m_Key: hydrangea
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360314999361536
+    m_Key: cloverpatch
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360316190543872
+    m_Key: lotusblossom
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360317419474944
+    m_Key: pampas
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360318644211712
+    m_Key: agave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360319940251648
+    m_Key: pumpkinvine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360321169182720
+    m_Key: strawberrybed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360322372947968
+    m_Key: nurselog
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360323698348032
+    m_Key: rockwindow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360324977610752
+    m_Key: stonecairn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360326210736128
+    m_Key: icequartz
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360327431278592
+    m_Key: snowdrops
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360328777650176
+    m_Key: fruitstand
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360330023358464
+    m_Key: ropeswing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360331273261056
+    m_Key: footbridge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360332514775040
+    m_Key: fishingdock
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360333743706112
+    m_Key: postbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360334968442880
+    m_Key: nestbox
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360336222539776
+    m_Key: booknook
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360337547939840
+    m_Key: campfire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360338873339904
+    m_Key: teatray
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360340119048192
+    m_Key: gardenmill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360341385728000
+    m_Key: rainbarrel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360342639824896
+    m_Key: beachshade
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360343877144576
+    m_Key: deckchair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360345127047168
+    m_Key: picnicquilt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360346343395328
+    m_Key: handcart
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360347551354880
+    m_Key: hillsteps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360348767703040
+    m_Key: gardengate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360349988245504
+    m_Key: woodsledge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360351204593664
+    m_Key: snowhut
+    m_Metadata:
+      m_Items: []
+  - m_Id: 360352395776000
+    m_Key: starglass
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -71,7 +71,8 @@ namespace Mote.Planet
             if (busy || Visiting || menu.IsTraveling || menu.UtilitiesOpen) return false;
             bool fromHome = held && !menu.HasPanel;
             if (!fromHome && (!Editing || !menu.IsPlacementOpen || tool < 0)) return false;
-            int index = NearestDecoration(direction);
+            int index = globe.PressedDecorationIndex;
+            if (index < 0) index = NearestDecoration(direction);
             if (index < 0) return false;
             if (held)
             {
@@ -98,11 +99,6 @@ namespace Mote.Planet
             if (grabbed < 0) return;
             int index = grabbed;
             var n = view.DirectionAt(index);
-            if (commit)
-            {
-                for (int i = 0; i < model.Items.Count; i++)
-                    if (i != index && Vector3.Angle(model.Items[i].Direction, n) < 9f) commit = false;
-            }
             if (commit)
             {
                 RememberEdit(index);
@@ -185,21 +181,15 @@ namespace Mote.Planet
         {
             if (busy || SystemUI.PopupCapturesInput) return;
             if (!Editing || !menu.IsPlacementOpen) return;
-            int near = NearestDecoration(n);
             if (tool < 0)
             {
+                int near = globe.PressedDecorationIndex;
+                if (near < 0) near = NearestDecoration(n);
                 if (near < 0) return;
                 RemoveDecoration(near);
             }
             else
             {
-                if (near >= 0)
-                {
-                    lastPlaced = near;
-                    view.ShowPlacementHint(MoteLocalization.Get("DecorationSelected", catalog.NameOf(model.Items[near].kind)));
-                    Buttons();
-                    return;
-                }
                 if (!CanPlace(tool)) return;
                 var item = new PlanetItem { id=System.Guid.NewGuid().ToString(), kind=catalog[tool].kind, x=n.x, y=n.y, z=n.z };
                 RememberEdit(model.Items.Count);
