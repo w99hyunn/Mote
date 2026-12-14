@@ -11,6 +11,7 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
     internal record Device(string Token, int? Options = null, string? Locale = null);
     private record Delivery(byte[] Token, string Locale, string? Handle, string? Sender, Guid? MessageId, byte[]? Message);
     private readonly SemaphoreSlim pending = new(0, 1);
+    private static readonly TimeSpan RecoveryInterval = TimeSpan.FromHours(6);
 
     internal void Wake()
     {
@@ -94,16 +95,25 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         FirebaseMessaging? messaging = null;
         while (!ct.IsCancellationRequested)
         {
+            TimeSpan delay;
             try
             {
                 messaging ??= FirebaseMessaging.GetMessaging(FirebaseApp.DefaultInstance ??
                     FirebaseApp.Create(new AppOptions { ProjectId = project, Credential =
                         await Google.Apis.Auth.OAuth2.GoogleCredential.GetApplicationDefaultAsync(ct) }));
                 if (await Deliver(messaging, ct)) continue;
+                // A leased or failed job may become eligible without a new enqueue.
+                await using var next = db.CreateCommand("SELECT min(due) - now() FROM mote.push_queue");
+                delay = await next.ExecuteScalarAsync(ct) is TimeSpan due && due < RecoveryInterval
+                    ? TimeSpan.FromSeconds(Math.Max(1, due.TotalSeconds))
+                    : RecoveryInterval;
             }
             catch (Exception e) when (!ct.IsCancellationRequested)
-            { log.LogWarning("Push delivery deferred ({ErrorType})", e.GetType().Name); }
-            await pending.WaitAsync(TimeSpan.FromSeconds(30), ct);
+            {
+                log.LogWarning("Push delivery deferred ({ErrorType})", e.GetType().Name);
+                delay = TimeSpan.FromMinutes(2);
+            }
+            await pending.WaitAsync(delay, ct);
         }
     }
 

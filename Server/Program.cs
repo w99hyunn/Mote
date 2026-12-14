@@ -85,7 +85,8 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddSingleton<DevicePush>();
 builder.Services.AddHostedService(services => services.GetRequiredService<DevicePush>());
-builder.Services.AddHostedService<ShopRefunds>();
+builder.Services.AddSingleton<ShopRefunds>();
+builder.Services.AddHostedService(services => services.GetRequiredService<ShopRefunds>());
 builder.Services.AddSingleton<SocialEncryption>();
 builder.Services.AddSingleton(new ShopProducts(builder.Configuration));
 builder.Services.AddSingleton<PlayShopAvailability>();

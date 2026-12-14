@@ -62,6 +62,7 @@ internal static class AdFreeShop
     internal static async Task MapShopAsync(this WebApplication app)
     {
         var db = app.Services.GetRequiredService<NpgsqlDataSource>();
+        var refunds = app.Services.GetRequiredService<ShopRefunds>();
         var products = app.Services.GetRequiredService<ShopProducts>();
         await using var setup = db.CreateCommand("""
             CREATE TABLE IF NOT EXISTS mote.ad_free_passes (
@@ -167,7 +168,7 @@ internal static class AdFreeShop
                         track.Parameters.AddWithValue(receipt);
                         track.Parameters.AddWithValue(legacyId);
                         track.Parameters.AddWithValue(encryption.Seal("purchase", player, productId, legacyId, claim.Token));
-                        await track.ExecuteNonQueryAsync(ct);
+                        if (await track.ExecuteNonQueryAsync(ct) > 0) refunds.Wake();
                     }
                     return Results.Ok(await Access(db, player, ct));
                 }
@@ -258,6 +259,7 @@ internal static class AdFreeShop
                 await RecalculatePasses(connection, transaction, player, ct);
             }
             await transaction.CommitAsync(ct);
+            refunds.Wake();
             return Results.Ok(await Access(db, player, ct));
         });
     }

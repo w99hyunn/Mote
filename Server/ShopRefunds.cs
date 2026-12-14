@@ -5,21 +5,61 @@ using Npgsql;
 internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory clients, SocialEncryption encryption, ILogger<ShopRefunds> logger)
     : BackgroundService
 {
+    private readonly SemaphoreSlim pending = new(0, 1);
+    private static readonly TimeSpan RecoveryInterval = TimeSpan.FromHours(6);
+    private DateTimeOffset? lastChecked;
+    private DateTimeOffset nextCheckpoint;
+
+    internal void Wake()
+    {
+        lock (pending)
+            if (pending.CurrentCount == 0) pending.Release();
+    }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(30));
+        var nextConfirmation = DateTimeOffset.MinValue;
         var nextRefundCheck = DateTimeOffset.MinValue;
-        do
+        bool hasGrants = false;
+        while (!stoppingToken.IsCancellationRequested)
         {
-            try { await ConfirmPurchases(stoppingToken); }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) { logger.LogWarning("Play purchase confirmation deferred ({ErrorType})", error.GetType().Name); }
-            if (DateTimeOffset.UtcNow < nextRefundCheck) continue;
-            nextRefundCheck = DateTimeOffset.UtcNow.AddMinutes(15);
-            try { await Reconcile(stoppingToken); }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
-            catch (Exception error) { logger.LogWarning("Play refund reconciliation failed ({ErrorType})", error.GetType().Name); }
-        } while (await timer.WaitForNextTickAsync(stoppingToken));
+            if (DateTimeOffset.UtcNow >= nextConfirmation)
+            {
+                try
+                {
+                    await ConfirmPurchases(stoppingToken);
+                    await using var schedule = db.CreateCommand("""
+                        SELECT min(confirmation_due) - now(),
+                               EXISTS (SELECT 1 FROM mote.shop_receipts WHERE NOT revoked)
+                        FROM mote.shop_receipts WHERE NOT revoked AND confirmation_token IS NOT NULL
+                        """);
+                    await using var row = await schedule.ExecuteReaderAsync(stoppingToken);
+                    await row.ReadAsync(stoppingToken);
+                    hasGrants = row.GetBoolean(1);
+                    // Recover missed in-process signals even when no jobs are scheduled.
+                    var delay = row.IsDBNull(0) ? RecoveryInterval : row.GetTimeSpan(0);
+                    if (delay > RecoveryInterval) delay = RecoveryInterval;
+                    if (delay < TimeSpan.FromSeconds(1)) delay = TimeSpan.FromSeconds(1);
+                    nextConfirmation = DateTimeOffset.UtcNow + delay;
+                }
+                catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+                {
+                    logger.LogWarning("Play purchase confirmation deferred ({ErrorType})", error.GetType().Name);
+                    nextConfirmation = DateTimeOffset.UtcNow.AddMinutes(2);
+                }
+            }
+            if (hasGrants && DateTimeOffset.UtcNow >= nextRefundCheck)
+            {
+                nextRefundCheck = DateTimeOffset.UtcNow.AddMinutes(15);
+                try { await Reconcile(stoppingToken); }
+                catch (Exception error) when (!stoppingToken.IsCancellationRequested)
+                { logger.LogWarning("Play refund reconciliation failed ({ErrorType})", error.GetType().Name); }
+            }
+            var next = hasGrants && nextRefundCheck < nextConfirmation ? nextRefundCheck : nextConfirmation;
+            var wait = next - DateTimeOffset.UtcNow;
+            if (wait > TimeSpan.Zero && await pending.WaitAsync(wait, stoppingToken))
+                nextConfirmation = DateTimeOffset.MinValue;
+        }
     }
 
     private async Task ConfirmPurchases(CancellationToken ct)
@@ -68,15 +108,16 @@ internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory client
 
     private async Task Reconcile(CancellationToken ct)
     {
-        await using var grants = db.CreateCommand("SELECT EXISTS (SELECT 1 FROM mote.shop_receipts WHERE NOT revoked)");
-        if (await grants.ExecuteScalarAsync(ct) is not true) return;
-
         using var client = clients.CreateClient("PlayBilling");
         var bearer = await AdFreeShop.PlayBearer(ct);
         var checkedAt = DateTimeOffset.UtcNow;
-        await using var cursor = db.CreateCommand("SELECT checked_at FROM mote.shop_refund_state WHERE id");
-        var lastChecked = (DateTime?)await cursor.ExecuteScalarAsync(ct);
-        DateTimeOffset? start = lastChecked is { } previous ? new DateTimeOffset(previous).AddHours(-1) : null;
+        if (lastChecked == null)
+        {
+            await using var cursor = db.CreateCommand("SELECT checked_at FROM mote.shop_refund_state WHERE id");
+            if (await cursor.ExecuteScalarAsync(ct) is DateTime previous)
+                lastChecked = new DateTimeOffset(previous);
+        }
+        DateTimeOffset? start = lastChecked?.AddHours(-1);
         if (start < checkedAt.AddDays(-29)) logger.LogWarning("Play refund cursor exceeds the provider lookback; older orders require reconciliation");
         string? nextPage = null;
         do
@@ -105,12 +146,20 @@ internal sealed class ShopRefunds(NpgsqlDataSource db, IHttpClientFactory client
             nextPage = body.TryGetProperty("tokenPagination", out var pagination) &&
                 pagination.TryGetProperty("nextPageToken", out var next) ? next.GetString() : null;
         } while (!string.IsNullOrEmpty(nextPage));
+        // Replaying from the durable cursor after restart is safe. Revoke is idempotent.
+        if (checkedAt < nextCheckpoint)
+        {
+            lastChecked = checkedAt;
+            return;
+        }
         await using var save = db.CreateCommand("""
             INSERT INTO mote.shop_refund_state(checked_at) VALUES ($1)
             ON CONFLICT(id) DO UPDATE SET checked_at=greatest(mote.shop_refund_state.checked_at,excluded.checked_at)
             """);
         save.Parameters.AddWithValue(checkedAt);
         await save.ExecuteNonQueryAsync(ct);
+        lastChecked = checkedAt;
+        nextCheckpoint = checkedAt + RecoveryInterval;
     }
 
     private async Task Revoke(string receipt, int? quantity, long? time, CancellationToken ct)

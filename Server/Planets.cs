@@ -271,8 +271,10 @@ internal static class Planets
         {
             await using var result = await cmd.ExecuteReaderAsync(ct);
             await result.ReadAsync(ct);
-            if (result.GetBoolean(1)) push.Wake();
-            if (!result.GetBoolean(0)) return Results.Conflict();
+            bool valid = result.GetBoolean(0), queued = result.GetBoolean(1);
+            await result.CloseAsync();
+            if (queued) push.Wake();
+            if (!valid) return Results.Conflict();
         }
         catch (PostgresException e) when (e.SqlState == PostgresErrorCodes.ForeignKeyViolation) { return Results.NotFound(); }
         return Results.NoContent();
