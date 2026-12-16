@@ -9,7 +9,7 @@ namespace Mote.Planet
     public sealed class GuestbookEntry : MonoBehaviour
     {
         [SerializeField] private TMP_Text author, body, visitLabel;
-        [SerializeField] private Button visit, delete, retry, report;
+        [SerializeField] private Button visit, more, retry;
         [SerializeField] private Button placeButton;
         private PlanetNote boundNote;
         private Action<PlanetNote> focusPlace;
@@ -21,12 +21,11 @@ namespace Mote.Planet
         private Action<string, string> openPlanet;
         private Action extraAction;
         private Action<PlanetNote> reportEntry;
-        private Button more;
         private Action<GuestbookEntry> showActions;
         private bool canDelete;
 
         internal RectTransform MenuAnchor => (RectTransform)more.transform;
-        internal TMP_FontAsset MenuFont => author.font;
+        internal long NoteSequence => sequence;
         internal bool CanReport => reportEntry != null;
         internal bool CanDelete => canDelete;
         internal void SelectReport() => reportEntry?.Invoke(boundNote);
@@ -44,6 +43,7 @@ namespace Mote.Planet
             });
             retry.onClick.AddListener(() => resend?.Invoke());
             visit.onClick.AddListener(() => openPlanet?.Invoke(writer, authorHandle));
+            more.onClick.AddListener(() => showActions?.Invoke(this));
         }
 
         internal void Bind(PlanetNote note, string owner, string handle, Action<string, string> open, Action<long> remove, Action retrySend,
@@ -68,66 +68,25 @@ namespace Mote.Planet
             visit.gameObject.SetActive(canVisit);
             reportEntry = sequence > 0 && !mine && !string.IsNullOrEmpty(writer) ? flag : null;
             showActions = showMenu;
-            delete.gameObject.SetActive(false);
-            report.gameObject.SetActive(false);
-            if ((canDelete || CanReport) && !more) CreateMenuButton();
-            if (more) more.gameObject.SetActive(canDelete || CanReport);
+            more.gameObject.SetActive(canDelete || CanReport);
             body.text = note.text;
-        }
-
-        private void CreateMenuButton()
-        {
-            // The existing right-aligned header layout places its last child at the far right.
-            var item = new GameObject("Guestbook options", typeof(RectTransform), typeof(Image),
-                typeof(Button), typeof(LayoutElement));
-            var rect = (RectTransform)item.transform;
-            rect.SetParent(delete.transform.parent, false);
-            rect.sizeDelta = new Vector2(56f, 56f);
-            var layout = item.GetComponent<LayoutElement>();
-            layout.minWidth = layout.preferredWidth = 56f;
-
-            var background = item.GetComponent<Image>();
-            var style = (Image)delete.targetGraphic;
-            background.sprite = style.sprite;
-            background.type = style.type;
-            background.pixelsPerUnitMultiplier = style.pixelsPerUnitMultiplier;
-            background.color = style.color;
-
-            more = item.GetComponent<Button>();
-            more.targetGraphic = background;
-            more.colors = delete.colors;
-            more.onClick.AddListener(() => showActions?.Invoke(this));
-
-            for (int i = -1; i <= 1; i++)
-            {
-                var dot = new GameObject("Dot", typeof(RectTransform), typeof(Image));
-                var dotRect = (RectTransform)dot.transform;
-                dotRect.SetParent(rect, false);
-                dotRect.sizeDelta = new Vector2(6f, 6f);
-                dotRect.anchoredPosition = new Vector2(0f, i * 9f);
-                var ink = dot.GetComponent<Image>();
-                ink.sprite = style.sprite;
-                ink.color = author.color;
-                ink.raycastTarget = false;
-            }
         }
 
         internal void BindAction(string label, Action action)
         {
             boundNote = null;
+            sequence = 0;
             focusPlace = reportEntry = null;
             openPlanet = null;
             requestDelete = null;
             canDelete = false;
             showActions = null;
-            if (more) more.gameObject.SetActive(false);
+            more.gameObject.SetActive(false);
             resend = null;
             extraAction = action;
             author.text = label;
             body.text = string.Empty;
             visit.gameObject.SetActive(false);
-            report.gameObject.SetActive(false);
-            delete.gameObject.SetActive(false);
             retry.gameObject.SetActive(false);
         }
     }
