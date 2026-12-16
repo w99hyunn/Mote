@@ -115,10 +115,17 @@ namespace Mote.Planet
             requestToast.Play();
         }
 
+        private readonly System.Collections.Generic.Dictionary<long, RectTransform> bubbles = new();
+        internal void FocusMessage(long sequence)
+        {
+            if (bubbles.TryGetValue(sequence, out var row) && row) BottomSheetScrollRect.CenterRow(scroll, row);
+        }
+
         internal void RenderChat(ChatEntry[] entries, LocalPost[] pending, string player, Action<LocalPost> resend, Action<string, float[]> openInvitation)
         {
+            bubbles.Clear();
             DateTime? lastDate = null;
-            void AddMessage(string body, string sender, long sentAt, Action retry, float[] viewpoint)
+            void AddMessage(string body, string sender, long sentAt, Action retry, float[] viewpoint, long sequence = 0)
             {
                 bool mine = sender == player;
                 string time = string.Empty;
@@ -134,12 +141,14 @@ namespace Mote.Planet
                     }
                     time = localTime.ToString("HH:mm");
                 }
-                Instantiate(messageBubble, content, false).Bind(body, mine, time, retry,
+                var bubble = Instantiate(messageBubble, content, false);
+                if (sequence > 0) bubbles[sequence] = (RectTransform)bubble.transform;
+                bubble.Bind(body, mine, time, retry,
                     viewpoint is { Length: 5 } ? () => openInvitation(sender, viewpoint) : null);
             }
             foreach (var entry in entries)
                 AddMessage(entry.viewpoint is { Length: 5 } ? MoteLocalization.Get("ConstellationInvite") : entry.text,
-                    entry.sender, entry.sentAt, null, entry.viewpoint);
+                    entry.sender, entry.sentAt, null, entry.viewpoint, entry.seq);
             foreach (var post in pending.OrderBy(post => post.failed))
                 AddMessage(post.text, post.sender, post.sentAt, post.failed ? () => resend(post) : (Action)null, post.viewpoint);
         }

@@ -6,6 +6,18 @@ namespace Mote.UI
 {
     public sealed class BottomSheetScrollRect : ScrollRect
     {
+        internal static void CenterRow(ScrollRect scroll, RectTransform row)
+        {
+            Canvas.ForceUpdateCanvases();
+            var viewport = scroll.viewport ? scroll.viewport : (RectTransform)scroll.transform;
+            float range = scroll.content.rect.height - viewport.rect.height;
+            scroll.StopMovement();
+            if (range <= 0) return;
+            var center = viewport.InverseTransformPoint(row.TransformPoint(row.rect.center));
+            scroll.verticalNormalizedPosition = Mathf.Clamp01(scroll.verticalNormalizedPosition +
+                (center.y - viewport.rect.center.y) / range);
+        }
+
         private BottomSheetGrip sheet;
         private int? sheetPointer;
 

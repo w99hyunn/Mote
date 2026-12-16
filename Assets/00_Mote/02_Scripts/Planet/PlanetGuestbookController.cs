@@ -28,7 +28,9 @@ namespace Mote.Planet
             view.ClearMessage(true);
         }
 
-        public void Open()
+        public void Open() => OpenNotification(0);
+
+        internal void OpenNotification(long sequence)
         {
             if (menu.IsTraveling) return;
             pastNotes = null;
@@ -38,7 +40,7 @@ namespace Mote.Planet
             view.ResetScroll();
             menu.ShowGuestbook();
             var owner=menu.CurrentPlanet.owner ?? PlanetApi.Player;
-            if (!string.IsNullOrEmpty(owner)) RefreshNotes(owner);
+            if (!string.IsNullOrEmpty(owner)) RefreshNotes(owner, sequence);
         }
 
         internal void OpenAt(PlanetItem place, int slot)
@@ -51,7 +53,7 @@ namespace Mote.Planet
             view.ComposeAt(catalog[index], samePlace);
         }
 
-        private async void RefreshNotes(string owner)
+        private async void RefreshNotes(string owner, long sequence = 0)
         {
             int read=++model.ReadVersion;
             string player=PlanetApi.Player;
@@ -63,7 +65,20 @@ namespace Mote.Planet
                 model.Outbox.Reconcile(player,owner,latest.notes.Where(n=>n.author==player).Select(n=>n.id),accepted);
                 if(string.IsNullOrEmpty(menu.CurrentPlanet.owner)) menu.ApplyPlanet(latest);
                 else menu.CurrentPlanet.notes=latest.notes;
-                if(menu.IsGuestbookOpen) DisplayNotes();
+                if (!menu.IsGuestbookOpen) return;
+                DisplayNotes();
+                if (sequence == 0 || pastNotes != null) return;
+                if (latest.notes.Length == 30 && latest.notes.Last().seq > sequence)
+                {
+                    var older = await PlanetApi.ReadNotes(owner, sequence + 1);
+                    if (!this || read != model.ReadVersion || !menu.IsGuestbookOpen || PlanetApi.Player != player ||
+                        menu.CurrentPlanet.owner != owner || pastNotes != null || !older.Any(n => n.seq == sequence)) return;
+                    pastCursors.Push(sequence + 1);
+                    pastNotes = older;
+                    DisplayNotes();
+                }
+                await Awaitable.NextFrameAsync(destroyCancellationToken);
+                if (this && read == model.ReadVersion && menu.IsGuestbookOpen) view.FocusNote(sequence);
             }
             catch(Exception e)
             {

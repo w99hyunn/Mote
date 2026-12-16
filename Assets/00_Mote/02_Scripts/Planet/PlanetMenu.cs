@@ -88,7 +88,44 @@ namespace Mote.Planet
                 _ = social.Warm();
                 await PrepareHome();
             }
-            if (this && isActiveAndEnabled) globe.RevealArrival();
+            if (this && isActiveAndEnabled)
+            {
+                globe.RevealArrival();
+#if (UNITY_ANDROID || UNITY_IOS) && !UNITY_EDITOR
+                StartCoroutine(HandleNotificationTaps());
+#endif
+            }
+        }
+
+        private System.Collections.IEnumerator HandleNotificationTaps()
+        {
+            var pause = new WaitForSecondsRealtime(.5f);
+            while (true)
+            {
+                yield return pause;
+                if (!Application.isFocused || SystemUI.IsSceneTransitionVisible || SystemUI.PopupCapturesInput ||
+                    busy || IsTraveling || IsPlacementOpen || IsPlaceComposerOpen || currentPanel == decorate) continue;
+                var player = PlanetApi.Player;
+                if (player == null) continue;
+                var tap = MobileDevicePush.TakeTap(player);
+                if (tap == null) continue;
+                if (tap.kind == "note")
+                {
+                    if (Visiting)
+                    {
+                        visitController.ReturnHome();
+                        while (busy || IsTraveling) yield return null;
+                        if (Visiting || player != PlanetApi.Player) continue;
+                    }
+                    guestbookController.OpenNotification(tap.Sequence);
+                }
+                else if (tap.kind == "request") OpenFriends();
+                else
+                {
+                    OpenChats();
+                    if (!string.IsNullOrEmpty(tap.peer)) social.OpenNotification(tap.peer, tap.Sequence);
+                }
+            }
         }
 
         private async Task PrepareHome()

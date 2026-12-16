@@ -11,6 +11,31 @@ import androidx.core.view.WindowInsetsCompat;
 import com.unity3d.player.UnityPlayerGameActivity;
 
 public final class MoteGameActivity extends UnityPlayerGameActivity {
+    private static final java.util.concurrent.atomic.AtomicReference<String> pendingTap =
+            new java.util.concurrent.atomic.AtomicReference<>();
+
+    private static void captureTap(android.content.Intent intent) {
+        if (intent == null || intent.getAction() == null ||
+                !intent.getAction().startsWith("com.openframe.mote.PUSH.") ||
+                (intent.getFlags() & android.content.Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        String value = intent.getStringExtra("mote.tap");
+        intent.removeExtra("mote.tap");
+        if (value != null && value.length() < 1024) pendingTap.set(value);
+    }
+
+    @Override protected void onCreate(android.os.Bundle state) {
+        if (state == null) captureTap(getIntent());
+        super.onCreate(state);
+    }
+
+    @Override protected void onNewIntent(android.content.Intent intent) {
+        captureTap(intent);
+        super.onNewIntent(intent);
+    }
+
+    @androidx.annotation.Keep
+    public static String takePushTap() { return pendingTap.getAndSet(null); }
+
     @androidx.annotation.Keep
     public boolean sharePlanetImage(String path, boolean story, String appId) {
         android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(

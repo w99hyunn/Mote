@@ -8,6 +8,61 @@
 
 typedef void (*TokenCallback)(int generation, const char *token);
 
+// Install before the first notification response, including a cold launch.
+@interface MoteNotificationTap : NSObject <UNUserNotificationCenterDelegate>
+@property(nonatomic, weak) id<UNUserNotificationCenterDelegate> previous;
+@end
+
+static MoteNotificationTap *tapListener;
+static NSString *pendingTap;
+
+@implementation MoteNotificationTap
++ (void)load {
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(launch:)
+        name:UIApplicationDidFinishLaunchingNotification object:nil];
+}
++ (void)launch:(NSNotification *)notification {
+    UNUserNotificationCenter *center = UNUserNotificationCenter.currentNotificationCenter;
+    tapListener = [MoteNotificationTap new];
+    tapListener.previous = center.delegate;
+    center.delegate = tapListener;
+}
+- (BOOL)respondsToSelector:(SEL)selector {
+    return [super respondsToSelector:selector] || [self.previous respondsToSelector:selector];
+}
+- (id)forwardingTargetForSelector:(SEL)selector {
+    return [self.previous respondsToSelector:selector] ? self.previous : [super forwardingTargetForSelector:selector];
+}
+- (void)userNotificationCenter:(UNUserNotificationCenter *)center
+        didReceiveNotificationResponse:(UNNotificationResponse *)response
+        withCompletionHandler:(void (^)(void))completion {
+    NSDictionary *info = response.notification.request.content.userInfo;
+    if ([response.actionIdentifier isEqualToString:UNNotificationDefaultActionIdentifier] &&
+        [info[@"player"] isKindOfClass:NSString.class] && [info[@"kind"] isKindOfClass:NSString.class]) {
+        NSMutableDictionary *target = [NSMutableDictionary dictionary];
+        for (NSString *key in @[@"player", @"kind", @"peer", @"seq"])
+            if ([info[key] isKindOfClass:NSString.class]) target[key] = info[key];
+        NSData *data = [NSJSONSerialization dataWithJSONObject:target options:0 error:nil];
+        @synchronized (MoteNotificationTap.class) {
+            pendingTap = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
+        }
+    }
+    id<UNUserNotificationCenterDelegate> previous = self.previous;
+    if ([previous respondsToSelector:_cmd])
+        [previous userNotificationCenter:center didReceiveNotificationResponse:response withCompletionHandler:completion];
+    else completion();
+}
+@end
+
+extern "C" char *MoteAppleTakePushTap() {
+    @synchronized (MoteNotificationTap.class) {
+        if (!pendingTap) return nullptr;
+        char *result = strdup(pendingTap.UTF8String);
+        pendingTap = nil;
+        return result;
+    }
+}
+
 #if MOTE_FIREBASE_PUSH
 static TokenCallback callback;
 static int activeGeneration;

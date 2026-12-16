@@ -77,6 +77,14 @@ public final class MotePush extends FirebaseMessagingService {
         channels(this);
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (launch == null) return;
+        launch.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        launch.setAction("com.openframe.mote.PUSH." + msg.getData().get("event"));
+        org.json.JSONObject target = new org.json.JSONObject();
+        try {
+            for (String key : new String[] {"player", "kind", "peer", "seq"})
+                target.put(key, msg.getData().get(key));
+        } catch (org.json.JSONException ignored) { return; }
+        launch.putExtra("mote.tap", target.toString());
         PendingIntent tap = PendingIntent.getActivity(this, 0, launch,
             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification notice = new Notification.Builder(this, kind)

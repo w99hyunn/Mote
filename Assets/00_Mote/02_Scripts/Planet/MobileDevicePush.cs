@@ -14,6 +14,38 @@ namespace Mote.Planet
 {
     internal static class MobileDevicePush
     {
+        [Serializable] internal sealed class Tap
+        {
+            public string player, kind, peer, seq;
+            internal long Sequence => long.TryParse(seq, out var n) && n > 0 && n < long.MaxValue ? n : 0;
+        }
+
+#if UNITY_IOS && !UNITY_EDITOR
+        [DllImport("__Internal")] private static extern string MoteAppleTakePushTap();
+#endif
+        internal static Tap TakeTap(string player)
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using var activity = new AndroidJavaClass("com.openframe.mote.MoteGameActivity");
+            return ParseTap(activity.CallStatic<string>("takePushTap"), player);
+#elif UNITY_IOS && !UNITY_EDITOR
+            return ParseTap(MoteAppleTakePushTap(), player);
+#else
+            return null;
+#endif
+        }
+
+        internal static Tap ParseTap(string json, string player)
+        {
+            if (string.IsNullOrEmpty(player) || string.IsNullOrEmpty(json) || json.Length > 1024) return null;
+            try
+            {
+                var tap = JsonUtility.FromJson<Tap>(json);
+                return tap?.player == player && tap.kind is "message" or "note" or "request" ? tap : null;
+            }
+            catch (ArgumentException) { return null; }
+        }
+
         internal static int Options => PlayerPrefs.GetInt("Mote.Push.Options", 7) & 63;
         internal static void SetOptions(int options)
         {

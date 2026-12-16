@@ -83,10 +83,17 @@ namespace Mote.Planet
 
         internal void ResetScroll() => noteScroll.verticalNormalizedPosition = 1f;
 
+        private readonly Dictionary<long, RectTransform> noteRows = new();
+        internal void FocusNote(long sequence)
+        {
+            if (noteRows.TryGetValue(sequence, out var row) && row) BottomSheetScrollRect.CenterRow(noteScroll, row);
+        }
+
         internal void Render(PlanetNote[] notes, LocalPost[] pending, string owner,
             Action<string, string> visit, Action<long> delete, Action<LocalPost> retry, Action<PlanetNote> focus,
             PlanetDecorationCatalog catalog, Action<PlanetNote> report, Action older, Action newer)
         {
+            noteRows.Clear();
             bool empty = notes.Length == 0 && older == null && newer == null;
             if (emptySurface) emptySurface.enabled = empty;
             noteList.gameObject.SetActive(empty);
@@ -109,6 +116,7 @@ namespace Mote.Planet
                 var post = i < pending.Length ? pending[i] : null;
                 string place = string.IsNullOrEmpty(notes[i].place.id) ? null : catalog.NameOf(notes[i].place.kind);
                 var card = Card();
+                if (notes[i].seq > 0) noteRows[notes[i].seq] = (RectTransform)card.transform;
                 card.Bind(notes[i], owner, notes[i].authorHandle, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place, report);
                 card.gameObject.SetActive(true);
             }

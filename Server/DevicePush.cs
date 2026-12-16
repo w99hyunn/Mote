@@ -123,7 +123,7 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
             WITH next AS (SELECT id FROM mote.push_queue WHERE due<=now()
                 ORDER BY due,id LIMIT 1 FOR UPDATE SKIP LOCKED)
             UPDATE mote.push_queue q SET due=now()+interval '2 minutes' FROM next WHERE q.id=next.id
-            RETURNING q.id,q.device,q.player,q.kind,q.created
+            RETURNING q.id,q.device,q.player,q.kind,q.created,q.event,q.sender
             """);
         await using var reader = await lease.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return false;
@@ -131,6 +131,8 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         Guid device = reader.GetGuid(1);
         string player = reader.GetString(2), kind = reader.GetString(3);
         DateTime created = reader.GetDateTime(4);
+        string reference = reader.GetString(5);
+        string? peer = reader.IsDBNull(6) ? null : reader.GetString(6);
         await reader.CloseAsync();
         bool invalid = false;
         int mute = kind switch { "message" => 8, "request" => 16, "note" => 32, _ => 0 };
@@ -140,6 +142,13 @@ internal sealed class DevicePush(NpgsqlDataSource db, SocialEncryption cipher,
         {
             string body = Notice(delivery.Locale, kind);
             var data = new Dictionary<string,string> { ["player"]=player, ["kind"]=kind, ["event"]=job.ToString(), ["body"]=body };
+            if (kind == "message" && peer != null)
+            {
+                data["peer"] = peer;
+                data["seq"] = reference;
+            }
+            else if (kind == "note" && reference.StartsWith("note/", StringComparison.Ordinal))
+                data["seq"] = reference[5..];
             string title = "Mote";
             string preview = body;
             if (delivery.Handle is string handle) data["sender"] = title = "@" + handle;

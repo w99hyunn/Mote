@@ -1138,6 +1138,57 @@ namespace Mote.Planet
             }
         }
 
+        internal async void OpenNotification(string sender, long sequence)
+        {
+            int token = version;
+            var account = PlanetApi.Messenger;
+            try
+            {
+                if (!friendsReady || loadingRoster is { IsCompleted: false }) await Roster();
+                if (!Current(token) || account != model || account != PlanetApi.Messenger ||
+                    !AvailableFriends().Contains(sender) || !model.Profiles.TryGetValue(sender, out var profile)) return;
+                peer = profile;
+                before = 0;
+                newest = -1;
+                Screen("chat", "@" + profile.handle, MoteLocalization.Get("Message"));
+                token = version;
+                if (model.Messages.ContainsKey(sender)) DrawLatest(true);
+                pollingVersion = token;
+                chatDirty = false;
+                await Messages(token, true);
+                if (!Current(token) || account != PlanetApi.Messenger || !AvailableFriends().Contains(sender)) return;
+                if (sequence > 0 && model.Messages.TryGetValue(sender, out var entries))
+                {
+                    if (entries.Length == 50 && entries[0].seq > sequence)
+                    {
+                        var older = await ReadChatPage(sender, sequence + 1);
+                        if (!Current(token) || account != PlanetApi.Messenger || !AvailableFriends().Contains(sender)) return;
+                        if (older.Any(e => e.seq == sequence && e.sender == sender))
+                        {
+                            before = sequence + 1;
+                            DrawMessages(older, true, true);
+                        }
+                    }
+                    await Awaitable.NextFrameAsync(destroyCancellationToken);
+                    if (!Current(token)) return;
+                    presentation.FocusMessage(sequence);
+                }
+                refreshAt = Time.unscaledTime + FinishConnection(true);
+            }
+            catch (PlanetApi.RequestError error) when (error.Status is 403 or 410)
+            {
+                if (!Current(token)) return;
+                model.Messages.Remove(sender);
+                model.Conversations.Remove(sender);
+                Open(true);
+            }
+            catch (Exception)
+            {
+                if (Current(token)) refreshAt = Time.unscaledTime + FinishConnection(false);
+            }
+            finally { if (pollingVersion == token) pollingVersion = -1; }
+        }
+
         private void Chat(SocialProfile p)
         {
             peer=p;before=0;newest=-1;
