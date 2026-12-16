@@ -51,6 +51,7 @@ namespace Mote.Planet
         private static bool recoveryPending;
         private static float retryRecoveryAt;
 
+        internal static PlanetSocialModel Messenger { get; private set; }
         internal static void SetLogin(LoginProfile profile)
         {
             if (profile == null || OwnPlanet?.owner != profile.playerId) OwnPlanet = null;
@@ -61,6 +62,9 @@ namespace Mote.Planet
             recoveryPending = false;
             retryRecoveryAt = 0;
             cacheKey = profile?.cacheKey;
+            Messenger?.Disconnect();
+            Messenger = profile == null ? null : new PlanetSocialModel();
+            if (profile != null && !profile.needsHandle) Messenger.Begin(profile.playerId);
             favorites = profile == null ? null : new PlanetFavorites(profile.playerId);
             if (profile != null)
             {
@@ -74,7 +78,7 @@ namespace Mote.Planet
 
         internal static ChatHistoryCache CreateHistoryCache(string player) =>
             player == cachePlayer && Endpoint != null && !string.IsNullOrEmpty(cacheKey)
-                ? new ChatHistoryCache(player, Endpoint, cacheKey) : null;
+                ? Messenger?.History ?? new ChatHistoryCache(player, Endpoint, cacheKey) : null;
 
         internal static Uri Endpoint { get; set; }
         internal static string Player

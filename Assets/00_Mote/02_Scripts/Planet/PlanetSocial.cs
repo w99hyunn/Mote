@@ -16,7 +16,7 @@ namespace Mote.Planet
     [Serializable] internal class ProfilesPage { public SocialProfile[] items; }
     [Serializable] internal class ProfileIds { public string[] playerIds; }
     [Serializable] internal class HandleChange { public string value; }
-    [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, text; public float[] viewpoint; }
+    [Serializable] internal class ChatEntry { public long seq, sentAt; public string id, sender, target, text; public float[] viewpoint; }
     [Serializable] internal class ChatPage { public ChatEntry[] items; }
     [Serializable] internal class Conversation { public string peer,text; public long seq; public bool invitation; }
     [Serializable] internal class InboxPage { public Conversation[] items; }
@@ -26,7 +26,8 @@ namespace Mote.Planet
     {
         [SerializeField] private PlanetMenu menu;
         [SerializeField] private PlanetSocialView presentation;
-        private readonly PlanetSocialModel model = new();
+        private PlanetSocialModel session;
+        private PlanetSocialModel model => session ??= PlanetApi.Messenger ?? new PlanetSocialModel();
         [SerializeField] private TMP_Text title;
         [SerializeField] private TMP_InputField input;
         [SerializeField] private Button primary, sendMessage, back;
@@ -101,11 +102,11 @@ namespace Mote.Planet
         private string preparationPlayer;
         private bool needsSocialReload;
 
-        internal async Task Warm()
+        internal async Task Warm(bool reconcile = false)
         {
             var player = PlanetApi.Player;
             if (player == null) return;
-            var attempt = PrepareSocial(player);
+            var attempt = PrepareSocial(player, reconcile);
             try { await attempt; }
             catch (Exception)
             {
@@ -114,7 +115,7 @@ namespace Mote.Planet
             }
         }
 
-        private Task PrepareSocial(string player)
+        private Task PrepareSocial(string player, bool reconcile = false)
         {
             if (player != preparationPlayer)
             {
@@ -123,7 +124,7 @@ namespace Mote.Planet
                 preparingSocial = null;
             }
             if (preparingSocial == null || preparingSocial.IsCompleted)
-                preparingSocial = LoadSocial(player);
+                preparingSocial = LoadSocial(player, reconcile || needsSocialReload);
             return preparingSocial;
         }
 
@@ -140,11 +141,11 @@ namespace Mote.Planet
             catch (Exception) { /* The next panel opening exposes the existing retry control. */ }
         }
 
-        private async Task LoadSocial(string player)
+        private async Task LoadSocial(string player, bool reconcile)
         {
             try
             {
-                await Roster(needsSocialReload);
+                await Roster(reconcile);
                 if (!this || player != PlanetApi.Player) return;
                 var friends = AvailableFriends().ToHashSet();
                 if (cachedFriends == null || !cachedFriends.SetEquals(friends))
@@ -154,7 +155,7 @@ namespace Mote.Planet
                 }
                 await restoringChats;
                 if (!this || player != PlanetApi.Player) return;
-                if (!needsSocialReload && friends.Count > 0 && friends.All(model.Messages.ContainsKey))
+                if (!reconcile && friends.Count > 0 && friends.All(model.Messages.ContainsKey))
                 {
                     hasInbox = true;
                     RefreshInboxOnNotice();
@@ -187,16 +188,23 @@ namespace Mote.Planet
             try
             {
                 if (cache == null) return;
-                var saved = await cache.ReadFriends(friends.ToArray());
+                await model.ChatOutbox.Restore(cache, owner, friends);
+                if (!this || cache != historyCache || friends != cachedFriends || owner != PlanetApi.Player) return;
+                var preload = model.CachedRooms;
+                model.CachedRooms = null;
+                var saved = await (preload != null && friends.SetEquals(model.CachedPeers)
+                    ? preload : cache.ReadFriends(friends.ToArray()));
                 if (!this || cache != historyCache || friends != cachedFriends || owner != PlanetApi.Player) return;
                 foreach (var pair in saved)
                 {
                     if (model.Messages.ContainsKey(pair.Key)) continue;
+                    model.ChatOutbox.Reconcile(owner, pair.Key, pair.Value.Where(e => e.sender == owner).Select(e => e.id), Array.Empty<LocalPost>());
                     model.Messages[pair.Key] = pair.Value;
                     var last = pair.Value.LastOrDefault();
                     if (last != null && !model.Conversations.ContainsKey(pair.Key))
-                        model.Conversations[pair.Key] = new Conversation { peer = pair.Key, seq = last.seq, text = last.text };
+                        model.Conversations[pair.Key] = new Conversation { peer = pair.Key, seq = last.seq, text = last.text, invitation = last.viewpoint != null };
                 }
+                if (view == "list" && inbox && lastQuery == null) DrawList(true);
             }
             catch (Exception error)
             {
@@ -222,13 +230,19 @@ namespace Mote.Planet
 
         private async Task LoadInbox(string player, int generation)
         {
-            bool current() => this && player != null && PlanetApi.Player == player && refreshVersion == generation;
+            bool current() => this && player != null && PlanetApi.Player == player &&
+                model == PlanetApi.Messenger && refreshVersion == generation;
             while (current())
             {
                 int revision = inboxRevision;
-                var response = await PlanetApi.Send("social/inbox", "GET");
+                var first = model.InitialInbox;
+                model.InitialInbox = null;
+                var preview = first != null && Time.realtimeSinceStartup - model.Started < ReconcileInterval
+                    && model.CachedPeers.SetEquals(AvailableFriends()) ? await first : null;
                 if (!current()) return;
-                var conversations = JsonUtility.FromJson<InboxPage>(response).items;
+                var conversations = preview?.items ??
+                    JsonUtility.FromJson<InboxPage>(await PlanetApi.Send("social/inbox", "GET")).items;
+                if (!current()) return;
                 model.Conversations = conversations.ToDictionary(item => item.peer);
                 var friends = AvailableFriends().ToHashSet();
                 var changed = conversations.Where(item => friends.Contains(item.peer) &&
@@ -238,7 +252,7 @@ namespace Mote.Planet
                     await Task.WhenAll(changed.Skip(i).Take(4).Select(async item =>
                     {
                         var accepted = model.ChatOutbox.Accepted(player, item.peer);
-                        var page = await ReadChatPage(item.peer, long.MaxValue);
+                        var page = await ReadChatPage(item.peer, long.MaxValue, item.seq);
                         if (!current()) return;
                         if (model.Messages.TryGetValue(item.peer, out var newer) &&
                             (newer.LastOrDefault()?.seq ?? 0) > (page.LastOrDefault()?.seq ?? 0)) return;
@@ -255,10 +269,16 @@ namespace Mote.Planet
             }
         }
 
-        private static async Task<ChatEntry[]> ReadChatPage(string id, long beforeSequence)
+        private async Task<ChatEntry[]> ReadChatPage(string id, long beforeSequence, long? expected = null)
         {
-            var response = await PlanetApi.Send("social/chat/" + Uri.EscapeDataString(id) + "?before=" + beforeSequence, "GET");
-            return JsonUtility.FromJson<ChatPage>(response).items;
+            var path = "social/chat/" + Uri.EscapeDataString(id) + "?before=" + beforeSequence;
+            model.Messages.TryGetValue(id, out var cached);
+            long after = cached?.LastOrDefault()?.seq ?? 0;
+            if (beforeSequence != long.MaxValue || (expected.HasValue && expected.Value < after)) after = 0;
+            var response = await PlanetApi.Send(after > 0 ? path + "&after=" + after : path, "GET");
+            var items = JsonUtility.FromJson<ChatPage>(response).items;
+            // Older servers ignore after and return the complete latest page.
+            return after == 0 ? items : PlanetSocialModel.MergePage(cached, items);
         }
 
         private async void RefreshInboxOnNotice()
@@ -277,20 +297,18 @@ namespace Mote.Planet
         private Task Roster(bool reconcile = false)
         {
             if (PlanetApi.Player == null) throw new InvalidOperationException(MoteLocalization.Get("SignInFirst"));
-            if (owner != PlanetApi.Player)
+            if (owner != PlanetApi.Player || model != PlanetApi.Messenger)
             {
+                StopListening();
                 owner = PlanetApi.Player;
-                model.Profiles.Clear();
+                session = PlanetApi.Messenger ?? new PlanetSocialModel();
                 localBlocks.Clear();
                 requestChanges.Clear();
-                model.NotifiedRequests.Clear();
                 entryRequestsChecked = false;
-                model.Conversations.Clear();
-                model.Messages.Clear();
                 friendsReady = hasInbox = false;
                 loadingRoster = loadingInbox = restoringChats = null;
                 cachedFriends = null;
-                historyCache = PlanetApi.CreateHistoryCache(owner);
+                historyCache = model.History ??= PlanetApi.CreateHistoryCache(owner);
                 refreshVersion++;
             }
             if (loadingRoster != null && !loadingRoster.IsCompleted) return loadingRoster;
@@ -306,17 +324,27 @@ namespace Mote.Planet
 
         private async Task LoadRoster(string player, int revision, bool reconcile)
         {
-            await Friends.InitializeAsync();
             int blocksAtRead = blockRevision;
-            var blocked = await PlanetApi.ReadBlocks();
-            if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+            var initial = model.InitialBlocks;
+            model.InitialBlocks = null;
+            var blocked = initial == null ? null : await initial;
+            bool current() => this && PlanetApi.Player == player && revision == refreshVersion && model == PlanetApi.Messenger;
+            if (!current()) return;
+            bool reuse = blocked != null && Time.realtimeSinceStartup - model.Started < ReconcileInterval;
+            if (!reuse)
+            {
+                await Friends.InitializeAsync();
+                if (!current()) return;
+                blocked = await PlanetApi.ReadBlocks();
+            }
+            if (!current()) return;
             if (blocksAtRead == blockRevision) localBlocks = new HashSet<string>(blocked);
             Listen();
             var confirmed = requestChanges.Where(pair => pair.Value.confirmed).ToArray();
             // InitializeAsync loads the roster and subscribes to relationship changes.
             if ((reconcile && friendsReady) || confirmed.Length > 0)
                 await Friends.ForceRelationshipsRefreshAsync();
-            if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+            if (!current()) return;
             foreach (var pair in confirmed)
                 if (requestChanges.TryGetValue(pair.Key, out var change) && change == pair.Value)
                     requestChanges.Remove(pair.Key);
@@ -330,19 +358,38 @@ namespace Mote.Planet
             var ids = Friends.Friends.Concat(Friends.IncomingFriendRequests).Concat(Friends.OutgoingFriendRequests)
                 .Select(r => r.Member.Id).Concat(localBlocks).Distinct().ToArray();
             var next = new Dictionary<string,SocialProfile>();
+            if (reuse)
+            {
+                foreach (var id in ids)
+                    if (model.Profiles.TryGetValue(id, out var cached)) next[id] = cached;
+                ids = ids.Where(id => !next.ContainsKey(id)).ToArray();
+            }
             for (int i = 0; i < ids.Length; i += 200)
             {
                 var profiles = await PlanetApi.LookupProfiles(ids.Skip(i).Take(200).ToArray());
-                if (!this || PlanetApi.Player != player || revision != refreshVersion) return;
+                if (!current()) return;
                 foreach (var profile in profiles)
                     next[profile.playerId] = profile;
             }
             foreach (var change in requestChanges.Values)
                 next[change.profile.playerId] = change.profile;
             model.Profiles = next;
+            if (reuse && model.ProfileRefresh != null && ids.Length == 0)
+                _ = UpdateHandles(model.ProfileRefresh, next);
+            else historyCache?.StoreProfiles(next.Values.ToArray());
+            model.ProfileRefresh = null;
             friendsReady = true;
             rosterUpdated = Time.unscaledTime;
             Listen();
+        }
+        private async Task UpdateHandles(Task<SocialProfile[]> refresh, Dictionary<string, SocialProfile> current)
+        {
+            var profiles = await refresh;
+            if (!this || profiles == null || PlanetApi.Messenger != model || current != model.Profiles) return;
+            foreach (var profile in profiles)
+                if (current.ContainsKey(profile.playerId)) current[profile.playerId] = profile;
+            historyCache?.StoreProfiles(current.Values.ToArray());
+            if (view == "list" && lastQuery == null) DrawList(inbox);
         }
         private int version;
         private bool inbox, pending, friendsReady, listChanged;
@@ -378,7 +425,9 @@ namespace Mote.Planet
         private void Listen()
         {
             if(listening)return;
-            Friends.MessageReceived+=MessageReceived;
+            model.Subscribe(Friends);
+            model.Received += MessageReceived;
+            Application.focusChanged += FocusChanged;
             Friends.RelationshipAdded+=RequestAdded;
             Friends.RelationshipDeleted+=RelationshipRemoved;
             listening=true;
@@ -446,7 +495,8 @@ namespace Mote.Planet
         private void StopListening()
         {
             if(!listening)return;
-            Friends.MessageReceived-=MessageReceived;
+            model.Received -= MessageReceived;
+            Application.focusChanged -= FocusChanged;
             Friends.RelationshipAdded-=RequestAdded;
             Friends.RelationshipDeleted-=RelationshipRemoved;
             listening=false;
@@ -480,9 +530,14 @@ namespace Mote.Planet
             if (!paused) ResumeSync();
         }
 
-        private void OnApplicationFocus(bool focused)
+        private void FocusChanged(bool focused)
         {
-            if (focused) ResumeSync();
+            if (!focused || !this || owner == null || owner != PlanetApi.Player || PlanetApi.Messenger != model) return;
+            ResumeSync();
+            if (!isActiveAndEnabled || view == null)
+            {
+                _ = Warm(reconcile: true);
+            }
         }
 
         private void ResumeSync()
@@ -568,9 +623,7 @@ namespace Mote.Planet
                 Listen();
                 DrawList(chats);
             }
-            if (needsSocialReload && preparationPlayer == PlanetApi.Player)
-                nextSync = Time.unscaledTime + FinishConnection(false);
-            else SyncView(version);
+            SyncView(version);
         }
 
         private float inboxUpdated;
@@ -587,7 +640,9 @@ namespace Mote.Planet
             try
             {
                 bool reconcile = connectionFailures > 0 || Time.unscaledTime - rosterUpdated >= ReconcileInterval;
-                if (needsSocialReload && preparationPlayer == PlanetApi.Player)
+                if (preparingSocial is { IsCompleted: false } && preparationPlayer == PlanetApi.Player)
+                    await preparingSocial;
+                else if (needsSocialReload && preparationPlayer == PlanetApi.Player)
                     await PrepareSocial(preparationPlayer);
                 else if (changed || reconcile || !friendsReady || owner != PlanetApi.Player)
                     await Roster(reconcile);
@@ -792,7 +847,8 @@ namespace Mote.Planet
         {
             var sending=model.ChatOutbox.Send(post,p=>
             {
-                if(p.sender!=PlanetApi.Player)throw new InvalidOperationException();
+                if(!this || p.sender!=PlanetApi.Player || model!=PlanetApi.Messenger || !AvailableFriends().Contains(p.target))
+                    throw new InvalidOperationException();
                 string route = "social/chat/" + Uri.EscapeDataString(p.target);
                 if (p.viewpoint != null) route += "/invitation";
                 return PlanetApi.Send(route, "POST",

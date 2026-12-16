@@ -44,7 +44,12 @@ namespace Mote.Planet
         private static string AccountDirectory(string player, Uri endpoint) =>
             Path.Combine(Application.persistentDataPath, "ChatCache", "v2", Key(endpoint.AbsoluteUri + "\n" + player));
 
-        internal Task Erase() => EraseDirectory(directory);
+        private bool erased;
+        internal Task Erase()
+        {
+            erased = true;
+            return EraseDirectory(directory);
+        }
         internal static Task EraseAccount(string player, Uri endpoint) => EraseDirectory(AccountDirectory(player, endpoint));
 
         private static Task EraseDirectory(string directory) => Enqueue(() =>
@@ -76,6 +81,7 @@ namespace Mote.Planet
             var allowed = friends.ToDictionary(id => Key(id) + ".bin");
             foreach (var path in Directory.GetFiles(directory, "*.bin"))
             {
+                if (Path.GetFileName(path) is "outbox.bin" or "profiles.bin") continue;
                 if (!allowed.TryGetValue(Path.GetFileName(path), out var id))
                 {
                     File.Delete(path);
@@ -95,16 +101,39 @@ namespace Mote.Planet
             return result;
         });
 
-        internal async void Store(string id, ChatEntry[] entries)
+        internal Task<SocialProfile[]> ReadProfiles() => Enqueue(() =>
         {
+            var file = Path.Combine(directory, "profiles.bin");
+            return File.Exists(file)
+                ? JsonUtility.FromJson<ProfilesPage>(cipher.Open("profiles", File.ReadAllBytes(file)))?.items
+                : Array.Empty<SocialProfile>();
+        });
+
+        internal void StoreProfiles(SocialProfile[] profiles) =>
+            _ = Save("profiles", "profiles", new ProfilesPage { items = profiles });
+
+        internal Task<ChatEntry[]> ReadOutbox() => Enqueue(() =>
+        {
+            var file = Path.Combine(directory, "outbox.bin");
+            return File.Exists(file)
+                ? JsonUtility.FromJson<ChatPage>(cipher.Open("outbox", File.ReadAllBytes(file)))?.items
+                : Array.Empty<ChatEntry>();
+        });
+
+        internal void Store(string id, ChatEntry[] entries) => _ = Save(Key(id), id, new ChatPage { items = entries });
+        internal Task StoreOutbox(ChatEntry[] entries) => Save("outbox", "outbox", new ChatPage { items = entries });
+
+        private async Task Save(string name, string id, object data)
+        {
+            if (erased) return;
             try
             {
                 await Enqueue(() =>
                 {
                     Directory.CreateDirectory(directory);
-                    var file = Path.Combine(directory, Key(id) + ".bin");
+                    var file = Path.Combine(directory, name + ".bin");
                     var temp = file + ".tmp";
-                    File.WriteAllBytes(temp, cipher.Seal(id, JsonUtility.ToJson(new ChatPage { items = entries })));
+                    File.WriteAllBytes(temp, cipher.Seal(id, JsonUtility.ToJson(data)));
                     if (File.Exists(file)) File.Replace(temp, file, null);
                     else File.Move(temp, file);
                     return true;

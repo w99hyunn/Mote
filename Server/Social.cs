@@ -252,17 +252,18 @@ internal static class Social
                     text = encryption.Open("messages", reader.GetString(3), reader.GetString(4), reader.GetGuid(5), reader.GetFieldValue<byte[]>(2)) });
             return Results.Ok(new { items });
         });
-        routes.MapGet("/chat/{peer}", async (string peer, long? before, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
+        routes.MapGet("/chat/{peer}", async (string peer, long? before, long? after, HttpContext ctx, IHttpClientFactory http, CancellationToken ct) =>
         {
             var me = ctx.User.FindFirstValue("sub")!;
             if (!ValidPeer(peer, me) || !(await AllowedPeers(db, ctx, http, ct)).Contains(peer)) return Results.Forbid();
             await using var cmd = db.CreateCommand("""
                 SELECT seq,sender,protected_body,message_id, (extract(epoch FROM sent_at)*1000)::bigint,protected_viewpoint FROM mote.messages
                 WHERE least(sender,recipient)=least($1::text,$2::text) AND greatest(sender,recipient)=greatest($1,$2)
-                  AND seq<$3 ORDER BY seq DESC LIMIT 50
+                  AND seq<$3 AND seq>$4 ORDER BY seq DESC LIMIT 50
                 """);
             cmd.Parameters.AddWithValue(me); cmd.Parameters.AddWithValue(peer);
             cmd.Parameters.AddWithValue(before ?? long.MaxValue);
+            cmd.Parameters.AddWithValue(after ?? 0L);
             var items = new List<object>();
             await using var reader = await cmd.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct))

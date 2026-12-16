@@ -84,7 +84,10 @@ namespace Mote.Planet
         private async Task PrepareArrival()
         {
             if (PlanetApi.Player != null)
-                await Task.WhenAll(PrepareHome(), social.Warm());
+            {
+                _ = social.Warm();
+                await PrepareHome();
+            }
             if (this && isActiveAndEnabled) globe.RevealArrival();
         }
 
