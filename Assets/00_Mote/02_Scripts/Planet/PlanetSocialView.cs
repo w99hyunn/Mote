@@ -121,7 +121,8 @@ namespace Mote.Planet
             if (bubbles.TryGetValue(sequence, out var row) && row) BottomSheetScrollRect.CenterRow(scroll, row);
         }
 
-        internal void RenderChat(ChatEntry[] entries, LocalPost[] pending, string player, Action<LocalPost> resend, Action<string, float[]> openInvitation)
+        internal void RenderChat(ChatEntry[] entries, LocalPost[] pending, string player, Action<LocalPost> resend,
+            Action<string, float[]> openInvitation, Action<string, long> report)
         {
             bubbles.Clear();
             DateTime? lastDate = null;
@@ -144,7 +145,8 @@ namespace Mote.Planet
                 var bubble = Instantiate(messageBubble, content, false);
                 if (sequence > 0) bubbles[sequence] = (RectTransform)bubble.transform;
                 bubble.Bind(body, mine, time, retry,
-                    viewpoint is { Length: 5 } ? () => openInvitation(sender, viewpoint) : null);
+                    viewpoint is { Length: 5 } ? () => openInvitation(sender, viewpoint) : null,
+                    !mine && sequence > 0 ? () => report(sender, sequence) : null);
             }
             foreach (var entry in entries)
                 AddMessage(entry.viewpoint is { Length: 5 } ? MoteLocalization.Get("ConstellationInvite") : entry.text,

@@ -1077,14 +1077,6 @@ namespace Mote.Planet
             Mote.UI.SystemUI.Report(label, reason => PlanetApi.Report(subject, kind, reference, reason));
         }
 
-        private void ReportMessages(ChatEntry[] messages)
-        {
-            Screen("reports", MoteLocalization.Get("ReportContent"), null);
-            foreach (var message in messages.Where(entry => entry.sender != PlanetApi.Player))
-                presentation.Row(message.viewpoint is { Length: 5 } ? MoteLocalization.Get("ConstellationInvite") : message.text,
-                    () => ConfirmReport(message.sender, "message", message.seq));
-        }
-
         private void DrawRequestChanges()
         {
             if (!isActiveAndEnabled) return;
@@ -1264,9 +1256,8 @@ namespace Mote.Planet
             var local=before==0 ? model.ChatOutbox.For(PlanetApi.Player,peer.playerId).ToArray() : Array.Empty<LocalPost>();
             SetStatus(list.Length==0 && local.Length==0?MoteLocalization.Get("FirstMessage"):"");
             if(list.Length==50)presentation.Row(MoteLocalization.Get("OlderMessages"),()=>{before=list[0].seq;Run(t=>Messages(t,false));});
-            if (list.Any(entry => entry.sender != PlanetApi.Player))
-                presentation.Row(MoteLocalization.Get("ReportContent"), () => Navigate(() => ReportMessages(list)));
-            presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat, menu.OpenInvitation);
+            presentation.RenderChat(list, local, PlanetApi.Player, SendLocalChat, menu.OpenInvitation,
+                (sender, sequence) => ConfirmReport(sender, "message", sequence));
             if(before!=0)presentation.Row(MoteLocalization.Get("RecentMessages"),()=>{before=0;Run(t=>Messages(t,true));});
             Canvas.ForceUpdateCanvases();
             presentation.ScrollPosition=bottom?0:position;
