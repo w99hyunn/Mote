@@ -152,6 +152,7 @@ namespace Mote.Planet
         {
             if (currentPanel == null) return false;
             if (busy) return true;
+            if (currentPanel == journal && guestbookController.CloseEntryMenu()) return true;
             if (currentPanel == sharePanel && share.TryGoBack()) return true;
             if (currentPanel == placement) decorationController.Palette();
             else Close();

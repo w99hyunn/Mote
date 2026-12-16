@@ -21,6 +21,7 @@ namespace Mote.Planet
 
         private void Awake() => view.Initialize();
         internal void Refresh() => view.RefreshSend();
+        internal bool CloseEntryMenu() => view.CloseEntryMenu();
         internal void ClearMessage()
         {
             writingAt = default;

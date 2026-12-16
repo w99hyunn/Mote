@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Mote.UI;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Mote.Planet
@@ -23,6 +24,13 @@ namespace Mote.Planet
         [SerializeField] private TMP_Text placeBubbleText;
         [SerializeField] private CanvasGroup placeBubble;
         private readonly List<GuestbookEntry> cards = new();
+        private const float ActionHeight = 60f;
+        private const float MenuPadding = 8f;
+        private RectTransform menuOverlay, actionMenu;
+        private Button reportAction, deleteAction;
+        private TMP_Text reportLabel, deleteLabel;
+        private GuestbookEntry menuEntry;
+        private readonly Vector3[] anchorCorners = new Vector3[4];
 
         internal string ReadMessage(bool attached) => (attached ? placeMessage : message).text;
         internal void ClearMessage(bool attached) => (attached ? placeMessage : message).text = "";
@@ -45,6 +53,134 @@ namespace Mote.Planet
         {
             message.onValueChanged.AddListener(_ => RefreshSend());
             placeMessage.onValueChanged.AddListener(_ => RefreshSend());
+            noteScroll.onValueChanged.AddListener(_ => CloseEntryMenu());
+        }
+
+        private void OnDisable() => CloseEntryMenu();
+
+        internal bool CloseEntryMenu()
+        {
+            if (!menuOverlay || !menuOverlay.gameObject.activeSelf) return false;
+            var entry = menuEntry;
+            menuEntry = null;
+            var events = EventSystem.current;
+            var selected = events ? events.currentSelectedGameObject : null;
+            bool restore = selected && selected.transform.IsChildOf(menuOverlay);
+            menuOverlay.gameObject.SetActive(false);
+            if (restore)
+                events.SetSelectedGameObject(entry && entry.MenuAnchor.gameObject.activeInHierarchy
+                    ? entry.MenuAnchor.gameObject : null);
+            return true;
+        }
+
+        private void OpenEntryMenu(GuestbookEntry entry)
+        {
+            CloseEntryMenu();
+            if (!entry.CanReport && !entry.CanDelete) return;
+            var sheet = (RectTransform)transform;
+            var bounds = sheet.rect;
+            float width = Mathf.Min(224f, bounds.width - MenuPadding * 2f);
+            float height = MenuPadding * 2f + (entry.CanReport && entry.CanDelete ? 2f : 1f) * ActionHeight;
+            if (width <= 0f || bounds.height < height + MenuPadding * 2f) return;
+
+            if (!menuOverlay) CreateEntryMenu();
+            noteScroll.StopMovement();
+            menuEntry = entry;
+            reportAction.gameObject.SetActive(entry.CanReport);
+            deleteAction.gameObject.SetActive(entry.CanDelete);
+            reportLabel.font = deleteLabel.font = entry.MenuFont;
+            reportLabel.text = MoteLocalization.Get("ReportContent");
+            deleteLabel.text = MoteLocalization.Get("Delete");
+            reportAction.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnDown = entry.CanDelete ? deleteAction : null };
+            deleteAction.navigation = new Navigation { mode = Navigation.Mode.Explicit, selectOnUp = entry.CanReport ? reportAction : null };
+            ((RectTransform)deleteAction.transform).anchoredPosition =
+                new Vector2(0f, -MenuPadding - (entry.CanReport ? ActionHeight : 0f));
+
+            // Use the sheet's coordinate space so the ScrollRect mask cannot clip the menu.
+            entry.MenuAnchor.GetWorldCorners(anchorCorners);
+            var below = sheet.InverseTransformPoint(anchorCorners[3]);
+            var above = sheet.InverseTransformPoint(anchorCorners[2]);
+            float x = Mathf.Clamp(below.x, bounds.xMin + width + MenuPadding, bounds.xMax - MenuPadding);
+            float y = below.y - MenuPadding;
+            if (y - height < bounds.yMin + MenuPadding) y = above.y + MenuPadding + height;
+            actionMenu.anchoredPosition = new Vector2(x, Mathf.Clamp(y, bounds.yMin + height + MenuPadding, bounds.yMax - MenuPadding));
+            actionMenu.sizeDelta = new Vector2(width, height);
+            menuOverlay.SetAsLastSibling();
+            menuOverlay.gameObject.SetActive(true);
+            if (EventSystem.current)
+                EventSystem.current.SetSelectedGameObject((entry.CanReport ? reportAction : deleteAction).gameObject);
+        }
+
+        private void CreateEntryMenu()
+        {
+            var overlay = new GameObject("Guestbook action overlay", typeof(RectTransform), typeof(Image), typeof(Button));
+            menuOverlay = (RectTransform)overlay.transform;
+            menuOverlay.SetParent(transform, false);
+            menuOverlay.anchorMin = Vector2.zero;
+            menuOverlay.anchorMax = Vector2.one;
+            menuOverlay.offsetMin = menuOverlay.offsetMax = Vector2.zero;
+            overlay.GetComponent<Image>().color = Color.clear;
+            var dismiss = overlay.GetComponent<Button>();
+            dismiss.transition = Selectable.Transition.None;
+            dismiss.navigation = new Navigation { mode = Navigation.Mode.None };
+            dismiss.onClick.AddListener(() => CloseEntryMenu());
+
+            var panel = new GameObject("Guestbook actions", typeof(RectTransform), typeof(Image));
+            actionMenu = (RectTransform)panel.transform;
+            actionMenu.SetParent(menuOverlay, false);
+            actionMenu.anchorMin = actionMenu.anchorMax = ((RectTransform)transform).pivot;
+            actionMenu.pivot = Vector2.one;
+            var image = panel.GetComponent<Image>();
+            var card = noteTemplate.GetComponent<Image>();
+            image.sprite = card.sprite;
+            image.type = card.type;
+            image.pixelsPerUnitMultiplier = card.pixelsPerUnitMultiplier;
+            image.color = new Color32(230, 227, 212, 255);
+            reportAction = CreateEntryAction("Report", new Color32(54, 57, 48, 255), true, out reportLabel);
+            deleteAction = CreateEntryAction("Delete", new Color32(150, 53, 49, 255), false, out deleteLabel);
+            menuOverlay.gameObject.SetActive(false);
+        }
+
+        private Button CreateEntryAction(string name, Color ink, bool report, out TMP_Text label)
+        {
+            var option = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            var rect = (RectTransform)option.transform;
+            rect.SetParent(actionMenu, false);
+            rect.anchorMin = Vector2.up;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(.5f, 1f);
+            rect.anchoredPosition = new Vector2(0f, -MenuPadding);
+            rect.sizeDelta = new Vector2(-MenuPadding * 2f, ActionHeight);
+            var button = option.GetComponent<Button>();
+            button.targetGraphic = option.GetComponent<Image>();
+            var colors = button.colors;
+            colors.normalColor = new Color32(247, 244, 232, 255);
+            colors.highlightedColor = colors.selectedColor = new Color32(237, 235, 218, 255);
+            colors.pressedColor = new Color32(219, 222, 203, 255);
+            button.colors = colors;
+            button.onClick.AddListener(() =>
+            {
+                var entry = menuEntry;
+                if (!CloseEntryMenu() || !entry) return;
+                if (report) entry.SelectReport();
+                else entry.SelectDelete();
+            });
+
+            var text = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+            var textRect = (RectTransform)text.transform;
+            textRect.SetParent(rect, false);
+            textRect.anchorMin = Vector2.zero;
+            textRect.anchorMax = Vector2.one;
+            textRect.offsetMin = new Vector2(12f, 0f);
+            textRect.offsetMax = new Vector2(-12f, 0f);
+            label = text.GetComponent<TextMeshProUGUI>();
+            label.alignment = TextAlignmentOptions.Center;
+            label.color = ink;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 20f;
+            label.fontSizeMax = 30f;
+            label.raycastTarget = false;
+            return button;
         }
 
         internal IEnumerator DisplayBubble(string note, Vector3? direction, PlanetView globe, Func<bool> stillHere)
@@ -93,6 +229,7 @@ namespace Mote.Planet
             Action<string, string> visit, Action<long> delete, Action<LocalPost> retry, Action<PlanetNote> focus,
             PlanetDecorationCatalog catalog, Action<PlanetNote> report, Action older, Action newer)
         {
+            CloseEntryMenu();
             noteRows.Clear();
             bool empty = notes.Length == 0 && older == null && newer == null;
             if (emptySurface) emptySurface.enabled = empty;
@@ -117,7 +254,7 @@ namespace Mote.Planet
                 string place = string.IsNullOrEmpty(notes[i].place.id) ? null : catalog.NameOf(notes[i].place.kind);
                 var card = Card();
                 if (notes[i].seq > 0) noteRows[notes[i].seq] = (RectTransform)card.transform;
-                card.Bind(notes[i], owner, notes[i].authorHandle, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place, report);
+                card.Bind(notes[i], owner, notes[i].authorHandle, visit, delete, post?.failed == true ? () => retry(post) : null, focus, place, report, OpenEntryMenu);
                 card.gameObject.SetActive(true);
             }
             if (older != null) ShowPage("OlderGuestbook", older);
