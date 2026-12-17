@@ -13,6 +13,7 @@ namespace Mote.UI
         [SerializeField] private WelcomeHandlePanel welcome;
         [SerializeField] private ServerSettings serverSettings;
         [SerializeField] private CanvasGroup loginLogo;
+        [SerializeField] private GameObject publisherCredit;
         [SerializeField] private Button googleButton;
         [SerializeField] private Button gamesButton;
         [SerializeField] private Button guestButton;
@@ -78,6 +79,7 @@ namespace Mote.UI
                 if (!auth.IsAuthorized && !auth.SessionTokenExists) return;
                 if (fromSplash)
                 {
+                    publisherCredit.SetActive(true);
                     await PresentLaunchLogo();
                     BeginLogin(keepLogo: true);
                 }
@@ -167,6 +169,7 @@ namespace Mote.UI
             AllowMenuInput(false);
             passage.Reveal();
             skyFlight.CrossFadeInFixedTime(Rest, .28f);
+            publisherCredit.SetActive(false);
             loginLogo.gameObject.SetActive(true);
             SetLoginButtonsVisible(true);
             buttonAnimator.Play("LoginButtons", 0, 0f);
@@ -246,6 +249,7 @@ namespace Mote.UI
             }
             ++fadeVersion;
             menuGroup.alpha = loginLogo.alpha = 0f;
+            publisherCredit.SetActive(false);
             loginLogo.gameObject.SetActive(false);
             SetLoginButtonsVisible(false);
             passage.Reveal();
