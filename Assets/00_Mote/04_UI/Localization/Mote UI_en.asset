@@ -962,7 +962,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2127253702
-    m_Localized: 'Purchases verified: {0}.'
+    m_Localized: 'Purchases restored: {0}.'
     m_Metadata:
       m_Items: []
   - m_Id: 2127253703
@@ -1446,23 +1446,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556994
-    m_Localized: Ad privacy
+    m_Localized: Ad personalization
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556995
-    m_Localized: To show ads, Unity LevelPlay and its ad partners may process device and ad usage data. Allow ads? You can turn this off any time.
+    m_Localized: Allow Unity LevelPlay and its ad partners to collect and share device and ad activity data for personalized ads? You may still see other ads if you decline.
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556996
-    m_Localized: Withdraw your permission to show ads?
+    m_Localized: Turn off personalized ads? You may still see non-personalized ads.
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556997
-    m_Localized: Allow ads
+    m_Localized: Allow
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556998
-    m_Localized: Withdraw permission
+    m_Localized: Turn off
     m_Metadata:
       m_Items: []
   - m_Id: 395631877902336

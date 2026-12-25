@@ -170,7 +170,7 @@ internal static class AdFreeShop
                         track.Parameters.AddWithValue(encryption.Seal("purchase", player, productId, legacyId, claim.Token));
                         if (await track.ExecuteNonQueryAsync(ct) > 0) refunds.Wake();
                     }
-                    return Results.Ok(await Access(db, player, ct));
+                    return Results.Ok(await Access(db, player, ct, newlyGranted: false));
                 }
             }
 
@@ -224,7 +224,8 @@ internal static class AdFreeShop
             record.Parameters.AddWithValue(productId);
             record.Parameters.AddWithValue(confirmation);
             record.Parameters.AddWithValue(encryption.Seal("purchase", player, productId, confirmation, claim.Token));
-            if (await record.ExecuteNonQueryAsync(ct) == 0)
+            bool newlyGranted = await record.ExecuteNonQueryAsync(ct) == 1;
+            if (!newlyGranted)
             {
                 // Concurrent confirmations can only reuse a receipt for its original owner and SKU.
                 await using var existing = new NpgsqlCommand("""
@@ -260,7 +261,7 @@ internal static class AdFreeShop
             }
             await transaction.CommitAsync(ct);
             refunds.Wake();
-            return Results.Ok(await Access(db, player, ct));
+            return Results.Ok(await Access(db, player, ct, newlyGranted));
         });
     }
 
@@ -284,8 +285,9 @@ internal static class AdFreeShop
         await update.ExecuteNonQueryAsync(ct);
     }
 
-    private static async Task<object> Access(NpgsqlDataSource db, string player, CancellationToken ct) => new
+    private static async Task<object> Access(NpgsqlDataSource db, string player, CancellationToken ct, bool newlyGranted) => new
     {
+        newlyGranted,
         remainingSeconds = await Remaining(db, player, ct),
         ownedDecorations = await OwnedDecorations(db, player, ct)
     };

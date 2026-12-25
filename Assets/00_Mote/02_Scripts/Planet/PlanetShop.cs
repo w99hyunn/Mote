@@ -37,7 +37,7 @@ namespace Mote.Planet
         [Serializable] private class Visibility { public string[] visibleProductIds, ownedDecorations; public DecorationProduct[] decorationProducts; }
         [Serializable] private class Claim { public string token, productId; }
         [Serializable] private class Access { public long remainingSeconds; public string[] ownedDecorations; }
-        [Serializable] private class History : Access { public long purchaseCount; }
+        [Serializable] private class GrantResult : Access { public bool newlyGranted; }
 
         private void Start()
         {
@@ -162,6 +162,7 @@ namespace Mote.Planet
             if (player == null || player != PlanetApi.Player || purchasing || restoreHistory != null)
                 throw new InvalidOperationException();
             bool incomplete = false;
+            int restored = 0;
             if (Application.platform == RuntimePlatform.Android)
             {
                 var pending = new TaskCompletionSource<Orders>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -177,7 +178,7 @@ namespace Mote.Planet
                     foreach (var order in orders.PendingOrders.Cast<Order>().Concat(orders.ConfirmedOrders))
                     {
                         if (!BelongsTo(order, player)) continue;
-                        try { await Grant(order, player); }
+                        try { if (await Grant(order, player)) restored++; }
                         catch (OperationCanceledException) { throw; }
                         catch (Exception) { incomplete = true; }
                     }
@@ -188,15 +189,16 @@ namespace Mote.Planet
             if (!this || player != PlanetApi.Player) throw new OperationCanceledException();
             var revision = expires;
             var ownership = PlanetApi.OwnedDecorations;
-            var access = JsonUtility.FromJson<History>(await PlanetApi.Send("shop/history", "GET"));
+            var access = JsonUtility.FromJson<Access>(await PlanetApi.Send("shop/history", "GET"));
             if (!this || player != PlanetApi.Player) throw new OperationCanceledException();
             if (expires == revision) ApplyAccess(access.remainingSeconds);
             if (PlanetApi.OwnedDecorations == ownership && access.ownedDecorations != null)
                 PlanetApi.OwnedDecorations = access.ownedDecorations;
             Changed?.Invoke();
-            if (incomplete) return MoteLocalization.Get("SomePurchasesMissing");
-            return access.purchaseCount > 0
-                ? MoteLocalization.Get("PurchasesVerified", access.purchaseCount) : MoteLocalization.Get("NoPurchases");
+            if (restored == 0)
+                return MoteLocalization.Get(incomplete ? "SomePurchasesMissing" : "NoPurchases");
+            string result = MoteLocalization.Get("PurchasesVerified", restored);
+            return incomplete ? result + "\n" + MoteLocalization.Get("SomePurchasesMissing") : result;
         }
         private void Failed(FailedOrder order)
         {
@@ -262,7 +264,7 @@ namespace Mote.Planet
             expires = Time.realtimeSinceStartupAsDouble + seconds;
             PlanetApi.AdFreeUntil = expires;
             if (!menu) return;
-            menu.SetBannerVisible(seconds <= 0 && PlanetBanner.AdsAllowed);
+            menu.SetBannerVisible(PlanetBanner.ShouldShowBanner);
             Changed?.Invoke();
             CancelInvoke(nameof(Expire));
             if (seconds > 0) Invoke(nameof(Expire), (float)Math.Min(seconds + .5, 86400));
@@ -403,7 +405,7 @@ namespace Mote.Planet
         private static bool BelongsTo(Order order, string player) =>
             player != null && order.Info.Google?.ObfuscatedAccountId == BillingAccount(player);
 
-        private async Task Grant(Order order, string player)
+        private async Task<bool> Grant(Order order, string player)
         {
             await verification.WaitAsync();
             try
@@ -413,7 +415,7 @@ namespace Mote.Planet
                 if (pendingOrder != null) unverified = pendingOrder;
                 var item = order.CartOrdered.Items().Single();
                 var claim = JsonUtility.ToJson(new Claim { token = order.Info.Google.PurchaseToken, productId = item.Product.definition.storeSpecificId });
-                var access = JsonUtility.FromJson<Access>(await PlanetApi.Send("shop/google", "POST", claim));
+                var access = JsonUtility.FromJson<GrantResult>(await PlanetApi.Send("shop/google", "POST", claim));
                 if (!this || PlanetApi.Player != player) throw new OperationCanceledException();
                 if (access.ownedDecorations != null) PlanetApi.OwnedDecorations = access.ownedDecorations;
                 ApplyAccess(access.remainingSeconds);
@@ -433,6 +435,7 @@ namespace Mote.Planet
                         }
                     }
                 }
+                return access.newlyGranted;
             }
             finally { verification.Release(); }
         }

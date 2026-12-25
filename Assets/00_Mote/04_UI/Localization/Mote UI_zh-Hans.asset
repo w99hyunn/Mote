@@ -960,7 +960,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2127253702
-    m_Localized: "\u5DF2\u9A8C\u8BC1 {0} \u7B14\u8D2D\u4E70\u3002"
+    m_Localized: "\u5DF2\u6062\u590D {0} \u7B14\u672A\u5230\u8D26\u7684\u8D2D\u4E70\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 2127253703
@@ -1444,23 +1444,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556994
-    m_Localized: "\u5E7F\u544A\u9690\u79C1\u8BBE\u7F6E"
+    m_Localized: "\u4E2A\u6027\u5316\u5E7F\u544A\u8BBE\u7F6E"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556995
-    m_Localized: "\u5C55\u793A\u5E7F\u544A\u65F6\uFF0CUnity LevelPlay \u53CA\u5176\u5E7F\u544A\u5408\u4F5C\u4F19\u4F34\u53EF\u80FD\u5904\u7406\u8BBE\u5907\u548C\u5E7F\u544A\u4F7F\u7528\u4FE1\u606F\u3002\u8981\u5141\u8BB8\u5C55\u793A\u5E7F\u544A\u5417\uFF1F\u4F60\u53EF\u4EE5\u968F\u65F6\u5173\u95ED\u3002"
+    m_Localized: "\u662F\u5426\u540C\u610F Unity LevelPlay \u53CA\u5176\u5E7F\u544A\u5408\u4F5C\u4F19\u4F34\u6536\u96C6\u548C\u5171\u4EAB\u8BBE\u5907\u53CA\u5E7F\u544A\u4E92\u52A8\u4FE1\u606F\uFF0C\u7528\u4E8E\u4E2A\u6027\u5316\u5E7F\u544A\uFF1F\u5373\u4F7F\u4E0D\u540C\u610F\uFF0C\u4E5F\u53EF\u80FD\u663E\u793A\u666E\u901A\u5E7F\u544A\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556996
-    m_Localized: "\u8981\u64A4\u56DE\u5E7F\u544A\u5C55\u793A\u8BB8\u53EF\u5417\uFF1F"
+    m_Localized: "\u8981\u5173\u95ED\u4E2A\u6027\u5316\u5E7F\u544A\u5417\uFF1F\u4ECD\u53EF\u80FD\u663E\u793A\u666E\u901A\u5E7F\u544A\u3002"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556997
-    m_Localized: "\u5141\u8BB8\u5E7F\u544A"
+    m_Localized: "\u540C\u610F"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556998
-    m_Localized: "\u64A4\u56DE\u8BB8\u53EF"
+    m_Localized: "\u5173\u95ED"
     m_Metadata:
       m_Items: []
   - m_Id: 395631877902336

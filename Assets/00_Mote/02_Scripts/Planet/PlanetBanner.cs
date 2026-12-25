@@ -13,16 +13,25 @@ namespace Mote.Planet
         [SerializeField] private PlanetMenu menu;
 
         private static volatile bool sdkReady;
-        private const string ConsentKey = "Mote.Ads.Consent.V1";
+        private const string ConsentKey = "Mote.Ads.Personalization.V1";
+        private const string LegacyConsentKey = "Mote.Ads.Consent.V1";
         private static bool initializing;
         private static float nextInitialization;
-        internal static bool AdsAllowed => Application.platform == RuntimePlatform.Android && PlayerPrefs.GetInt(ConsentKey, 0) == 1;
+        private static bool PersonalizedAds => PlayerPrefs.GetInt(ConsentKey, 1) == 1;
+        internal static bool ShouldShowBanner => Application.platform == RuntimePlatform.Android &&
+            PlanetApi.AdFreeUntil <= Time.realtimeSinceStartupAsDouble;
         private Canvas slotCanvas;
         private float density = 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ObserveInitialization()
         {
+            // Keep explicit opt-outs. The old display preference cannot grant personalization consent.
+            if (!PlayerPrefs.HasKey(ConsentKey) && PlayerPrefs.GetInt(LegacyConsentKey, 1) == 0)
+            {
+                PlayerPrefs.SetInt(ConsentKey, 0);
+                PlayerPrefs.Save();
+            }
             sdkReady = false;
             initializing = false;
             nextInitialization = 0;
@@ -37,19 +46,22 @@ namespace Mote.Planet
 
         internal static void ChangeConsent()
         {
-            bool allow = !AdsAllowed;
+            bool allow = !PersonalizedAds;
             string title = MoteLocalization.Get("AdsPrivacy");
             SystemUI.Confirm(title, MoteLocalization.Get(allow ? "AdsConsentQuestion" : "AdsRevokeQuestion"),
                 MoteLocalization.Get(allow ? "AllowAds" : "DisableAds"), () =>
                 {
                     PlayerPrefs.SetInt(ConsentKey, allow ? 1 : 0);
                     PlayerPrefs.Save();
-                    if (sdkReady || initializing)
-                    {
-                        LevelPlayPrivacySettings.SetGDPRConsent(allow);
-                        LevelPlayPrivacySettings.SetCCPA(true);
-                    }
+                    if (sdkReady || initializing) ApplyPrivacy(allow);
                 });
+        }
+
+        private static void ApplyPrivacy(bool consent)
+        {
+            // Leave consent to the SDK's consent provider until the player makes a choice.
+            if (PlayerPrefs.HasKey(ConsentKey)) LevelPlayPrivacySettings.SetGDPRConsent(consent);
+            LevelPlayPrivacySettings.SetCCPA(true);
         }
         private Rect safeArea;
         private Vector2Int resolution;
@@ -94,32 +106,30 @@ namespace Mote.Planet
 
         private void LateUpdate()
         {
-            bool consent = AdsAllowed;
-            bool slot = consent && PlanetApi.AdFreeUntil <= Time.realtimeSinceStartupAsDouble;
+            bool slot = ShouldShowBanner;
             if (slot != adSlotVisible)
             {
                 adSlotVisible = slot;
                 menu.SetBannerVisible(slot);
             }
-            if (!consent)
+            bool consent = PersonalizedAds;
+            if (consent != lastConsent || !slot)
             {
-                if (lastConsent && requested)
+                lastConsent = consent;
+                if (requested)
                 {
                     banner.DestroyAd();
                     requested = loaded = shown = false;
                 }
-                lastConsent = false;
-                return;
+                if (!slot) return;
             }
-            lastConsent = true;
-            if (!sdkReady && !initializing && slot && Time.unscaledTime >= nextInitialization)
+            if (!sdkReady && !initializing && Time.unscaledTime >= nextInitialization)
             {
                 var settings = Resources.Load<LevelPlayMediationSettings>("LevelPlayMediationSettings");
                 if (settings && !string.IsNullOrWhiteSpace(settings.AndroidAppKey))
                 {
                     initializing = true;
-                    LevelPlayPrivacySettings.SetGDPRConsent(true);
-                    LevelPlayPrivacySettings.SetCCPA(true);
+                    ApplyPrivacy(consent);
                     LevelPlay.Init(settings.AndroidAppKey);
                 }
                 else nextInitialization = Time.unscaledTime + 30f;
@@ -132,7 +142,7 @@ namespace Mote.Planet
                 UpdatePlacement();
             }
 
-            bool visible = slot && fits && !paused && surface.isActiveAndEnabled && slotCanvas.isActiveAndEnabled && slotCanvas.rootCanvas.isActiveAndEnabled &&
+            bool visible = fits && !paused && surface.isActiveAndEnabled && slotCanvas.isActiveAndEnabled && slotCanvas.rootCanvas.isActiveAndEnabled &&
                 !SystemUI.PopupCapturesInput && !SystemUI.IsSceneTransitionVisible;
             if (!requested && visible && Time.unscaledTime >= retryAt && sdkReady)
             {

@@ -960,7 +960,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 2127253702
-    m_Localized: "\uAD6C\uB9E4 \uB0B4\uC5ED {0}\uAC74\uC744 \uD655\uC778\uD588\uC5B4\uC694."
+    m_Localized: "\uB204\uB77D\uB41C \uAD6C\uB9E4 {0}\uAC74\uC744 \uBCF5\uAD6C\uD588\uC5B4\uC694."
     m_Metadata:
       m_Items: []
   - m_Id: 2127253703
@@ -1444,23 +1444,23 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556994
-    m_Localized: "\uAD11\uACE0 \uAC1C\uC778\uC815\uBCF4 \uC124\uC815"
+    m_Localized: "\uB9DE\uCDA4 \uAD11\uACE0 \uC124\uC815"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556995
-    m_Localized: "\uAD11\uACE0\uB97C \uD45C\uC2DC\uD558\uB824\uBA74 Unity LevelPlay\uC640 \uAD11\uACE0 \uD30C\uD2B8\uB108\uAC00 \uAE30\uAE30 \uBC0F \uAD11\uACE0 \uC774\uC6A9 \uC815\uBCF4\uB97C \uCC98\uB9AC\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4. \uAD11\uACE0 \uD45C\uC2DC\uB97C \uD5C8\uC6A9\uD560\uAE4C\uC694? \uC774 \uC124\uC815\uC740 \uC5B8\uC81C\uB4E0 \uB04C \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    m_Localized: "Unity LevelPlay\uC640 \uAD11\uACE0 \uD30C\uD2B8\uB108\uAC00 \uB9DE\uCDA4 \uAD11\uACE0\uB97C \uC704\uD574 \uAE30\uAE30 \uBC0F \uAD11\uACE0 \uC774\uC6A9 \uC815\uBCF4\uB97C \uC218\uC9D1\uD558\uACE0 \uACF5\uC720\uD558\uB294 \uB370 \uB3D9\uC758\uD560\uAE4C\uC694? \uB3D9\uC758\uD558\uC9C0 \uC54A\uC544\uB3C4 \uC77C\uBC18 \uAD11\uACE0\uB294 \uD45C\uC2DC\uB420 \uC218 \uC788\uC5B4\uC694."
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556996
-    m_Localized: "\uAD11\uACE0 \uD45C\uC2DC \uD5C8\uC6A9\uC744 \uCCA0\uD68C\uD560\uAE4C\uC694?"
+    m_Localized: "\uB9DE\uCDA4 \uAD11\uACE0\uB97C \uB04C\uAE4C\uC694? \uC77C\uBC18 \uAD11\uACE0\uB294 \uACC4\uC18D \uD45C\uC2DC\uB420 \uC218 \uC788\uC5B4\uC694."
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556997
-    m_Localized: "\uAD11\uACE0 \uD5C8\uC6A9"
+    m_Localized: "\uB3D9\uC758\uD558\uAE30"
     m_Metadata:
       m_Items: []
   - m_Id: 385098361556998
-    m_Localized: "\uAD11\uACE0 \uD5C8\uC6A9 \uCCA0\uD68C"
+    m_Localized: "\uB044\uAE30"
     m_Metadata:
       m_Items: []
   - m_Id: 395631877902336
